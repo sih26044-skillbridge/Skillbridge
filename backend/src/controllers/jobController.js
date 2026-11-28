@@ -2,6 +2,7 @@
  * Job Controller — list, create, detail, update, delete, applicant list (Mongoose version)
  */
 
+const path = require('path');
 const { Job, RecruiterProfile, StudentProfile, StudentSkill, Skill, Application, MatchResult, Resume } = require('../models');
 const { calculateMatch } = require('../services/matcher');
 
@@ -28,7 +29,7 @@ function formatJob(job, applicationsCount = 0) {
 }
 
 /** Format Application for recruiter applicant view */
-function formatApplication(app, studentSkills = [], latestResume = null, matchScore = null) {
+function formatApplication(app, studentSkills = [], latestResume = null, matchAnalysis = null) {
   const student = app.studentProfile;
   return {
     id: app._id.toString(),
@@ -39,24 +40,32 @@ function formatApplication(app, studentSkills = [], latestResume = null, matchSc
     student_details: student
       ? {
           id: student._id.toString(),
+          username: student.user?.username || null,
           full_name: student.fullName,
-          email: student.user?.email,
+          email: student.user?.email || null,
           college: student.college,
           degree: student.degree,
           graduation_year: student.graduationYear,
           location: student.location,
           preferred_role: student.preferredRole,
+          bio: student.bio,
           skills: studentSkills.map((ss) => ss.skill?.name || ss.name).filter(Boolean),
           latest_resume: latestResume
             ? {
                 id: latestResume._id.toString(),
                 file_name: latestResume.fileName,
+                file_url: latestResume.filePath
+                  ? `/media/resumes/${path.basename(latestResume.filePath)}`
+                  : null,
                 uploaded_at: latestResume.uploadedAt,
               }
             : null,
         }
       : null,
-    match_score: matchScore,
+    match_score: matchAnalysis ? matchAnalysis.match_score : null,
+    matched_skills: matchAnalysis ? matchAnalysis.matched_skills : [],
+    missing_skills: matchAnalysis ? matchAnalysis.missing_skills : [],
+    total_required: matchAnalysis ? matchAnalysis.total_required : 0,
   };
 }
 
@@ -289,7 +298,9 @@ const getJobApplicants = async (req, res, next) => {
     const profile = await RecruiterProfile.findOne({ user: req.user._id });
     if (!profile) return res.status(404).json({ detail: 'Recruiter profile not found.' });
 
-    const job = await Job.findOne({ _id: jobId, recruiter: profile._id });
+    const job = await Job.findOne({ _id: jobId, recruiter: profile._id })
+      .populate('requiredSkills')
+      .populate('recruiter');
     if (!job) return res.status(404).json({ detail: 'Job not found or not owned by you.' });
 
     const applications = await Application.find({ job: jobId })
@@ -298,6 +309,8 @@ const getJobApplicants = async (req, res, next) => {
         populate: { path: 'user' },
       })
       .sort({ appliedAt: -1 });
+
+    const jobRequiredSkills = (job.requiredSkills || []).map((s) => s.name || s).filter(Boolean);
 
     const formatted = await Promise.all(
       applications.map(async (app) => {
@@ -309,11 +322,27 @@ const getJobApplicants = async (req, res, next) => {
           MatchResult.findOne({ studentProfile: app.studentProfile._id, job: jobId }),
         ]);
 
-        return formatApplication(app, skills, latestResume, matchResult ? matchResult.matchScore : null);
+        const studentSkillNames = skills.map((ss) => ss.skill?.name).filter(Boolean);
+        const matchAnalysis =
+          jobRequiredSkills.length > 0
+            ? calculateMatch(studentSkillNames, jobRequiredSkills)
+            : matchResult
+              ? {
+                  match_score: matchResult.matchScore,
+                  matched_skills: matchResult.matchedSkills || [],
+                  missing_skills: matchResult.missingSkills || [],
+                  total_required: (matchResult.matchedSkills?.length || 0) + (matchResult.missingSkills?.length || 0),
+                }
+              : null;
+
+        return formatApplication(app, skills, latestResume, matchAnalysis);
       })
     );
 
-    return res.status(200).json(formatted);
+    return res.status(200).json({
+      job: formatJob(job, formatted.length),
+      applicants: formatted,
+    });
   } catch (err) {
     next(err);
   }

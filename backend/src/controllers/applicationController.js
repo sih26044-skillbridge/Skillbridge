@@ -2,6 +2,7 @@
  * Application Controller — submit, list own, update status (Mongoose version)
  */
 
+const path = require('path');
 const { Application, StudentProfile, RecruiterProfile, Job, StudentSkill, Resume, MatchResult } = require('../models');
 
 const VALID_STATUSES = ['Applied', 'Under Review', 'Shortlisted', 'Rejected', 'Selected'];
@@ -36,6 +37,7 @@ function formatApplication(app, jobAppCount = 0, matchScore = null, studentSkill
     student_details: student
       ? {
           id: student._id.toString(),
+          username: student.user?.username || null,
           full_name: student.fullName,
           email: student.user?.email,
           college: student.college,
@@ -43,11 +45,15 @@ function formatApplication(app, jobAppCount = 0, matchScore = null, studentSkill
           graduation_year: student.graduationYear,
           location: student.location,
           preferred_role: student.preferredRole,
+          bio: student.bio,
           skills: studentSkills.map((ss) => ss.skill?.name || ss.name).filter(Boolean),
           latest_resume: latestResume
             ? {
                 id: latestResume._id.toString(),
                 file_name: latestResume.fileName,
+                file_url: latestResume.filePath
+                  ? `/media/resumes/${path.basename(latestResume.filePath)}`
+                  : null,
                 uploaded_at: latestResume.uploadedAt,
               }
             : null,
