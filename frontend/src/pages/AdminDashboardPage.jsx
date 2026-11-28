@@ -8,12 +8,10 @@ import {
   Briefcase,
   FileText,
   TrendingUp,
-  ExternalLink,
   GraduationCap,
   Building,
   CheckCircle,
   AlertCircle,
-  Database,
   ArrowRight,
   Clock,
   ToggleLeft,
@@ -102,17 +100,6 @@ export const AdminDashboardPage = () => {
             Real-time analytics across colleges, corporate recruiters, applicants, and skill mapping.
           </p>
         </div>
-
-        <a
-          href="http://localhost:5555"
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-md transition-colors shrink-0"
-          title="Prisma Studio visual DB editor (run 'npm run db:studio' in backend)"
-        >
-          <Database className="w-3.5 h-3.5" />
-          Open Prisma Studio <ExternalLink className="w-3.5 h-3.5 opacity-75" />
-        </a>
       </div>
 
       {notification && (
