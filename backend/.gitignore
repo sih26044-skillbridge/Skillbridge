@@ -4,4 +4,3 @@ uploads/*.pdf
 uploads/*.PDF
 dist/
 *.log
-prisma/migrations/

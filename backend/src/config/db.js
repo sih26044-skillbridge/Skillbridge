@@ -1,14 +1,15 @@
-const { PrismaClient } = require('@prisma/client');
+const mongoose = require('mongoose');
 
-// Singleton Prisma client to prevent multiple connections during hot-reload
-const globalForPrisma = globalThis;
+const connectDB = async () => {
+  const uri = process.env.MONGODB_URI || process.env.DATABASE_URL || 'mongodb://localhost:27017/skillbridge';
+  try {
+    const conn = await mongoose.connect(uri);
+    console.log(`✅ MongoDB Connected: ${conn.connection.host}:${conn.connection.port}/${conn.connection.name}`);
+    return conn;
+  } catch (error) {
+    console.error(`❌ MongoDB Connection Error: ${error.message}`);
+    process.exit(1);
+  }
+};
 
-const prisma = globalForPrisma.prisma ?? new PrismaClient({
-  log: process.env.NODE_ENV === 'development' ? ['error', 'warn'] : ['error'],
-});
-
-if (process.env.NODE_ENV !== 'production') {
-  globalForPrisma.prisma = prisma;
-}
-
-module.exports = prisma;
+module.exports = connectDB;

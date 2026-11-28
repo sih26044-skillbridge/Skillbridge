@@ -1,13 +1,12 @@
 /**
- * Recruiter Controller — profile management, own job listings
- * Equivalent to Django RecruiterProfileView, RecruiterJobsView
+ * Recruiter Controller — profile management, own job listings (Mongoose version)
  */
 
-const prisma = require('../config/db');
+const { RecruiterProfile, Job, Application } = require('../models');
 
-function formatProfile(p) {
+function formatProfile(p, activeJobsCount = 0) {
   return {
-    id: p.id,
+    id: p._id.toString(),
     username: p.user?.username,
     email: p.user?.email,
     company_name: p.companyName,
@@ -16,15 +15,15 @@ function formatProfile(p) {
     location: p.location,
     contact_email: p.contactEmail,
     contact_phone: p.contactPhone,
-    active_jobs_count: p.jobs?.filter((j) => j.isActive).length ?? p._count?.jobs ?? 0,
+    active_jobs_count: activeJobsCount,
     created_at: p.createdAt,
     updated_at: p.updatedAt,
   };
 }
 
-function formatJob(job) {
+function formatJob(job, applicationsCount = 0) {
   return {
-    id: job.id,
+    id: job._id.toString(),
     title: job.title,
     company_name: job.companyName,
     recruiter_company: job.recruiter?.companyName || null,
@@ -36,8 +35,8 @@ function formatJob(job) {
     application_deadline: job.applicationDeadline,
     external_url: job.externalUrl,
     is_active: job.isActive,
-    required_skills: (job.requiredSkills || []).map((js) => js.skill?.name || js),
-    applications_count: job._count?.applications ?? job.applications?.length ?? 0,
+    required_skills: (job.requiredSkills || []).map((s) => s.name || s),
+    applications_count: applicationsCount,
     created_at: job.createdAt,
     updated_at: job.updatedAt,
   };
@@ -46,28 +45,18 @@ function formatJob(job) {
 // GET /api/recruiter/profile
 const getProfile = async (req, res, next) => {
   try {
-    let profile = await prisma.recruiterProfile.findUnique({
-      where: { userId: req.user.id },
-      include: {
-        user: true,
-        jobs: { where: { isActive: true }, select: { id: true } },
-      },
-    });
+    let profile = await RecruiterProfile.findOne({ user: req.user._id }).populate('user');
 
     if (!profile) {
-      profile = await prisma.recruiterProfile.create({
-        data: {
-          userId: req.user.id,
-          companyName: `${req.user.username} Organization`,
-        },
-        include: {
-          user: true,
-          jobs: { where: { isActive: true }, select: { id: true } },
-        },
+      profile = await RecruiterProfile.create({
+        user: req.user._id,
+        companyName: `${req.user.username} Organization`,
       });
+      profile = await profile.populate('user');
     }
 
-    return res.status(200).json(formatProfile(profile));
+    const activeJobsCount = await Job.countDocuments({ recruiter: profile._id, isActive: true });
+    return res.status(200).json(formatProfile(profile, activeJobsCount));
   } catch (err) {
     next(err);
   }
@@ -76,32 +65,28 @@ const getProfile = async (req, res, next) => {
 // PUT /api/recruiter/profile
 const updateProfile = async (req, res, next) => {
   try {
-    let profile = await prisma.recruiterProfile.findUnique({ where: { userId: req.user.id } });
+    let profile = await RecruiterProfile.findOne({ user: req.user._id }).populate('user');
     if (!profile) {
-      profile = await prisma.recruiterProfile.create({
-        data: { userId: req.user.id, companyName: `${req.user.username} Organization` },
+      profile = await RecruiterProfile.create({
+        user: req.user._id,
+        companyName: `${req.user.username} Organization`,
       });
+      profile = await profile.populate('user');
     }
 
     const { company_name, company_website, company_description, location, contact_email, contact_phone } = req.body;
 
-    const updated = await prisma.recruiterProfile.update({
-      where: { id: profile.id },
-      data: {
-        ...(company_name !== undefined && { companyName: company_name }),
-        ...(company_website !== undefined && { companyWebsite: company_website }),
-        ...(company_description !== undefined && { companyDescription: company_description }),
-        ...(location !== undefined && { location }),
-        ...(contact_email !== undefined && { contactEmail: contact_email }),
-        ...(contact_phone !== undefined && { contactPhone: contact_phone }),
-      },
-      include: {
-        user: true,
-        jobs: { where: { isActive: true }, select: { id: true } },
-      },
-    });
+    if (company_name !== undefined) profile.companyName = company_name;
+    if (company_website !== undefined) profile.companyWebsite = company_website;
+    if (company_description !== undefined) profile.companyDescription = company_description;
+    if (location !== undefined) profile.location = location;
+    if (contact_email !== undefined) profile.contactEmail = contact_email;
+    if (contact_phone !== undefined) profile.contactPhone = contact_phone;
 
-    return res.status(200).json(formatProfile(updated));
+    await profile.save();
+
+    const activeJobsCount = await Job.countDocuments({ recruiter: profile._id, isActive: true });
+    return res.status(200).json(formatProfile(profile, activeJobsCount));
   } catch (err) {
     next(err);
   }
@@ -110,25 +95,32 @@ const updateProfile = async (req, res, next) => {
 // GET /api/recruiter/jobs
 const getRecruiterJobs = async (req, res, next) => {
   try {
-    let profile = await prisma.recruiterProfile.findUnique({ where: { userId: req.user.id } });
+    const profile = await RecruiterProfile.findOne({ user: req.user._id });
     if (!profile) {
       return res.status(200).json([]);
     }
 
-    const jobs = await prisma.job.findMany({
-      where: { recruiterId: profile.id },
-      include: {
-        requiredSkills: { include: { skill: true }, orderBy: { skill: { name: 'asc' } } },
-        recruiter: true,
-        _count: { select: { applications: true } },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+    const jobs = await Job.find({ recruiter: profile._id })
+      .populate('requiredSkills')
+      .populate('recruiter')
+      .sort({ createdAt: -1 });
 
-    return res.status(200).json(jobs.map(formatJob));
+    const jobIds = jobs.map((j) => j._id);
+    const appCounts = await Application.aggregate([
+      { $match: { job: { $in: jobIds } } },
+      { $group: { _id: '$job', count: { $sum: 1 } } },
+    ]);
+    const countsMap = {};
+    for (const item of appCounts) {
+      countsMap[item._id.toString()] = item.count;
+    }
+
+    return res.status(200).json(
+      jobs.map((j) => formatJob(j, countsMap[j._id.toString()] || 0))
+    );
   } catch (err) {
     next(err);
   }
 };
 
-module.exports = { getProfile, updateProfile, getRecruiterJobs };
+module.exports = { getProfile, updateProfile, getRecruiterJobs, formatJob };

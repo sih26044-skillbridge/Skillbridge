@@ -1,15 +1,14 @@
 /**
- * Job Controller — list, create, detail, update, delete, applicant list
- * Equivalent to Django JobListCreateView, JobDetailView, JobApplicantsView
+ * Job Controller — list, create, detail, update, delete, applicant list (Mongoose version)
  */
 
-const prisma = require('../config/db');
+const { Job, RecruiterProfile, StudentProfile, StudentSkill, Skill, Application, MatchResult, Resume } = require('../models');
 const { calculateMatch } = require('../services/matcher');
 
-/** Format Job for API responses (matches Django JobSerializer) */
-function formatJob(job) {
+/** Format Job for API responses */
+function formatJob(job, applicationsCount = 0) {
   return {
-    id: job.id,
+    id: job._id.toString(),
     title: job.title,
     company_name: job.companyName,
     recruiter_company: job.recruiter?.companyName || null,
@@ -21,25 +20,25 @@ function formatJob(job) {
     application_deadline: job.applicationDeadline,
     external_url: job.externalUrl,
     is_active: job.isActive,
-    required_skills: (job.requiredSkills || []).map((js) => js.skill?.name || js),
-    applications_count: job._count?.applications ?? job.applications?.length ?? 0,
+    required_skills: (job.requiredSkills || []).map((s) => s.name || s),
+    applications_count: applicationsCount,
     created_at: job.createdAt,
     updated_at: job.updatedAt,
   };
 }
 
 /** Format Application for recruiter applicant view */
-function formatApplication(app) {
-  const student = app.student;
+function formatApplication(app, studentSkills = [], latestResume = null, matchScore = null) {
+  const student = app.studentProfile;
   return {
-    id: app.id,
+    id: app._id.toString(),
     status: app.status?.replace('_', ' ') || app.status,
     cover_letter: app.coverLetter,
     applied_at: app.appliedAt,
     updated_at: app.updatedAt,
     student_details: student
       ? {
-          id: student.id,
+          id: student._id.toString(),
           full_name: student.fullName,
           email: student.user?.email,
           college: student.college,
@@ -47,63 +46,70 @@ function formatApplication(app) {
           graduation_year: student.graduationYear,
           location: student.location,
           preferred_role: student.preferredRole,
-          skills: (student.studentSkills || []).map((ss) => ss.skill?.name),
-          latest_resume: student.resumes?.[0]
+          skills: studentSkills.map((ss) => ss.skill?.name || ss.name).filter(Boolean),
+          latest_resume: latestResume
             ? {
-                id: student.resumes[0].id,
-                file_name: student.resumes[0].fileName,
-                uploaded_at: student.resumes[0].uploadedAt,
+                id: latestResume._id.toString(),
+                file_name: latestResume.fileName,
+                uploaded_at: latestResume.uploadedAt,
               }
             : null,
         }
       : null,
-    match_score: app.matchScore ?? null,
+    match_score: matchScore,
   };
 }
-
-const jobInclude = {
-  requiredSkills: { include: { skill: true }, orderBy: { skill: { name: 'asc' } } },
-  recruiter: true,
-  _count: { select: { applications: true } },
-};
 
 // GET /api/jobs
 const listJobs = async (req, res, next) => {
   try {
     const { search, location, job_type, experience_level, skill } = req.query;
 
-    const where = { isActive: true };
+    const filter = { isActive: true };
 
     if (search) {
-      where.OR = [
-        { title: { contains: search, mode: 'insensitive' } },
-        { companyName: { contains: search, mode: 'insensitive' } },
-        { description: { contains: search, mode: 'insensitive' } },
-      ];
+      const regex = new RegExp(search.trim(), 'i');
+      filter.$or = [{ title: regex }, { companyName: regex }, { description: regex }];
     }
     if (location) {
-      where.location = { contains: location, mode: 'insensitive' };
+      filter.location = new RegExp(location.trim(), 'i');
     }
     if (job_type) {
-      // Map "Full-time" → "Full_time" for Prisma enum
-      where.jobType = job_type.replace('-', '_');
+      // Handle both "Full-time" and "Full_time"
+      const normalizedType = job_type.replace('_', '-');
+      filter.jobType = normalizedType;
     }
     if (experience_level) {
-      where.experienceLevel = experience_level.replace('-', '_');
+      const normalizedExp = experience_level.replace('_', '-');
+      filter.experienceLevel = normalizedExp;
     }
     if (skill) {
-      where.requiredSkills = {
-        some: { skill: { name: { equals: skill, mode: 'insensitive' } } },
-      };
+      const skillDoc = await Skill.findOne({ name: new RegExp(`^${skill.trim()}$`, 'i') });
+      if (skillDoc) {
+        filter.requiredSkills = skillDoc._id;
+      } else {
+        return res.status(200).json([]);
+      }
     }
 
-    const jobs = await prisma.job.findMany({
-      where,
-      include: jobInclude,
-      orderBy: { createdAt: 'desc' },
-    });
+    const jobs = await Job.find(filter)
+      .populate('requiredSkills')
+      .populate('recruiter')
+      .sort({ createdAt: -1 });
 
-    return res.status(200).json(jobs.map(formatJob));
+    const jobIds = jobs.map((j) => j._id);
+    const appCounts = await Application.aggregate([
+      { $match: { job: { $in: jobIds } } },
+      { $group: { _id: '$job', count: { $sum: 1 } } },
+    ]);
+    const countsMap = {};
+    for (const item of appCounts) {
+      countsMap[item._id.toString()] = item.count;
+    }
+
+    return res.status(200).json(
+      jobs.map((j) => formatJob(j, countsMap[j._id.toString()] || 0))
+    );
   } catch (err) {
     next(err);
   }
@@ -112,13 +118,11 @@ const listJobs = async (req, res, next) => {
 // POST /api/jobs
 const createJob = async (req, res, next) => {
   try {
-    let profile = await prisma.recruiterProfile.findUnique({ where: { userId: req.user.id } });
+    let profile = await RecruiterProfile.findOne({ user: req.user._id });
     if (!profile) {
-      profile = await prisma.recruiterProfile.create({
-        data: {
-          userId: req.user.id,
-          companyName: `${req.user.username} Organization`,
-        },
+      profile = await RecruiterProfile.create({
+        user: req.user._id,
+        companyName: `${req.user.username} Organization`,
       });
     }
 
@@ -132,38 +136,38 @@ const createJob = async (req, res, next) => {
       return res.status(400).json({ detail: 'title, description, and location are required.' });
     }
 
-    const job = await prisma.job.create({
-      data: {
-        recruiterId: profile.id,
-        title,
-        companyName: company_name || profile.companyName,
-        description,
-        location,
-        jobType: (job_type || 'Internship').replace('-', '_'),
-        experienceLevel: (experience_level || 'Entry-level').replace('-', '_'),
-        salaryRange: salary_range || '',
-        applicationDeadline: application_deadline ? new Date(application_deadline) : null,
-        externalUrl: external_url || '',
-        isActive: is_active !== undefined ? is_active : true,
-        ...(skills && skills.length > 0 && {
-          requiredSkills: {
-            create: await Promise.all(
-              skills.filter(Boolean).map(async (skillName) => {
-                const skill = await prisma.skill.upsert({
-                  where: { name: skillName.trim() },
-                  update: {},
-                  create: { name: skillName.trim(), category: 'General' },
-                });
-                return { skillId: skill.id };
-              })
-            ),
-          },
-        }),
-      },
-      include: jobInclude,
+    // Resolve skill IDs
+    const skillIds = [];
+    if (Array.isArray(skills)) {
+      for (const skillName of skills.filter(Boolean)) {
+        const skillDoc = await Skill.findOneAndUpdate(
+          { name: skillName.trim() },
+          { $setOnInsert: { name: skillName.trim(), category: 'General' } },
+          { upsert: true, new: true, setDefaultsOnInsert: true }
+        );
+        skillIds.push(skillDoc._id);
+      }
+    }
+
+    const job = await Job.create({
+      recruiter: profile._id,
+      title,
+      companyName: company_name || profile.companyName,
+      description,
+      location,
+      jobType: (job_type || 'Internship').replace('_', '-'),
+      experienceLevel: (experience_level || 'Entry-level').replace('_', '-'),
+      salaryRange: salary_range || '',
+      applicationDeadline: application_deadline ? new Date(application_deadline) : null,
+      externalUrl: external_url || '',
+      isActive: is_active !== undefined ? is_active : true,
+      requiredSkills: skillIds,
     });
 
-    return res.status(201).json(formatJob(job));
+    await job.populate('requiredSkills');
+    await job.populate('recruiter');
+
+    return res.status(201).json(formatJob(job, 0));
   } catch (err) {
     next(err);
   }
@@ -172,33 +176,28 @@ const createJob = async (req, res, next) => {
 // GET /api/jobs/:id
 const getJob = async (req, res, next) => {
   try {
-    const jobId = parseInt(req.params.id);
-    const job = await prisma.job.findUnique({
-      where: { id: jobId },
-      include: jobInclude,
-    });
+    const jobId = req.params.id;
+    const job = await Job.findById(jobId)
+      .populate('requiredSkills')
+      .populate('recruiter');
 
     if (!job) {
       return res.status(404).json({ detail: 'Job not found.' });
     }
 
-    const data = formatJob(job);
+    const applicationsCount = await Application.countDocuments({ job: job._id });
+    const data = formatJob(job, applicationsCount);
 
     // If authenticated student, compute match analysis
     if (req.user && req.user.role === 'student') {
-      const profile = await prisma.studentProfile.findUnique({ where: { userId: req.user.id } });
+      const profile = await StudentProfile.findOne({ user: req.user._id });
       if (profile) {
-        const studentSkills = await prisma.studentSkill.findMany({
-          where: { studentProfileId: profile.id },
-          include: { skill: true },
-        });
-        const studentSkillNames = studentSkills.map((ss) => ss.skill.name);
+        const studentSkills = await StudentSkill.find({ studentProfile: profile._id }).populate('skill');
+        const studentSkillNames = studentSkills.map((ss) => ss.skill?.name).filter(Boolean);
         const reqSkills = data.required_skills;
         data.match_analysis = calculateMatch(studentSkillNames, reqSkills);
 
-        const applied = await prisma.application.findUnique({
-          where: { studentProfileId_jobId: { studentProfileId: profile.id, jobId } },
-        });
+        const applied = await Application.findOne({ studentProfile: profile._id, job: job._id });
         data.has_applied = !!applied;
         data.application_status = applied ? applied.status?.replace('_', ' ') : null;
       }
@@ -210,14 +209,14 @@ const getJob = async (req, res, next) => {
   }
 };
 
-// PUT /api/jobs/:id  (full update)
+// PUT /api/jobs/:id
 const updateJob = async (req, res, next) => {
   try {
-    const jobId = parseInt(req.params.id);
-    const profile = await prisma.recruiterProfile.findUnique({ where: { userId: req.user.id } });
+    const jobId = req.params.id;
+    const profile = await RecruiterProfile.findOne({ user: req.user._id });
     if (!profile) return res.status(404).json({ detail: 'Recruiter profile not found.' });
 
-    const job = await prisma.job.findFirst({ where: { id: jobId, recruiterId: profile.id } });
+    const job = await Job.findOne({ _id: jobId, recruiter: profile._id });
     if (!job) return res.status(404).json({ detail: 'Job not found or not owned by you.' });
 
     const {
@@ -226,41 +225,38 @@ const updateJob = async (req, res, next) => {
       external_url, is_active, skills,
     } = req.body;
 
-    // If skills provided, replace them
+    if (title !== undefined) job.title = title;
+    if (company_name !== undefined) job.companyName = company_name;
+    if (description !== undefined) job.description = description;
+    if (location !== undefined) job.location = location;
+    if (job_type !== undefined) job.jobType = job_type.replace('_', '-');
+    if (experience_level !== undefined) job.experienceLevel = experience_level.replace('_', '-');
+    if (salary_range !== undefined) job.salaryRange = salary_range;
+    if (application_deadline !== undefined) {
+      job.applicationDeadline = application_deadline ? new Date(application_deadline) : null;
+    }
+    if (external_url !== undefined) job.externalUrl = external_url;
+    if (is_active !== undefined) job.isActive = is_active;
+
     if (skills !== undefined) {
-      await prisma.jobSkill.deleteMany({ where: { jobId } });
+      const skillIds = [];
       for (const skillName of (skills || []).filter(Boolean)) {
-        const skill = await prisma.skill.upsert({
-          where: { name: skillName.trim() },
-          update: {},
-          create: { name: skillName.trim(), category: 'General' },
-        });
-        await prisma.jobSkill.upsert({
-          where: { jobId_skillId: { jobId, skillId: skill.id } },
-          update: {},
-          create: { jobId, skillId: skill.id },
-        });
+        const skillDoc = await Skill.findOneAndUpdate(
+          { name: skillName.trim() },
+          { $setOnInsert: { name: skillName.trim(), category: 'General' } },
+          { upsert: true, new: true, setDefaultsOnInsert: true }
+        );
+        skillIds.push(skillDoc._id);
       }
+      job.requiredSkills = skillIds;
     }
 
-    const updated = await prisma.job.update({
-      where: { id: jobId },
-      data: {
-        ...(title !== undefined && { title }),
-        ...(company_name !== undefined && { companyName: company_name }),
-        ...(description !== undefined && { description }),
-        ...(location !== undefined && { location }),
-        ...(job_type !== undefined && { jobType: job_type.replace('-', '_') }),
-        ...(experience_level !== undefined && { experienceLevel: experience_level.replace('-', '_') }),
-        ...(salary_range !== undefined && { salaryRange: salary_range }),
-        ...(application_deadline !== undefined && { applicationDeadline: application_deadline ? new Date(application_deadline) : null }),
-        ...(external_url !== undefined && { externalUrl: external_url }),
-        ...(is_active !== undefined && { isActive: is_active }),
-      },
-      include: jobInclude,
-    });
+    await job.save();
+    await job.populate('requiredSkills');
+    await job.populate('recruiter');
 
-    return res.status(200).json(formatJob(updated));
+    const appCount = await Application.countDocuments({ job: job._id });
+    return res.status(200).json(formatJob(job, appCount));
   } catch (err) {
     next(err);
   }
@@ -269,65 +265,66 @@ const updateJob = async (req, res, next) => {
 // DELETE /api/jobs/:id
 const deleteJob = async (req, res, next) => {
   try {
-    const jobId = parseInt(req.params.id);
-    const profile = await prisma.recruiterProfile.findUnique({ where: { userId: req.user.id } });
+    const jobId = req.params.id;
+    const profile = await RecruiterProfile.findOne({ user: req.user._id });
     if (!profile) return res.status(404).json({ detail: 'Recruiter profile not found.' });
 
-    const job = await prisma.job.findFirst({ where: { id: jobId, recruiterId: profile.id } });
+    const job = await Job.findOneAndDelete({ _id: jobId, recruiter: profile._id });
     if (!job) return res.status(404).json({ detail: 'Job not found or not owned by you.' });
 
-    await prisma.job.delete({ where: { id: jobId } });
+    // Clean up applications & match results
+    await Application.deleteMany({ job: jobId });
+    await MatchResult.deleteMany({ job: jobId });
+
     return res.status(200).json({ message: 'Job posting deleted successfully.' });
   } catch (err) {
     next(err);
   }
 };
 
-// GET /api/jobs/:id/applications  (recruiter only)
+// GET /api/jobs/:id/applications (recruiter only)
 const getJobApplicants = async (req, res, next) => {
   try {
-    const jobId = parseInt(req.params.id);
-    const profile = await prisma.recruiterProfile.findUnique({ where: { userId: req.user.id } });
+    const jobId = req.params.id;
+    const profile = await RecruiterProfile.findOne({ user: req.user._id });
     if (!profile) return res.status(404).json({ detail: 'Recruiter profile not found.' });
 
-    const job = await prisma.job.findFirst({
-      where: { id: jobId, recruiterId: profile.id },
-      include: jobInclude,
-    });
+    const job = await Job.findOne({ _id: jobId, recruiter: profile._id });
     if (!job) return res.status(404).json({ detail: 'Job not found or not owned by you.' });
 
-    const apps = await prisma.application.findMany({
-      where: { jobId },
-      include: {
-        student: {
-          include: {
-            user: true,
-            studentSkills: { include: { skill: true } },
-            resumes: { orderBy: { uploadedAt: 'desc' }, take: 1 },
-          },
-        },
-      },
-      orderBy: { appliedAt: 'desc' },
-    });
+    const applications = await Application.find({ job: jobId })
+      .populate({
+        path: 'studentProfile',
+        populate: { path: 'user' },
+      })
+      .sort({ appliedAt: -1 });
 
-    // Attach match scores from cache
-    const appsWithScores = await Promise.all(
-      apps.map(async (app) => {
-        const mr = await prisma.matchResult.findUnique({
-          where: { studentProfileId_jobId: { studentProfileId: app.studentProfileId, jobId } },
-        });
-        return { ...app, matchScore: mr?.matchScore ?? null };
+    const formatted = await Promise.all(
+      applications.map(async (app) => {
+        if (!app.studentProfile) return formatApplication(app);
+
+        const [skills, latestResume, matchResult] = await Promise.all([
+          StudentSkill.find({ studentProfile: app.studentProfile._id }).populate('skill'),
+          Resume.findOne({ studentProfile: app.studentProfile._id }).sort({ uploadedAt: -1 }),
+          MatchResult.findOne({ studentProfile: app.studentProfile._id, job: jobId }),
+        ]);
+
+        return formatApplication(app, skills, latestResume, matchResult ? matchResult.matchScore : null);
       })
     );
 
-    return res.status(200).json({
-      job: formatJob(job),
-      total_applicants: apps.length,
-      applicants: appsWithScores.map(formatApplication),
-    });
+    return res.status(200).json(formatted);
   } catch (err) {
     next(err);
   }
 };
 
-module.exports = { listJobs, createJob, getJob, updateJob, deleteJob, getJobApplicants };
+module.exports = {
+  listJobs,
+  createJob,
+  getJob,
+  updateJob,
+  deleteJob,
+  getJobApplicants,
+  formatJob,
+};
