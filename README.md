@@ -26,9 +26,9 @@ SkillBridge connects students, colleges, and corporate recruiters. It automates 
 ## 🛠️ Technology Stack
 
 - **Frontend:** React 19, Vite, Tailwind CSS v4, React Router v7, Axios, Lucide React icons.
-- **Backend:** Node.js 20+, Express.js, Prisma ORM, JWT authentication (`jsonwebtoken` + `bcrypt`), CORS.
+- **Backend:** Node.js 20+, Express.js, MongoDB Node.js driver, JWT authentication (`jsonwebtoken` + `bcrypt`), CORS.
 - **Parsing / NLP:** pdf-parse (Node.js), skill dictionary with 70+ skills and keyword matching.
-- **Database:** PostgreSQL (via Prisma ORM).
+- **Database:** MongoDB (via the official MongoDB Node.js driver).
 
 ---
 
@@ -36,7 +36,7 @@ SkillBridge connects students, colleges, and corporate recruiters. It automates 
 
 ### Prerequisites
 - Node.js 20+
-- PostgreSQL running locally (or cloud connection string)
+- MongoDB running locally as a replica set (or a MongoDB Atlas connection string)
 
 ### 1. Backend Setup & Run
 
@@ -49,17 +49,20 @@ npm install
 
 # Copy env template and configure
 cp .env.example .env
-# Edit .env — set DATABASE_URL to your PostgreSQL connection string
+# Edit .env — set DATABASE_URL to your MongoDB connection string
 
-# Push Prisma schema to PostgreSQL (creates all tables)
-npm run db:push
-
-# (Optional) Seed the database with canonical skills, demo users, and realistic jobs
+# Create indexes and seed the database with demo data
 npm run seed
 
 # Start the Express development server
 npm run dev
 ```
+
+The backend creates required indexes when it starts. Configure local MongoDB
+with replica set name `rs0` and initialize it once with
+`mongosh --eval "rs.initiate()"`. MongoDB Atlas clusters are already replica
+sets. PostgreSQL data is not transferred by this schema change; migrate or
+reseed data separately after configuring MongoDB.
 
 The backend API will run at: `http://localhost:8000/api/`
 Health check: `http://localhost:8000/api/health`

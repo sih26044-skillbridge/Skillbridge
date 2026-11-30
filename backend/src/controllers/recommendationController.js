@@ -1,14 +1,13 @@
 /**
- * Recommendation Controller — skill-based job recommendations for authenticated student
- * Equivalent to Django JobRecommendationsView
+ * Recommendation Controller — skill-based job recommendations for authenticated student (Mongoose version)
  */
 
-const prisma = require('../config/db');
+const { StudentProfile, Application, StudentSkill } = require('../models');
 const { computeAndSaveRecommendations } = require('../services/matcher');
 
-function formatJob(job) {
+function formatJob(job, applicationsCount = 0) {
   return {
-    id: job.id,
+    id: job._id.toString(),
     title: job.title,
     company_name: job.companyName,
     recruiter_company: job.recruiter?.companyName || null,
@@ -20,8 +19,8 @@ function formatJob(job) {
     application_deadline: job.applicationDeadline,
     external_url: job.externalUrl,
     is_active: job.isActive,
-    required_skills: (job.requiredSkills || []).map((js) => js.skill?.name || js),
-    applications_count: job._count?.applications ?? 0,
+    required_skills: (job.requiredSkills || []).map((s) => s.name || s),
+    applications_count: applicationsCount,
     created_at: job.createdAt,
     updated_at: job.updatedAt,
   };
@@ -30,31 +29,37 @@ function formatJob(job) {
 // GET /api/recommendations
 const getRecommendations = async (req, res, next) => {
   try {
-    let profile = await prisma.studentProfile.findUnique({
-      where: { userId: req.user.id },
-      include: { _count: { select: { studentSkills: true } } },
-    });
+    let profile = await StudentProfile.findOne({ user: req.user._id });
 
     if (!profile) {
-      profile = await prisma.studentProfile.create({
-        data: { userId: req.user.id, fullName: req.user.username },
-        include: { _count: { select: { studentSkills: true } } },
+      profile = await StudentProfile.create({
+        user: req.user._id,
+        fullName: req.user.username,
       });
     }
 
     // Compute live recommendations
-    const rawRecs = await computeAndSaveRecommendations(profile.id);
+    const rawRecs = await computeAndSaveRecommendations(profile._id);
 
     // Get student's applied job IDs
-    const applications = await prisma.application.findMany({
-      where: { studentProfileId: profile.id },
-      select: { jobId: true },
-    });
-    const appliedJobIds = new Set(applications.map((a) => a.jobId));
+    const applications = await Application.find({ studentProfile: profile._id }).select('job');
+    const appliedJobIds = new Set(applications.map((a) => a.job.toString()));
+
+    const studentSkillsCount = await StudentSkill.countDocuments({ studentProfile: profile._id });
+
+    // Collect job IDs to count applications
+    const jobIds = rawRecs.map((r) => r.job._id);
+    const appCounts = await Application.aggregate([
+      { $match: { job: { $in: jobIds } } },
+      { $group: { _id: '$job', count: { $sum: 1 } } },
+    ]);
+    const countsMap = {};
+    for (const c of appCounts) countsMap[c._id.toString()] = c.count;
 
     const results = rawRecs.map((item) => {
-      const jobData = formatJob(item.job);
-      jobData.has_applied = appliedJobIds.has(item.job.id);
+      const jobIdStr = item.job._id.toString();
+      const jobData = formatJob(item.job, countsMap[jobIdStr] || 0);
+      jobData.has_applied = appliedJobIds.has(jobIdStr);
       return {
         job: jobData,
         match_score: item.match_score,
@@ -66,7 +71,7 @@ const getRecommendations = async (req, res, next) => {
 
     return res.status(200).json({
       total_recommendations: results.length,
-      student_skills_count: profile._count?.studentSkills ?? 0,
+      student_skills_count: studentSkillsCount,
       recommendations: results,
     });
   } catch (err) {

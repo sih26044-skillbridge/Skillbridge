@@ -1,5 +1,5 @@
 const jwt = require('jsonwebtoken');
-const prisma = require('../config/db');
+const { User } = require('../models');
 
 /**
  * Middleware to verify JWT Bearer token.
@@ -14,7 +14,7 @@ const verifyToken = async (req, res, next) => {
   const token = authHeader.split(' ')[1];
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    const user = await prisma.user.findUnique({ where: { id: decoded.userId } });
+    const user = await User.findById(decoded.userId);
 
     if (!user) {
       return res.status(401).json({ detail: 'User not found. Token may be stale.' });
@@ -44,7 +44,7 @@ const optionalToken = async (req, res, next) => {
   const token = authHeader.split(' ')[1];
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    const user = await prisma.user.findUnique({ where: { id: decoded.userId } });
+    const user = await User.findById(decoded.userId);
     if (user && user.isActive) req.user = user;
   } catch (_) {
     // silently ignore invalid tokens for optional auth

@@ -65,6 +65,37 @@ const SKILL_CATALOG = [
   { name: 'GCP', category: 'Cloud & DevOps', aliases: ['gcp', 'google cloud', 'google cloud platform'] },
 ];
 
+const SOFT_SKILL_CATALOG = [
+  { name: 'Communication', aliases: ['communication', 'communication skills', 'verbal communication', 'written communication', 'active listening'] },
+  { name: 'Teamwork', aliases: ['teamwork', 'team work', 'team player', 'team-oriented', 'collaboration', 'collaborative'] },
+  { name: 'Leadership', aliases: ['leadership', 'team leadership', 'led a team'] },
+  { name: 'Problem Solving', aliases: ['problem solving', 'troubleshooting'] },
+  { name: 'Adaptability', aliases: ['adaptability', 'adaptable', 'flexibility', 'flexible'] },
+  { name: 'Time Management', aliases: ['time management', 'prioritization', 'prioritisation', 'prioritizing', 'prioritising'] },
+  { name: 'Critical Thinking', aliases: ['critical thinking', 'analytical thinking'] },
+  { name: 'Creativity', aliases: ['creativity', 'creative thinking'] },
+  { name: 'Conflict Resolution', aliases: ['conflict resolution', 'conflict management'] },
+  { name: 'Interpersonal Skills', aliases: ['interpersonal skills', 'interpersonal communication'] },
+  { name: 'Presentation Skills', aliases: ['presentation skills', 'presentations'] },
+  { name: 'Attention to Detail', aliases: ['attention to detail', 'detail oriented', 'detail-oriented'] },
+  { name: 'Organization and Planning', aliases: ['organizational skills', 'organisational skills', 'organization and planning', 'planning skills', 'organized', 'organised'] },
+  { name: 'Work Ethic', aliases: ['work ethic', 'strong work ethic'] },
+  { name: 'Initiative', aliases: ['initiative', 'self starter', 'self-starter', 'proactive'] },
+  { name: 'Mentoring', aliases: ['mentoring', 'mentorship', 'coaching'] },
+  { name: 'Empathy', aliases: ['empathy', 'empathetic'] },
+  { name: 'Emotional Intelligence', aliases: ['emotional intelligence'] },
+  { name: 'Decision Making', aliases: ['decision making', 'decision-making', 'decision making skills'] },
+  { name: 'Customer Service', aliases: ['customer service', 'customer support', 'client service'] },
+  { name: 'Negotiation', aliases: ['negotiation', 'negotiation skills'] },
+  { name: 'Public Speaking', aliases: ['public speaking', 'speech delivery'] },
+  { name: 'Learning Agility', aliases: ['quick learner', 'fast learner', 'eager to learn', 'willingness to learn'] },
+  { name: 'Multitasking', aliases: ['multitasking', 'multi-tasking'] },
+  { name: 'Reliability', aliases: ['reliability', 'reliable', 'dependable'] },
+  { name: 'Resilience', aliases: ['resilience', 'resilient'] },
+  { name: 'Stress Management', aliases: ['stress management', 'working under pressure', 'works well under pressure'] },
+  { name: 'Project Management', aliases: ['project management', 'project coordination'] },
+];
+
 /**
  * Extracts plain text from a PDF file buffer.
  * @param {Buffer} buffer - PDF file buffer
@@ -172,4 +203,20 @@ function extractSkills(text) {
   return Array.from(foundSkills).sort();
 }
 
-module.exports = { extractTextFromPdf, extractSkills, SKILL_CATALOG };
+function extractSoftSkills(text) {
+  if (!text) return [];
+
+  const normalized = ` ${text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `;
+  const foundSoftSkills = SOFT_SKILL_CATALOG
+    .filter(({ aliases }) =>
+      aliases.some((alias) => {
+        const normalizedAlias = alias.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+        return normalized.includes(` ${normalizedAlias} `);
+      })
+    )
+    .map(({ name }) => name);
+
+  return foundSoftSkills.sort();
+}
+
+module.exports = { extractTextFromPdf, extractSkills, extractSoftSkills, SKILL_CATALOG, SOFT_SKILL_CATALOG };

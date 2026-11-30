@@ -5,12 +5,12 @@
 const errorHandler = (err, req, res, next) => {
   console.error(`[ERROR] ${req.method} ${req.path}:`, err.message || err);
 
-  // Prisma known error codes
-  if (err.code === 'P2002') {
-    const field = err.meta?.target?.join(', ') || 'field';
+  // Mongoose duplicate key error
+  if (err.code === 11000) {
+    const field = Object.keys(err.keyPattern || {})[0] || 'field';
     return res.status(400).json({ detail: `A record with this ${field} already exists.` });
   }
-  if (err.code === 'P2025') {
+  if (err.name === 'CastError') {
     return res.status(404).json({ detail: 'Record not found.' });
   }
 

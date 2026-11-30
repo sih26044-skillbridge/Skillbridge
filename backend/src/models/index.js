@@ -1,0 +1,22 @@
+const User = require('./User');
+const StudentProfile = require('./StudentProfile');
+const RecruiterProfile = require('./RecruiterProfile');
+const Skill = require('./Skill');
+const Resume = require('./Resume');
+const StudentSkill = require('./StudentSkill');
+const Job = require('./Job');
+const Application = require('./Application');
+const MatchResult = require('./MatchResult');
+
+module.exports = {
+  User,
+  StudentProfile,
+  RecruiterProfile,
+  Skill,
+  Resume,
+  StudentSkill,
+  Job,
+  Application,
+  MatchResult,
+};
+

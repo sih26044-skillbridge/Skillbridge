@@ -85,7 +85,7 @@ export const ResumeUploadPage = () => {
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Upload Resume & Auto-Extract Skills</h1>
         <p className="text-sm text-slate-500">
-          pdf-parse scans your PDF resume, identifies technical proficiencies, normalizes aliases, and recalculates job matches
+          Extract technical and soft skills from your PDF resume, then recalculate your job matches
         </p>
       </div>
 
@@ -176,7 +176,7 @@ export const ResumeUploadPage = () => {
             ) : (
               <>
                 <Sparkles className="w-4 h-4" />
-                Extract Skills with AI Parser
+                Parse Resume & Extract Skills
               </>
             )}
           </button>
@@ -200,7 +200,7 @@ export const ResumeUploadPage = () => {
             </div>
 
             <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-              {result.extracted_skills.length} Skills Detected
+              {result.extracted_skills.length} Technical Skills
             </span>
           </div>
 
@@ -222,6 +222,24 @@ export const ResumeUploadPage = () => {
             )}
           </div>
 
+          {/* Newly Identified Soft Skills */}
+          <div className="space-y-3">
+            <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+              Identified Soft Skills:
+            </h4>
+            {(result.extracted_soft_skills || []).length === 0 ? (
+              <p className="text-xs text-slate-500 italic">
+                No soft skills from the supported list were identified in this document.
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {result.extracted_soft_skills.map((skillName) => (
+                  <SkillBadge key={skillName} name={skillName} variant="neutral" size="md" />
+                ))}
+              </div>
+            )}
+          </div>
+
           {/* Extracted Text Preview */}
           {result.extracted_text_preview && (
             <div className="space-y-1.5">
@@ -237,7 +255,7 @@ export const ResumeUploadPage = () => {
           {/* Next Steps CTA */}
           <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <span className="text-xs text-slate-600">
-              All extracted skills have been synced with your placement profile.
+              Extracted technical and soft skills have been synced with your placement profile.
             </span>
             <Link
               to="/student/recommendations"

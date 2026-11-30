@@ -1,22 +1,15 @@
 /**
- * Application Controller — submit, list own, update status
- * Equivalent to Django ApplicationListCreateView, ApplicationStatusUpdateView
+ * Application Controller — submit, list own, update status (Mongoose version)
  */
 
-const prisma = require('../config/db');
+const path = require('path');
+const { Application, StudentProfile, RecruiterProfile, Job, StudentSkill, Resume, MatchResult } = require('../models');
 
-const VALID_STATUSES = ['Applied', 'Under_Review', 'Shortlisted', 'Rejected', 'Selected'];
-const STATUS_DISPLAY = {
-  Applied: 'Applied',
-  Under_Review: 'Under Review',
-  Shortlisted: 'Shortlisted',
-  Rejected: 'Rejected',
-  Selected: 'Selected',
-};
+const VALID_STATUSES = ['Applied', 'Under Review', 'Shortlisted', 'Rejected', 'Selected'];
 
-function formatJob(job) {
+function formatJob(job, applicationsCount = 0) {
   return {
-    id: job.id,
+    id: job._id.toString(),
     title: job.title,
     company_name: job.companyName,
     recruiter_company: job.recruiter?.companyName || null,
@@ -28,22 +21,23 @@ function formatJob(job) {
     application_deadline: job.applicationDeadline,
     external_url: job.externalUrl,
     is_active: job.isActive,
-    required_skills: (job.requiredSkills || []).map((js) => js.skill?.name || js),
-    applications_count: job._count?.applications ?? 0,
+    required_skills: (job.requiredSkills || []).map((s) => s.name || s),
+    applications_count: applicationsCount,
     created_at: job.createdAt,
     updated_at: job.updatedAt,
   };
 }
 
-function formatApplication(app, matchScore = null) {
-  const student = app.student;
+function formatApplication(app, jobAppCount = 0, matchScore = null, studentSkills = [], latestResume = null) {
+  const student = app.studentProfile;
   return {
-    id: app.id,
-    job_id: app.jobId,
-    job_details: app.job ? formatJob(app.job) : null,
+    id: app._id.toString(),
+    job_id: app.job?._id ? app.job._id.toString() : app.job?.toString(),
+    job_details: app.job && app.job.title ? formatJob(app.job, jobAppCount) : null,
     student_details: student
       ? {
-          id: student.id,
+          id: student._id.toString(),
+          username: student.user?.username || null,
           full_name: student.fullName,
           email: student.user?.email,
           college: student.college,
@@ -51,17 +45,21 @@ function formatApplication(app, matchScore = null) {
           graduation_year: student.graduationYear,
           location: student.location,
           preferred_role: student.preferredRole,
-          skills: (student.studentSkills || []).map((ss) => ss.skill?.name),
-          latest_resume: student.resumes?.[0]
+          bio: student.bio,
+          skills: studentSkills.map((ss) => ss.skill?.name || ss.name).filter(Boolean),
+          latest_resume: latestResume
             ? {
-                id: student.resumes[0].id,
-                file_name: student.resumes[0].fileName,
-                uploaded_at: student.resumes[0].uploadedAt,
+                id: latestResume._id.toString(),
+                file_name: latestResume.fileName,
+                file_url: latestResume.filePath
+                  ? `/media/resumes/${path.basename(latestResume.filePath)}`
+                  : null,
+                uploaded_at: latestResume.uploadedAt,
               }
             : null,
         }
       : null,
-    status: STATUS_DISPLAY[app.status] || app.status,
+    status: app.status,
     cover_letter: app.coverLetter,
     applied_at: app.appliedAt,
     updated_at: app.updatedAt,
@@ -72,10 +70,11 @@ function formatApplication(app, matchScore = null) {
 // POST /api/applications — student submits application
 const createApplication = async (req, res, next) => {
   try {
-    let profile = await prisma.studentProfile.findUnique({ where: { userId: req.user.id } });
+    let profile = await StudentProfile.findOne({ user: req.user._id });
     if (!profile) {
-      profile = await prisma.studentProfile.create({
-        data: { userId: req.user.id, fullName: req.user.username },
+      profile = await StudentProfile.create({
+        user: req.user._id,
+        fullName: req.user.username,
       });
     }
 
@@ -84,45 +83,43 @@ const createApplication = async (req, res, next) => {
       return res.status(400).json({ detail: 'job_id is required.' });
     }
 
-    const job = await prisma.job.findFirst({ where: { id: parseInt(job_id), isActive: true } });
+    const job = await Job.findOne({ _id: job_id, isActive: true })
+      .populate('requiredSkills')
+      .populate('recruiter');
+
     if (!job) {
       return res.status(404).json({ detail: 'Active job not found.' });
     }
 
     // Prevent duplicate applications
-    const existing = await prisma.application.findUnique({
-      where: { studentProfileId_jobId: { studentProfileId: profile.id, jobId: job.id } },
+    const existing = await Application.findOne({
+      studentProfile: profile._id,
+      job: job._id,
     });
     if (existing) {
       return res.status(400).json({ detail: 'You have already submitted an application for this job.' });
     }
 
-    const app = await prisma.application.create({
-      data: {
-        studentProfileId: profile.id,
-        jobId: job.id,
-        status: 'Applied',
-        coverLetter: cover_letter || '',
-      },
-      include: {
-        job: {
-          include: {
-            requiredSkills: { include: { skill: true } },
-            recruiter: true,
-            _count: { select: { applications: true } },
-          },
-        },
-        student: {
-          include: {
-            user: true,
-            studentSkills: { include: { skill: true } },
-            resumes: { orderBy: { uploadedAt: 'desc' }, take: 1 },
-          },
-        },
-      },
+    const app = await Application.create({
+      studentProfile: profile._id,
+      job: job._id,
+      status: 'Applied',
+      coverLetter: cover_letter || '',
     });
 
-    return res.status(201).json(formatApplication(app));
+    const [skills, latestResume, matchResult, jobAppCount] = await Promise.all([
+      StudentSkill.find({ studentProfile: profile._id }).populate('skill'),
+      Resume.findOne({ studentProfile: profile._id }).sort({ uploadedAt: -1 }),
+      MatchResult.findOne({ studentProfile: profile._id, job: job._id }),
+      Application.countDocuments({ job: job._id }),
+    ]);
+
+    app.job = job;
+    app.studentProfile = profile;
+
+    return res.status(201).json(
+      formatApplication(app, jobAppCount, matchResult?.matchScore ?? null, skills, latestResume)
+    );
   } catch (err) {
     next(err);
   }
@@ -131,41 +128,45 @@ const createApplication = async (req, res, next) => {
 // GET /api/applications/my — student views own applications
 const getMyApplications = async (req, res, next) => {
   try {
-    let profile = await prisma.studentProfile.findUnique({ where: { userId: req.user.id } });
+    const profile = await StudentProfile.findOne({ user: req.user._id });
     if (!profile) {
       return res.status(200).json([]);
     }
 
-    const apps = await prisma.application.findMany({
-      where: { studentProfileId: profile.id },
-      include: {
-        job: {
-          include: {
-            requiredSkills: { include: { skill: true } },
-            recruiter: true,
-            _count: { select: { applications: true } },
-          },
-        },
-        student: {
-          include: {
-            user: true,
-            studentSkills: { include: { skill: true } },
-            resumes: { orderBy: { uploadedAt: 'desc' }, take: 1 },
-          },
-        },
-      },
-      orderBy: { appliedAt: 'desc' },
-    });
-
-    // Attach cached match scores
-    const formatted = await Promise.all(
-      apps.map(async (app) => {
-        const mr = await prisma.matchResult.findUnique({
-          where: { studentProfileId_jobId: { studentProfileId: profile.id, jobId: app.jobId } },
-        });
-        return formatApplication(app, mr?.matchScore ?? null);
+    const apps = await Application.find({ studentProfile: profile._id })
+      .populate({
+        path: 'job',
+        populate: ['requiredSkills', 'recruiter'],
       })
-    );
+      .sort({ appliedAt: -1 });
+
+    const jobIds = apps.map((a) => a.job?._id).filter(Boolean);
+    const [counts, studentSkills, latestResume, matchResults] = await Promise.all([
+      Application.aggregate([
+        { $match: { job: { $in: jobIds } } },
+        { $group: { _id: '$job', count: { $sum: 1 } } },
+      ]),
+      StudentSkill.find({ studentProfile: profile._id }).populate('skill'),
+      Resume.findOne({ studentProfile: profile._id }).sort({ uploadedAt: -1 }),
+      MatchResult.find({ studentProfile: profile._id }),
+    ]);
+
+    const countsMap = {};
+    for (const c of counts) countsMap[c._id.toString()] = c.count;
+
+    const matchesMap = {};
+    for (const m of matchResults) matchesMap[m.job.toString()] = m.matchScore;
+
+    const formatted = apps.map((app) => {
+      const jobIdStr = app.job?._id ? app.job._id.toString() : '';
+      return formatApplication(
+        app,
+        countsMap[jobIdStr] || 0,
+        matchesMap[jobIdStr] ?? null,
+        studentSkills,
+        latestResume
+      );
+    });
 
     return res.status(200).json(formatted);
   } catch (err) {
@@ -176,64 +177,41 @@ const getMyApplications = async (req, res, next) => {
 // PATCH /api/applications/:id/status — recruiter updates applicant status
 const updateStatus = async (req, res, next) => {
   try {
-    const appId = parseInt(req.params.id);
-    const profile = await prisma.recruiterProfile.findUnique({ where: { userId: req.user.id } });
+    const appId = req.params.id;
+    const profile = await RecruiterProfile.findOne({ user: req.user._id });
     if (!profile) return res.status(404).json({ detail: 'Recruiter profile not found.' });
 
-    const application = await prisma.application.findFirst({
-      where: { id: appId, job: { recruiterId: profile.id } },
-      include: {
-        job: {
-          include: {
-            requiredSkills: { include: { skill: true } },
-            recruiter: true,
-            _count: { select: { applications: true } },
-          },
-        },
-        student: {
-          include: {
-            user: true,
-            studentSkills: { include: { skill: true } },
-            resumes: { orderBy: { uploadedAt: 'desc' }, take: 1 },
-          },
-        },
-      },
-    });
+    const application = await Application.findById(appId)
+      .populate('job')
+      .populate({
+        path: 'studentProfile',
+        populate: { path: 'user' },
+      });
 
-    if (!application) {
+    if (!application || !application.job || application.job.recruiter.toString() !== profile._id.toString()) {
       return res.status(404).json({ detail: 'Application not found or not associated with your jobs.' });
     }
 
-    // Map "Under Review" → "Under_Review" for Prisma enum
-    const newStatus = (req.body.status || '').replace(' ', '_');
-    if (!VALID_STATUSES.includes(newStatus)) {
+    const normalizedStatus = (req.body.status || '').replace('_', ' ');
+    if (!VALID_STATUSES.includes(normalizedStatus)) {
       return res.status(400).json({
         detail: `Invalid status '${req.body.status}'. Allowed: Applied, Under Review, Shortlisted, Rejected, Selected`,
       });
     }
 
-    const updated = await prisma.application.update({
-      where: { id: appId },
-      data: { status: newStatus },
-      include: {
-        job: {
-          include: {
-            requiredSkills: { include: { skill: true } },
-            recruiter: true,
-            _count: { select: { applications: true } },
-          },
-        },
-        student: {
-          include: {
-            user: true,
-            studentSkills: { include: { skill: true } },
-            resumes: { orderBy: { uploadedAt: 'desc' }, take: 1 },
-          },
-        },
-      },
-    });
+    application.status = normalizedStatus;
+    await application.save();
 
-    return res.status(200).json(formatApplication(updated));
+    const [skills, latestResume, matchResult, jobAppCount] = await Promise.all([
+      StudentSkill.find({ studentProfile: application.studentProfile._id }).populate('skill'),
+      Resume.findOne({ studentProfile: application.studentProfile._id }).sort({ uploadedAt: -1 }),
+      MatchResult.findOne({ studentProfile: application.studentProfile._id, job: application.job._id }),
+      Application.countDocuments({ job: application.job._id }),
+    ]);
+
+    return res.status(200).json(
+      formatApplication(application, jobAppCount, matchResult?.matchScore ?? null, skills, latestResume)
+    );
   } catch (err) {
     next(err);
   }

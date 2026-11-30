@@ -1,59 +1,59 @@
 /**
- * Auth Controller — register, login, logout, current user
- * Equivalent to Django RegisterView, LoginView, LogoutView, CurrentUserView
+ * Auth Controller — register, login, logout, current user (Mongoose version)
  */
 
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
-const prisma = require('../config/db');
+const { User, StudentProfile, RecruiterProfile, StudentSkill, Resume, Job } = require('../models');
 
 /** Generate JWT access + refresh tokens */
 function generateTokens(userId) {
-  const access = jwt.sign({ userId }, process.env.JWT_SECRET, {
+  const access = jwt.sign({ userId: userId.toString() }, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_ACCESS_EXPIRES || '7d',
   });
-  const refresh = jwt.sign({ userId, type: 'refresh' }, process.env.JWT_SECRET, {
+  const refresh = jwt.sign({ userId: userId.toString(), type: 'refresh' }, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_REFRESH_EXPIRES || '30d',
   });
   return { access, refresh };
 }
 
-/** Format user object for API responses (matches Django UserSerializer) */
+/** Format user object for API responses */
 async function formatUser(user) {
-  const studentProfile = user.role === 'student'
-    ? await prisma.studentProfile.findUnique({
-        where: { userId: user.id },
-        include: {
-          studentSkills: { include: { skill: true } },
-          resumes: { select: { id: true } },
-        },
-      })
-    : null;
+  let studentProfileData = null;
+  let recruiterProfileData = null;
 
-  const recruiterProfile = user.role === 'recruiter'
-    ? await prisma.recruiterProfile.findUnique({
-        where: { userId: user.id },
-        include: { jobs: { where: { isActive: true }, select: { id: true } } },
-      })
-    : null;
+  if (user.role === 'student') {
+    const profile = await StudentProfile.findOne({ user: user._id });
+    if (profile) {
+      const skills = await StudentSkill.find({ studentProfile: profile._id }).populate('skill');
+      const resumesCount = await Resume.countDocuments({ studentProfile: profile._id });
+      studentProfileData = formatStudentProfile(profile, skills, resumesCount, user);
+    }
+  } else if (user.role === 'recruiter') {
+    const profile = await RecruiterProfile.findOne({ user: user._id });
+    if (profile) {
+      const activeJobsCount = await Job.countDocuments({ recruiter: profile._id, isActive: true });
+      recruiterProfileData = formatRecruiterProfile(profile, activeJobsCount, user);
+    }
+  }
 
   return {
-    id: user.id,
+    id: user._id.toString(),
     username: user.username,
     email: user.email,
     role: user.role,
     is_staff: user.isStaff,
-    student_profile: studentProfile ? formatStudentProfile(studentProfile) : null,
-    recruiter_profile: recruiterProfile ? formatRecruiterProfile(recruiterProfile) : null,
+    student_profile: studentProfileData,
+    recruiter_profile: recruiterProfileData,
   };
 }
 
-function formatStudentProfile(p) {
+function formatStudentProfile(p, skills = [], resumesCount = 0, user = null) {
   if (!p) return null;
   return {
-    id: p.id,
-    username: p.user?.username,
-    email: p.user?.email,
+    id: p._id.toString(),
+    username: user?.username || p.user?.username,
+    email: user?.email || p.user?.email,
     full_name: p.fullName,
     college: p.college,
     degree: p.degree,
@@ -61,33 +61,34 @@ function formatStudentProfile(p) {
     location: p.location,
     preferred_role: p.preferredRole,
     bio: p.bio,
-    skills: (p.studentSkills || []).map((ss) => ({
-      id: ss.id,
-      skill_id: ss.skill.id,
-      name: ss.skill.name,
-      category: ss.skill.category,
+    soft_skills: p.softSkills || [],
+    skills: skills.map((ss) => ({
+      id: ss._id.toString(),
+      skill_id: ss.skill?._id?.toString(),
+      name: ss.skill?.name,
+      category: ss.skill?.category,
       is_manually_added: ss.isManuallyAdded,
       created_at: ss.createdAt,
     })),
-    resumes_count: p.resumes?.length || 0,
+    resumes_count: resumesCount,
     created_at: p.createdAt,
     updated_at: p.updatedAt,
   };
 }
 
-function formatRecruiterProfile(p) {
+function formatRecruiterProfile(p, activeJobsCount = 0, user = null) {
   if (!p) return null;
   return {
-    id: p.id,
-    username: p.user?.username,
-    email: p.user?.email,
+    id: p._id.toString(),
+    username: user?.username || p.user?.username,
+    email: user?.email || p.user?.email,
     company_name: p.companyName,
     company_website: p.companyWebsite,
     company_description: p.companyDescription,
     location: p.location,
     contact_email: p.contactEmail,
     contact_phone: p.contactPhone,
-    active_jobs_count: p.jobs?.length || 0,
+    active_jobs_count: activeJobsCount,
     created_at: p.createdAt,
     updated_at: p.updatedAt,
   };
@@ -109,44 +110,40 @@ const register = async (req, res, next) => {
     }
 
     // Check uniqueness
-    const existing = await prisma.user.findFirst({
-      where: { OR: [{ username }, { email }] },
+    const existing = await User.findOne({
+      $or: [{ username: username.trim() }, { email: email.trim().toLowerCase() }],
     });
     if (existing) {
-      const field = existing.username === username ? 'username' : 'email';
+      const field = existing.username === username.trim() ? 'username' : 'email';
       return res.status(400).json({ detail: `A user with this ${field} already exists.` });
     }
 
     const passwordHash = await bcrypt.hash(password, 12);
 
-    const user = await prisma.user.create({
-      data: {
-        username,
-        email,
-        passwordHash,
-        role,
-        ...(role === 'student' && {
-          studentProfile: {
-            create: {
-              fullName: full_name || username,
-              college: college || '',
-              location: location || '',
-            },
-          },
-        }),
-        ...(role === 'recruiter' && {
-          recruiterProfile: {
-            create: {
-              companyName: company_name || `${username} Inc`,
-              location: location || '',
-              contactEmail: email,
-            },
-          },
-        }),
-      },
+    const user = await User.create({
+      username: username.trim(),
+      email: email.trim().toLowerCase(),
+      passwordHash,
+      role,
     });
 
-    const { access, refresh } = generateTokens(user.id);
+    if (role === 'student') {
+      await StudentProfile.create({
+        user: user._id,
+        fullName: full_name || username.trim(),
+        college: college || '',
+        location: location || '',
+      });
+    } else if (role === 'recruiter') {
+      await RecruiterProfile.create({
+        user: user._id,
+        companyName: company_name || `${username.trim()} Inc`,
+        location: location || '',
+        contactEmail: email.trim().toLowerCase(),
+      });
+    }
+
+    const { access, refresh } = generateTokens(user._id);
     const userData = await formatUser(user);
 
     return res.status(201).json({
@@ -169,13 +166,9 @@ const login = async (req, res, next) => {
     }
 
     // Support login by username or email
-    const user = await prisma.user.findFirst({
-      where: {
-        OR: [
-          { username: username.trim() },
-          { email: username.trim() },
-        ],
-      },
+    const trimmedInput = username.trim();
+    const user = await User.findOne({
+      $or: [{ username: trimmedInput }, { email: trimmedInput.toLowerCase() }],
     });
 
     if (!user) {
@@ -191,7 +184,7 @@ const login = async (req, res, next) => {
       return res.status(403).json({ detail: 'This account has been disabled.' });
     }
 
-    const { access, refresh } = generateTokens(user.id);
+    const { access, refresh } = generateTokens(user._id);
     const userData = await formatUser(user);
 
     return res.status(200).json({
@@ -206,7 +199,6 @@ const login = async (req, res, next) => {
 
 // POST /api/auth/logout
 const logout = async (req, res) => {
-  // JWT is stateless — client removes token from storage
   return res.status(200).json({ message: 'Logged out successfully.' });
 };
 

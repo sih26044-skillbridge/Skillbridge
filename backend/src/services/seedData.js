@@ -1,19 +1,15 @@
 /**
- * SkillBridge Seed Data Script
- * Equivalent to Django management command: python manage.py seed_data
- *
+ * SkillBridge Seed Data Script (Mongoose version)
  * Creates: canonical skills, demo users, demo jobs
  * Run: node src/services/seedData.js
  */
 
 require('dotenv').config({ path: require('path').join(__dirname, '../../.env') });
+const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');
-const { PrismaClient } = require('@prisma/client');
 const { SKILL_CATALOG } = require('./resumeParser');
+const { User, StudentProfile, RecruiterProfile, Skill, StudentSkill, Job } = require('../models');
 
-const prisma = new PrismaClient();
-
-// Demo users to create
 const DEMO_USERS = [
   {
     username: 'arjun_student',
@@ -74,7 +70,6 @@ const DEMO_USERS = [
   },
 ];
 
-// Demo jobs (linked to recruiters by username)
 const DEMO_JOBS = [
   {
     recruiterUsername: 'techcorp_recruiter',
@@ -124,27 +119,29 @@ const DEMO_JOBS = [
     recruiterUsername: 'techcorp_recruiter',
     title: 'Backend Developer',
     companyName: 'TechCorp Solutions',
-    description: 'Build robust REST APIs and microservices. Work with PostgreSQL and Node.js in a high-traffic environment.',
+    description: 'Build robust REST APIs and microservices. Work with MongoDB and Node.js in a high-traffic environment.',
     location: 'Bangalore',
     jobType: 'Full-time',
     experienceLevel: 'Entry-level',
     salaryRange: '₹7-11 LPA',
-    skills: ['Node.js', 'Express.js', 'PostgreSQL', 'SQL', 'Git', 'Docker'],
+    skills: ['Node.js', 'Express.js', 'MongoDB', 'Git', 'Docker'],
   },
 ];
 
 async function main() {
-  console.log('🌱 Starting SkillBridge seed...\n');
+  const uri = process.env.MONGODB_URI || process.env.DATABASE_URL || 'mongodb://localhost:27017/skillbridge';
+  console.log(`🌱 Connecting to MongoDB at ${uri}...\n`);
+  await mongoose.connect(uri);
 
   // ─── 1. Seed Canonical Skills ────────────────────────────────────────────
   console.log('📚 Seeding skill catalog...');
   let skillCount = 0;
   for (const item of SKILL_CATALOG) {
-    await prisma.skill.upsert({
-      where: { name: item.name },
-      update: { category: item.category },
-      create: { name: item.name, category: item.category },
-    });
+    await Skill.findOneAndUpdate(
+      { name: item.name },
+      { $set: { category: item.category } },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
     skillCount++;
   }
   console.log(`   ✅ ${skillCount} skills seeded.\n`);
@@ -154,70 +151,62 @@ async function main() {
   const createdUsers = {};
 
   for (const userData of DEMO_USERS) {
-    const existing = await prisma.user.findUnique({ where: { username: userData.username } });
-    if (existing) {
+    let user = await User.findOne({ username: userData.username });
+    if (user) {
       console.log(`   ⚠️  User '${userData.username}' already exists, skipping.`);
-      createdUsers[userData.username] = existing;
-      continue;
-    }
-
-    const passwordHash = await bcrypt.hash(userData.password, 12);
-
-    const user = await prisma.user.create({
-      data: {
+      createdUsers[userData.username] = user;
+    } else {
+      const passwordHash = await bcrypt.hash(userData.password, 12);
+      user = await User.create({
         username: userData.username,
         email: userData.email,
         passwordHash,
         role: userData.role,
         isStaff: userData.isStaff || false,
-        ...(userData.role === 'student' && {
-          studentProfile: {
-            create: {
-              fullName: userData.fullName,
-              college: userData.college || '',
-              degree: userData.degree || '',
-              graduationYear: userData.graduationYear || null,
-              location: userData.location || '',
-              preferredRole: userData.preferredRole || '',
-              bio: userData.bio || '',
-            },
-          },
-        }),
-        ...(userData.role === 'recruiter' && {
-          recruiterProfile: {
-            create: {
-              companyName: userData.companyName,
-              companyWebsite: userData.companyWebsite || '',
-              companyDescription: userData.companyDescription || '',
-              location: userData.location || '',
-              contactEmail: userData.contactEmail || userData.email,
-            },
-          },
-        }),
-      },
-    });
+      });
 
-    createdUsers[userData.username] = user;
-    console.log(`   ✅ Created ${userData.role}: ${userData.username}`);
+      if (userData.role === 'student') {
+        await StudentProfile.create({
+          user: user._id,
+          fullName: userData.fullName,
+          college: userData.college || '',
+          degree: userData.degree || '',
+          graduationYear: userData.graduationYear || null,
+          location: userData.location || '',
+          preferredRole: userData.preferredRole || '',
+          bio: userData.bio || '',
+        });
+      } else if (userData.role === 'recruiter') {
+        await RecruiterProfile.create({
+          user: user._id,
+          companyName: userData.companyName,
+          companyWebsite: userData.companyWebsite || '',
+          companyDescription: userData.companyDescription || '',
+          location: userData.location || '',
+          contactEmail: userData.contactEmail || userData.email,
+        });
+      }
+
+      createdUsers[userData.username] = user;
+      console.log(`   ✅ Created ${userData.role}: ${userData.username}`);
+    }
 
     // Add demo skills for students
     if (userData.role === 'student' && userData.skills) {
-      const profile = await prisma.studentProfile.findUnique({ where: { userId: user.id } });
-      for (const skillName of userData.skills) {
-        const skill = await prisma.skill.findUnique({ where: { name: skillName } });
-        if (skill && profile) {
-          await prisma.studentSkill.upsert({
-            where: { studentProfileId_skillId: { studentProfileId: profile.id, skillId: skill.id } },
-            update: {},
-            create: {
-              studentProfileId: profile.id,
-              skillId: skill.id,
-              isManuallyAdded: true,
-            },
-          });
+      const profile = await StudentProfile.findOne({ user: user._id });
+      if (profile) {
+        for (const skillName of userData.skills) {
+          const skill = await Skill.findOne({ name: skillName });
+          if (skill) {
+            await StudentSkill.findOneAndUpdate(
+              { studentProfile: profile._id, skill: skill._id },
+              { $setOnInsert: { isManuallyAdded: true } },
+              { upsert: true, new: true, setDefaultsOnInsert: true }
+            );
+          }
         }
+        console.log(`      → Added skills: ${userData.skills.join(', ')}`);
       }
-      console.log(`      → Added skills: ${userData.skills.join(', ')}`);
     }
   }
 
@@ -225,53 +214,47 @@ async function main() {
   console.log('\n💼 Seeding demo jobs...');
   for (const jobData of DEMO_JOBS) {
     const recruiterUser = createdUsers[jobData.recruiterUsername]
-      || await prisma.user.findUnique({ where: { username: jobData.recruiterUsername } });
+      || await User.findOne({ username: jobData.recruiterUsername });
 
     if (!recruiterUser) {
       console.log(`   ⚠️  Recruiter '${jobData.recruiterUsername}' not found, skipping job '${jobData.title}'.`);
       continue;
     }
 
-    const recruiterProfile = await prisma.recruiterProfile.findUnique({ where: { userId: recruiterUser.id } });
+    const recruiterProfile = await RecruiterProfile.findOne({ user: recruiterUser._id });
     if (!recruiterProfile) {
       console.log(`   ⚠️  Recruiter profile not found for '${jobData.recruiterUsername}', skipping.`);
       continue;
     }
 
-    // Check if job already exists
-    const existingJob = await prisma.job.findFirst({
-      where: { title: jobData.title, recruiterId: recruiterProfile.id },
+    const existingJob = await Job.findOne({
+      title: jobData.title,
+      recruiter: recruiterProfile._id,
     });
     if (existingJob) {
       console.log(`   ⚠️  Job '${jobData.title}' already exists, skipping.`);
       continue;
     }
 
-    const job = await prisma.job.create({
-      data: {
-        recruiterId: recruiterProfile.id,
-        title: jobData.title,
-        companyName: jobData.companyName,
-        description: jobData.description,
-        location: jobData.location,
-        jobType: jobData.jobType.replace('-', '_'),
-        experienceLevel: (jobData.experienceLevel || 'Entry-level').replace('-', '_'),
-        salaryRange: jobData.salaryRange || '',
-        isActive: true,
-      },
-    });
-
-    // Add required skills
+    // Resolve skill IDs
+    const skillIds = [];
     for (const skillName of (jobData.skills || [])) {
-      const skill = await prisma.skill.findUnique({ where: { name: skillName } });
-      if (skill) {
-        await prisma.jobSkill.upsert({
-          where: { jobId_skillId: { jobId: job.id, skillId: skill.id } },
-          update: {},
-          create: { jobId: job.id, skillId: skill.id },
-        });
-      }
+      const skill = await Skill.findOne({ name: skillName });
+      if (skill) skillIds.push(skill._id);
     }
+
+    await Job.create({
+      recruiter: recruiterProfile._id,
+      title: jobData.title,
+      companyName: jobData.companyName,
+      description: jobData.description,
+      location: jobData.location,
+      jobType: jobData.jobType.replace('_', '-'),
+      experienceLevel: (jobData.experienceLevel || 'Entry-level').replace('_', '-'),
+      salaryRange: jobData.salaryRange || '',
+      isActive: true,
+      requiredSkills: skillIds,
+    });
 
     console.log(`   ✅ Created job: ${jobData.title} (${jobData.companyName})`);
   }
@@ -290,5 +273,5 @@ main()
     process.exit(1);
   })
   .finally(async () => {
-    await prisma.$disconnect();
+    await mongoose.disconnect();
   });

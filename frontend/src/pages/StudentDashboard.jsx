@@ -57,6 +57,7 @@ export const StudentDashboard = () => {
   }
 
   const studentSkills = profile?.skills || [];
+  const softSkills = profile?.soft_skills || [];
   const topRecommendations = recommendations.slice(0, 3);
   const recentApplications = applications.slice(0, 3);
 
@@ -308,6 +309,39 @@ export const StudentDashboard = () => {
                 <Plus className="w-3.5 h-3.5" /> Add manual skill
               </Link>
             </div>
+          </div>
+
+          {/* Resume-extracted Soft Skills */}
+          <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">Your Soft Skills</h3>
+                <p className="text-xs text-slate-500">
+                  {softSkills.length} identified from your resume
+                </p>
+              </div>
+              <Sparkles className="w-4 h-4 text-indigo-500" />
+            </div>
+
+            {softSkills.length === 0 ? (
+              <div className="text-center py-4 space-y-2">
+                <p className="text-xs text-slate-500">
+                  No soft skills found yet. Upload a resume that mentions skills like communication or teamwork.
+                </p>
+                <Link
+                  to="/student/resume-upload"
+                  className="inline-block text-xs font-semibold text-blue-600 underline"
+                >
+                  Parse your resume
+                </Link>
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-1.5">
+                {softSkills.map((skill) => (
+                  <SkillBadge key={skill} name={skill} variant="neutral" size="sm" />
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Recent Applications Card */}
