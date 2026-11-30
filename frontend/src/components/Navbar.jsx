@@ -2,9 +2,10 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Briefcase, LogOut, User as UserIcon, Shield, Sparkles } from 'lucide-react';
+import { NotificationBell } from './NotificationBell';
 
 export const Navbar = () => {
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated, isStudent, logout } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -59,6 +60,9 @@ export const Navbar = () => {
           <div className="flex items-center gap-4">
             {isAuthenticated ? (
               <div className="flex items-center gap-3">
+                {/* Notification Bell — student only */}
+                {isStudent && <NotificationBell />}
+
                 {getRoleBadge(user?.role)}
                 
                 <div className="hidden sm:flex flex-col text-right">
