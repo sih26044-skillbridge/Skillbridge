@@ -38,3 +38,22 @@ test('does not extract isolated project-like words outside a Projects section', 
 test('ignores project headings that have no descriptive content', () => {
   assert.deepEqual(extractProjects('PROJECTS\nProject Management\nSKILLS\nPython, SQL'), []);
 });
+
+test('stops extracting when the CV moves from Projects to Certifications', () => {
+  const resume = `
+PROJECTS
+Budget Planner
+Developed a budgeting app that tracks monthly expenses and visualizes spending patterns.
+
+CERTIFICATIONS
+AWS Certified Developer
+Completed cloud architecture and deployment training.
+`;
+
+  assert.deepEqual(extractProjects(resume), [
+    {
+      title: 'Budget Planner',
+      description: 'Developed a budgeting app that tracks monthly expenses and visualizes spending patterns.',
+    },
+  ]);
+});
