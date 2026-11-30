@@ -1,54 +1,7 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Bell, Check, CheckCheck, X, Clock, Briefcase, Sparkles, FileText, Send } from 'lucide-react';
-
-// ── Sample notifications (replace with real data once backend API is ready) ──
-const SAMPLE_NOTIFICATIONS = [
-  {
-    id: 1,
-    title: 'Application Shortlisted',
-    message: 'Your application for "Frontend Developer Intern" at TechCorp has been shortlisted. Prepare for the next round!',
-    date: '2026-11-30',
-    time: '10:35 AM',
-    read: false,
-    icon: 'briefcase',
-  },
-  {
-    id: 2,
-    title: 'New Job Match Found',
-    message: 'A new opportunity "React Developer" at InnovateTech matches 92% of your skills. Check it out!',
-    date: '2026-11-29',
-    time: '03:12 PM',
-    read: false,
-    icon: 'sparkles',
-  },
-  {
-    id: 3,
-    title: 'Resume Parsed Successfully',
-    message: 'Your resume "Resume_Nov2026.pdf" has been parsed. 12 skills were extracted and added to your profile.',
-    date: '2026-11-28',
-    time: '09:45 AM',
-    read: false,
-    icon: 'filetext',
-  },
-  {
-    id: 4,
-    title: 'Application Submitted',
-    message: 'You successfully applied for "Full Stack Engineer" at CloudNine Solutions.',
-    date: '2026-11-27',
-    time: '02:20 PM',
-    read: true,
-    icon: 'send',
-  },
-  {
-    id: 5,
-    title: 'Profile Reminder',
-    message: 'Complete your student profile to improve job match accuracy. Add your college, CGPA, and preferred role.',
-    date: '2026-11-25',
-    time: '11:00 AM',
-    read: true,
-    icon: 'clock',
-  },
-];
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Bell, Check, CheckCheck, X, Clock, Briefcase, Sparkles, FileText, Send, Loader2 } from 'lucide-react';
+import { notificationService } from '../services/notification.service';
 
 // ── Icon resolver ──
 const NotificationIcon = ({ type, className }) => {
@@ -64,9 +17,9 @@ const NotificationIcon = ({ type, className }) => {
 };
 
 // ── Relative time helper ──
-const relativeTime = (dateStr, timeStr) => {
+const relativeTime = (isoString) => {
   try {
-    const d = new Date(`${dateStr} ${timeStr}`);
+    const d = new Date(isoString);
     const now = new Date();
     const diffMs = now - d;
     const diffMins = Math.floor(diffMs / 60000);
@@ -78,17 +31,73 @@ const relativeTime = (dateStr, timeStr) => {
     if (diffDays < 7) return `${diffDays}d ago`;
     return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
   } catch {
-    return dateStr;
+    return '';
   }
 };
 
+// ── Format time from ISO ──
+const formatTime = (isoString) => {
+  try {
+    return new Date(isoString).toLocaleTimeString('en-IN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    });
+  } catch {
+    return '';
+  }
+};
+
+// ── Polling interval (30 seconds) ──
+const POLL_INTERVAL = 30000;
+
 export const NotificationBell = () => {
-  const [notifications, setNotifications] = useState(SAMPLE_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
   const dropdownRef = useRef(null);
   const buttonRef = useRef(null);
+  const navigate = useNavigate();
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  // ── Fetch notifications from backend ──
+  const fetchNotifications = useCallback(async () => {
+    try {
+      const data = await notificationService.getNotifications();
+      setNotifications(data);
+      setUnreadCount(data.filter((n) => !n.is_read).length);
+    } catch (err) {
+      console.error('[NotificationBell] Failed to fetch notifications:', err);
+    }
+  }, []);
+
+  // ── Fetch unread count only (lightweight poll) ──
+  const fetchUnreadCount = useCallback(async () => {
+    try {
+      const { unread_count } = await notificationService.getUnreadCount();
+      setUnreadCount(unread_count);
+    } catch {
+      // silent — polling failure is not critical
+    }
+  }, []);
+
+  // ── Initial load ──
+  useEffect(() => {
+    fetchNotifications();
+  }, [fetchNotifications]);
+
+  // ── Poll unread count every 30 seconds ──
+  useEffect(() => {
+    const interval = setInterval(fetchUnreadCount, POLL_INTERVAL);
+    return () => clearInterval(interval);
+  }, [fetchUnreadCount]);
+
+  // ── Re-fetch full list when dropdown opens ──
+  useEffect(() => {
+    if (isOpen) {
+      fetchNotifications();
+    }
+  }, [isOpen, fetchNotifications]);
 
   // ── Close on outside click ──
   useEffect(() => {
@@ -115,15 +124,46 @@ export const NotificationBell = () => {
     return () => document.removeEventListener('keydown', handleEsc);
   }, [isOpen]);
 
-  // ── Actions ──
-  const markAsRead = (id) => {
+  // ── Mark single notification as read ──
+  const markAsRead = async (id) => {
+    // Optimistic update
     setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, read: true } : n))
+      prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))
     );
+    setUnreadCount((prev) => Math.max(0, prev - 1));
+
+    try {
+      await notificationService.markAsRead(id);
+    } catch (err) {
+      console.error('[NotificationBell] Failed to mark as read:', err);
+      // Revert on failure
+      fetchNotifications();
+    }
   };
 
-  const markAllAsRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  // ── Mark all as read ──
+  const markAllAsRead = async () => {
+    // Optimistic update
+    setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
+    setUnreadCount(0);
+
+    try {
+      await notificationService.markAllAsRead();
+    } catch (err) {
+      console.error('[NotificationBell] Failed to mark all as read:', err);
+      fetchNotifications();
+    }
+  };
+
+  // ── Handle notification click — mark as read + navigate ──
+  const handleNotificationClick = async (notif) => {
+    if (!notif.is_read) {
+      await markAsRead(notif.id);
+    }
+    if (notif.link_url) {
+      setIsOpen(false);
+      navigate(notif.link_url);
+    }
   };
 
   return (
@@ -188,7 +228,12 @@ export const NotificationBell = () => {
 
           {/* ── Notification List ── */}
           <div className="max-h-[380px] overflow-y-auto overscroll-contain">
-            {notifications.length === 0 ? (
+            {loading && notifications.length === 0 ? (
+              <div className="py-12 text-center space-y-2">
+                <Loader2 className="w-8 h-8 text-blue-400 mx-auto animate-spin" />
+                <p className="text-xs text-slate-400">Loading notifications…</p>
+              </div>
+            ) : notifications.length === 0 ? (
               <div className="py-12 text-center space-y-2">
                 <Bell className="w-10 h-10 text-slate-200 mx-auto" />
                 <p className="text-sm font-medium text-slate-500">No notifications</p>
@@ -199,16 +244,16 @@ export const NotificationBell = () => {
                 <div
                   key={notif.id}
                   className={`group flex gap-3 px-5 py-3.5 border-b border-slate-50 transition-colors cursor-pointer ${
-                    notif.read
+                    notif.is_read
                       ? 'bg-white hover:bg-slate-50'
                       : 'bg-blue-50/40 hover:bg-blue-50/70'
                   }`}
-                  onClick={() => !notif.read && markAsRead(notif.id)}
+                  onClick={() => handleNotificationClick(notif)}
                 >
                   {/* Icon */}
                   <div
                     className={`shrink-0 w-9 h-9 rounded-xl flex items-center justify-center mt-0.5 ${
-                      notif.read
+                      notif.is_read
                         ? 'bg-slate-100 text-slate-400'
                         : 'bg-blue-100 text-blue-600'
                     }`}
@@ -221,7 +266,7 @@ export const NotificationBell = () => {
                     <div className="flex items-start justify-between gap-2">
                       <p
                         className={`text-xs leading-snug ${
-                          notif.read
+                          notif.is_read
                             ? 'font-medium text-slate-600'
                             : 'font-bold text-slate-900'
                         }`}
@@ -229,7 +274,7 @@ export const NotificationBell = () => {
                         {notif.title}
                       </p>
                       {/* Unread dot */}
-                      {!notif.read && (
+                      {!notif.is_read && (
                         <span className="shrink-0 w-2 h-2 mt-1 rounded-full bg-blue-500" />
                       )}
                     </div>
@@ -239,9 +284,9 @@ export const NotificationBell = () => {
                     <div className="flex items-center justify-between mt-1.5">
                       <span className="text-[10px] text-slate-400 flex items-center gap-1">
                         <Clock className="w-3 h-3" />
-                        {relativeTime(notif.date, notif.time)} · {notif.time}
+                        {relativeTime(notif.created_at)} · {formatTime(notif.created_at)}
                       </span>
-                      {!notif.read && (
+                      {!notif.is_read && (
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
@@ -266,7 +311,7 @@ export const NotificationBell = () => {
             <button
               onClick={() => {
                 setIsOpen(false);
-                // Future: navigate to a full notifications page
+                navigate('/student/applications');
               }}
               className="w-full text-center text-xs font-semibold text-blue-600 hover:text-blue-700 py-1.5 rounded-lg hover:bg-blue-50 transition-colors"
             >
@@ -292,4 +337,3 @@ export const NotificationBell = () => {
     </div>
   );
 };
-

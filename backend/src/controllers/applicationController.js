@@ -4,6 +4,7 @@
 
 const path = require('path');
 const { Application, StudentProfile, RecruiterProfile, Job, StudentSkill, Resume, MatchResult } = require('../models');
+const { createNotification } = require('./notificationController');
 
 const VALID_STATUSES = ['Applied', 'Under Review', 'Shortlisted', 'Rejected', 'Selected'];
 
@@ -116,6 +117,18 @@ const createApplication = async (req, res, next) => {
 
     app.job = job;
     app.studentProfile = profile;
+
+    // ── Generate notification for successful application submission ──
+    // Fire-and-forget: do not await — notification failure must never block the response
+    createNotification({
+      userId: req.user._id,
+      type: 'application_submitted',
+      title: 'Application Submitted',
+      message: `Your application for "${job.title}" at ${job.companyName} has been submitted successfully.`,
+      icon: 'send',
+      linkUrl: '/student/applications',
+      eventKey: `application_submitted:${app._id.toString()}`,
+    }).catch(() => {}); // swallow any error silently
 
     return res.status(201).json(
       formatApplication(app, jobAppCount, matchResult?.matchScore ?? null, skills, latestResume)

@@ -7,6 +7,7 @@ const StudentSkill = require('./StudentSkill');
 const Job = require('./Job');
 const Application = require('./Application');
 const MatchResult = require('./MatchResult');
+const Notification = require('./Notification');
 
 module.exports = {
   User,
@@ -18,5 +19,6 @@ module.exports = {
   Job,
   Application,
   MatchResult,
+  Notification,
 };
 
