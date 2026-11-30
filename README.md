@@ -8,7 +8,7 @@ SkillBridge connects students, colleges, and corporate recruiters. It automates 
 ## 🚀 Key Features
 
 1. **Role-Based Portals (3 Distinct Roles):**
-   - **Student:** Upload PDF resumes, automatically extract skills, manually adjust proficiencies, browse deterministic job matches (with matched vs. missing skills analysis), and track application status.
+   - **Student:** Upload PDF resumes to automatically extract skills, manually adjust proficiencies, explicitly extract project descriptions from the dashboard, browse deterministic job matches (with matched vs. missing skills analysis), and track application status.
    - **Recruiter:** Post internships/jobs with required skill criteria, review candidates ranked by skill match score, inspect student skill portfolios, and update recruitment status (Applied → Under Review → Shortlisted → Selected / Rejected).
    - **Admin:** Comprehensive platform analytics (total students, recruiters, jobs, applications, resumes), status funnel breakdown, and user management.
 
@@ -112,6 +112,7 @@ Use the 1-click demo filler buttons on the Login page (`/login`) or enter manual
 - `GET /api/students/profile` — Fetch student academic profile & skills
 - `PUT /api/students/profile` — Update student profile details
 - `POST /api/students/upload-resume` — Upload PDF resume & auto-extract skills with pdf-parse
+- `POST /api/students/extract-projects` — Extract and save project titles/descriptions from the latest uploaded resume's Projects section
 - `GET /api/students/skills` — List student skills
 - `POST /api/students/skills` — Add a manual skill
 - `DELETE /api/students/skills/<id>` — Remove skill

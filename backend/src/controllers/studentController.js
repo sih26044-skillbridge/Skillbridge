@@ -4,7 +4,12 @@
 
 const fs = require('fs');
 const { StudentProfile, StudentSkill, Skill, Resume } = require('../models');
-const { extractTextFromPdf, extractSkills, extractSoftSkills } = require('../services/resumeParser');
+const {
+  extractTextFromPdf,
+  extractSkills,
+  extractSoftSkills,
+  extractProjects,
+} = require('../services/resumeParser');
 const { computeAndSaveRecommendations } = require('../services/matcher');
 
 /** Format a StudentProfile for API response */
@@ -21,6 +26,7 @@ function formatProfile(profile, skills = [], resumesCount = 0) {
     preferred_role: profile.preferredRole,
     bio: profile.bio,
     soft_skills: profile.softSkills || [],
+    projects: profile.projects || [],
     skills: skills.map((ss) => ({
       id: ss._id.toString(),
       skill_id: ss.skill?._id?.toString(),
@@ -169,6 +175,33 @@ const uploadResume = async (req, res, next) => {
   }
 };
 
+// POST /api/students/extract-projects
+const extractResumeProjects = async (req, res, next) => {
+  try {
+    const profile = await getOrCreateProfile(req.user);
+    const latestResume = await Resume.findOne({ studentProfile: profile._id }).sort({ uploadedAt: -1 });
+
+    if (!latestResume) {
+      return res.status(404).json({ detail: 'Upload a resume before extracting projects.' });
+    }
+    if (!latestResume.rawText.trim()) {
+      return res.status(422).json({ detail: 'No readable text was found in the latest resume.' });
+    }
+
+    profile.projects = extractProjects(latestResume.rawText);
+    await profile.save();
+
+    return res.status(200).json({
+      message: profile.projects.length
+        ? `Extracted ${profile.projects.length} project${profile.projects.length === 1 ? '' : 's'} from your resume.`
+        : 'No project descriptions were found in a Projects section of your resume.',
+      projects: profile.projects,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
 // GET /api/students/skills
 const getSkills = async (req, res, next) => {
   try {
@@ -279,4 +312,12 @@ const deleteSkill = async (req, res, next) => {
   }
 };
 
-module.exports = { getProfile, updateProfile, uploadResume, getSkills, addSkill, deleteSkill };
+module.exports = {
+  getProfile,
+  updateProfile,
+  uploadResume,
+  extractResumeProjects,
+  getSkills,
+  addSkill,
+  deleteSkill,
+};

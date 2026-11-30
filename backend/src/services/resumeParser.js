@@ -219,4 +219,109 @@ function extractSoftSkills(text) {
   return foundSoftSkills.sort();
 }
 
-module.exports = { extractTextFromPdf, extractSkills, extractSoftSkills, SKILL_CATALOG, SOFT_SKILL_CATALOG };
+const PROJECT_SECTION_HEADER = /^(?:(?:\d+|[A-Z])[.)]\s*)?(?:(?:academic|personal|key|selected|major|relevant)\s+)?projects?(?:\s+(?:experience|portfolio))?$/i;
+const OTHER_SECTION_HEADER = /^(?:(?:\d+|[A-Z])[.)]\s*)?(?:education|academic background|skills?|technical skills|experience|work experience|professional experience|internships?|certifications?|achievements?|publications?|extracurricular activities|awards?|summary|objective|profile|contact|references|languages|coursework|leadership|volunteer experience)$/i;
+const DESCRIPTION_START = /^(?:[-*•▪◦‣]\s*|\d+[.)]\s+)/;
+const DESCRIPTION_VERB = /^(?:built|created|developed|designed|implemented|engineered|deployed|integrated|led|worked|used|improved|automated|launched|managed|analyzed|analysed|prototyped|programmed|delivered|constructed|implemented|utilized|leveraged|enabled|provides?|develops?|is\s|an\s|a\s)/i;
+
+function cleanProjectLine(line) {
+  return line
+    .replace(/^[\s•▪◦‣*-]+/, '')
+    .replace(/^\d+[.)]\s*/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Extract project titles and descriptions only from a clearly labeled CV projects section.
+ * The parser deliberately ignores isolated keywords and entries without descriptive text.
+ * @param {string} text - extracted PDF text
+ * @returns {{title: string, description: string}[]}
+ */
+function extractProjects(text) {
+  if (!text) return [];
+
+  const lines = text.replace(/\r/g, '\n').split('\n').map((line) => line.trim());
+  const projects = [];
+  let inProjectsSection = false;
+  let currentProject = null;
+
+  const saveCurrentProject = () => {
+    if (currentProject && currentProject.description.length >= 20) {
+      projects.push({
+        title: currentProject.title,
+        description: currentProject.description.trim(),
+      });
+    }
+    currentProject = null;
+  };
+
+  for (const rawLine of lines) {
+    const line = cleanProjectLine(rawLine);
+    if (!line) continue;
+
+    if (PROJECT_SECTION_HEADER.test(line)) {
+      saveCurrentProject();
+      inProjectsSection = true;
+      continue;
+    }
+
+    if (inProjectsSection && OTHER_SECTION_HEADER.test(line)) {
+      saveCurrentProject();
+      inProjectsSection = false;
+      continue;
+    }
+
+    if (!inProjectsSection || /^[-_=]{3,}$/.test(line)) continue;
+
+    const markedAsDescription = DESCRIPTION_START.test(rawLine);
+    const projectWithTechnologies = !markedAsDescription && line.match(/^(.{3,80}?)\s+\|\s+(.{3,80})$/);
+    if (projectWithTechnologies && !DESCRIPTION_VERB.test(line)) {
+      saveCurrentProject();
+      currentProject = {
+        title: projectWithTechnologies[1].trim(),
+        description: `Technologies: ${projectWithTechnologies[2].trim()}`,
+      };
+      continue;
+    }
+
+    const inlineDescription = line.match(/^(.{3,100}?)\s*[:|—–-]\s+(.{20,})$/);
+    if (!markedAsDescription && inlineDescription && !DESCRIPTION_VERB.test(line)) {
+      saveCurrentProject();
+      currentProject = {
+        title: inlineDescription[1].trim(),
+        description: inlineDescription[2].trim(),
+      };
+      continue;
+    }
+
+    const looksLikeTitle =
+      !markedAsDescription &&
+      line.length <= 100 &&
+      !/[.!?]$/.test(line) &&
+      !DESCRIPTION_VERB.test(line) &&
+      line.split(/\s+/).length <= 12;
+
+    if (looksLikeTitle) {
+      saveCurrentProject();
+      currentProject = { title: line, description: '' };
+      continue;
+    }
+
+    if (currentProject) {
+      currentProject.description = `${currentProject.description} ${line}`.trim();
+    }
+  }
+
+  saveCurrentProject();
+  return projects;
+}
+
+module.exports = {
+  extractTextFromPdf,
+  extractSkills,
+  extractSoftSkills,
+  extractProjects,
+  SKILL_CATALOG,
+  SOFT_SKILL_CATALOG,
+};

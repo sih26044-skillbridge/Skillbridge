@@ -22,6 +22,11 @@ export const studentService = {
     return response.data;
   },
 
+  async extractProjects() {
+    const response = await api.post('/students/extract-projects/');
+    return response.data;
+  },
+
   async getSkills() {
     const response = await api.get('/students/skills/');
     return response.data;

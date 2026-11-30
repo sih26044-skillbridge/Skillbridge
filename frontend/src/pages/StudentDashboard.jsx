@@ -17,8 +17,9 @@ import {
   AlertCircle,
   Building,
   MapPin,
-  Clock,
   Plus,
+  FolderKanban,
+  Loader2,
 } from 'lucide-react';
 
 export const StudentDashboard = () => {
@@ -28,6 +29,8 @@ export const StudentDashboard = () => {
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [extractingProjects, setExtractingProjects] = useState(false);
+  const [projectMessage, setProjectMessage] = useState('');
 
   useEffect(() => {
     const fetchDashboardData = async () => {
@@ -60,6 +63,20 @@ export const StudentDashboard = () => {
   const softSkills = profile?.soft_skills || [];
   const topRecommendations = recommendations.slice(0, 3);
   const recentApplications = applications.slice(0, 3);
+
+  const handleExtractProjects = async () => {
+    setExtractingProjects(true);
+    setProjectMessage('');
+    try {
+      const result = await studentService.extractProjects();
+      setProfile((current) => ({ ...current, projects: result.projects || [] }));
+      setProjectMessage(result.message);
+    } catch (err) {
+      setProjectMessage(err.response?.data?.detail || 'Could not extract projects from your resume.');
+    } finally {
+      setExtractingProjects(false);
+    }
+  };
 
   const getStatusBadge = (status) => {
     const styles = {
@@ -111,6 +128,13 @@ export const StudentDashboard = () => {
           </Link>
         </div>
       </div>
+
+      {error && (
+        <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 flex items-center gap-2 text-sm text-rose-700">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          {error}
+        </div>
+      )}
 
       {/* Metrics Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -309,6 +333,54 @@ export const StudentDashboard = () => {
                 <Plus className="w-3.5 h-3.5" /> Add manual skill
               </Link>
             </div>
+          </div>
+
+          {/* Projects are extracted only when the student requests it. */}
+          <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">Projects from Your CV</h3>
+                <p className="text-xs text-slate-500">
+                  {profile?.projects?.length || 0} descriptive project entries
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleExtractProjects}
+                disabled={extractingProjects || !profile?.resumes_count}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold disabled:opacity-50 disabled:pointer-events-none"
+              >
+                {extractingProjects ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <FolderKanban className="w-3.5 h-3.5" />
+                )}
+                {extractingProjects ? 'Extracting...' : 'Extract Projects'}
+              </button>
+            </div>
+
+            {projectMessage && (
+              <p className="text-xs text-slate-600" role="status">{projectMessage}</p>
+            )}
+
+            {profile?.projects?.length > 0 ? (
+              <div className="space-y-3">
+                {profile.projects.map((project, index) => (
+                  <article key={`${project.title}-${index}`} className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                    <h4 className="text-xs font-bold text-slate-800">{project.title}</h4>
+                    <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-wrap">
+                      {project.description}
+                    </p>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-500">
+                {profile?.resumes_count
+                  ? 'Click “Extract Projects” to find project descriptions in your latest CV.'
+                  : 'Upload your CV first, then extract its project descriptions here.'}
+              </p>
+            )}
           </div>
 
           {/* Resume-extracted Soft Skills */}

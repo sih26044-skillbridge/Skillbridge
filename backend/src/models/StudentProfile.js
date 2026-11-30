@@ -11,6 +11,13 @@ const studentProfileSchema = new mongoose.Schema(
     preferredRole: { type: String, default: '' },
     bio: { type: String, default: '' },
     softSkills: { type: [String], default: [] },
+    projects: {
+      type: [{
+        title: { type: String, required: true },
+        description: { type: String, required: true },
+      }],
+      default: [],
+    },
   },
   {
     timestamps: true,
