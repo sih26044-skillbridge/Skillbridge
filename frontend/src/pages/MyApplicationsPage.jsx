@@ -40,6 +40,7 @@ export const MyApplicationsPage = () => {
       Applied: 'bg-blue-50 text-blue-700 border-blue-200',
       'Under Review': 'bg-amber-50 text-amber-700 border-amber-200 font-medium',
       Shortlisted: 'bg-indigo-50 text-indigo-700 border-indigo-200 font-bold',
+      'Interview Scheduled': 'bg-violet-50 text-violet-700 border-violet-200 font-semibold',
       Selected: 'bg-emerald-50 text-emerald-800 border-emerald-300 font-extrabold',
       Rejected: 'bg-rose-50 text-rose-700 border-rose-200',
     };

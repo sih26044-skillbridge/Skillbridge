@@ -114,8 +114,7 @@ const createNotification = async ({ userId, type, title, message, icon, linkUrl,
     if (err.code === 11000) {
       return null;
     }
-    console.error('[Notification] Failed to create notification:', err.message);
-    return null;
+    throw err;
   }
 };
 

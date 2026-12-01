@@ -6,7 +6,7 @@ const applicationSchema = new mongoose.Schema(
     job: { type: mongoose.Schema.Types.ObjectId, ref: 'Job', required: true },
     status: {
       type: String,
-      enum: ['Applied', 'Under Review', 'Shortlisted', 'Rejected', 'Selected'],
+      enum: ['Applied', 'Under Review', 'Shortlisted', 'Interview Scheduled', 'Rejected', 'Selected'],
       default: 'Applied',
     },
     coverLetter: { type: String, default: '' },

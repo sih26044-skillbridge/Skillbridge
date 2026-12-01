@@ -5,6 +5,7 @@
 const path = require('path');
 const { Job, RecruiterProfile, StudentProfile, StudentSkill, Skill, Application, MatchResult, Resume } = require('../models');
 const { calculateMatch } = require('../services/matcher');
+const { createNotification } = require('./notificationController');
 
 /** Format Job for API responses */
 function formatJob(job, applicationsCount = 0) {
@@ -26,6 +27,42 @@ function formatJob(job, applicationsCount = 0) {
     created_at: job.createdAt,
     updated_at: job.updatedAt,
   };
+}
+
+async function notifyMatchingStudents(job) {
+  if (!job.isActive) return;
+
+  const requiredSkillNames = (job.requiredSkills || [])
+    .map((skill) => skill.name)
+    .filter(Boolean)
+    .map((name) => name.toLowerCase());
+  if (requiredSkillNames.length === 0) return;
+
+  const skills = await Skill.find({}).select('_id name');
+  const matchingSkillIds = skills
+    .filter((skill) => requiredSkillNames.includes(skill.name.toLowerCase()))
+    .map((skill) => skill._id);
+  if (matchingSkillIds.length === 0) return;
+
+  const matchedProfileIds = await StudentSkill.distinct('studentProfile', {
+    skill: { $in: matchingSkillIds },
+  });
+  if (matchedProfileIds.length === 0) return;
+
+  const students = await StudentProfile.find({ _id: { $in: matchedProfileIds } }).select('user');
+  await Promise.all(
+    students.map((student) =>
+      createNotification({
+        userId: student.user,
+        type: 'job_match',
+        title: 'New Job Match',
+        message: `A new job matching your skills is available: ${job.title} at ${job.companyName}.`,
+        icon: 'briefcase',
+        linkUrl: `/jobs/${job._id.toString()}`,
+        eventKey: `job_match:${job._id.toString()}`,
+      })
+    )
+  );
 }
 
 /** Format Application for recruiter applicant view */
@@ -175,6 +212,8 @@ const createJob = async (req, res, next) => {
 
     await job.populate('requiredSkills');
     await job.populate('recruiter');
+
+    await notifyMatchingStudents(job);
 
     return res.status(201).json(formatJob(job, 0));
   } catch (err) {

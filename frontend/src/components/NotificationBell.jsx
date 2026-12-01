@@ -48,8 +48,8 @@ const formatTime = (isoString) => {
   }
 };
 
-// ── Polling interval (30 seconds) ──
-const POLL_INTERVAL = 30000;
+// ── Polling interval for promptly reflecting recruiter status changes ──
+const POLL_INTERVAL = 5000;
 
 export const NotificationBell = () => {
   const [notifications, setNotifications] = useState([]);
@@ -86,11 +86,27 @@ export const NotificationBell = () => {
     fetchNotifications();
   }, [fetchNotifications]);
 
-  // ── Poll unread count every 30 seconds ──
+  // ── Poll unread count every 5 seconds ──
   useEffect(() => {
-    const interval = setInterval(fetchUnreadCount, POLL_INTERVAL);
-    return () => clearInterval(interval);
-  }, [fetchUnreadCount]);
+    const interval = setInterval(() => {
+      fetchUnreadCount();
+      if (isOpen) {
+        fetchNotifications();
+      }
+    }, POLL_INTERVAL);
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') {
+        fetchNotifications();
+      }
+    };
+    window.addEventListener('focus', refreshWhenVisible);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', refreshWhenVisible);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+    };
+  }, [fetchUnreadCount, fetchNotifications, isOpen]);
 
   // ── Re-fetch full list when dropdown opens ──
   useEffect(() => {

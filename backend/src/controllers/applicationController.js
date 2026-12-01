@@ -6,7 +6,17 @@ const path = require('path');
 const { Application, StudentProfile, RecruiterProfile, Job, StudentSkill, Resume, MatchResult } = require('../models');
 const { createNotification } = require('./notificationController');
 
-const VALID_STATUSES = ['Applied', 'Under Review', 'Shortlisted', 'Rejected', 'Selected'];
+const VALID_STATUSES = ['Applied', 'Under Review', 'Shortlisted', 'Interview Scheduled', 'Rejected', 'Selected'];
+const STATUS_NOTIFICATION_MESSAGES = {
+  Shortlisted: ({ jobTitle, companyName }) =>
+    `Congratulations! You have been shortlisted for ${jobTitle} at ${companyName}.`,
+  Rejected: ({ jobTitle, companyName }) =>
+    `Your application for ${jobTitle} at ${companyName} was not selected.`,
+  'Under Review': ({ jobTitle, companyName }) =>
+    `Your application for ${jobTitle} at ${companyName} is currently under review.`,
+  'Interview Scheduled': ({ companyName }) =>
+    `An interview has been scheduled for your application at ${companyName}.`,
+};
 
 function formatJob(job, applicationsCount = 0) {
   return {
@@ -128,7 +138,9 @@ const createApplication = async (req, res, next) => {
       icon: 'send',
       linkUrl: '/student/applications',
       eventKey: `application_submitted:${app._id.toString()}`,
-    }).catch(() => {}); // swallow any error silently
+    }).catch((err) => {
+      console.error('[Application] Failed to create submission notification:', err.message);
+    });
 
     return res.status(201).json(
       formatApplication(app, jobAppCount, matchResult?.matchScore ?? null, skills, latestResume)
@@ -194,7 +206,7 @@ const updateStatus = async (req, res, next) => {
     const profile = await RecruiterProfile.findOne({ user: req.user._id });
     if (!profile) return res.status(404).json({ detail: 'Recruiter profile not found.' });
 
-    const application = await Application.findById(appId)
+    let application = await Application.findById(appId)
       .populate('job')
       .populate({
         path: 'studentProfile',
@@ -208,12 +220,57 @@ const updateStatus = async (req, res, next) => {
     const normalizedStatus = (req.body.status || '').replace('_', ' ');
     if (!VALID_STATUSES.includes(normalizedStatus)) {
       return res.status(400).json({
-        detail: `Invalid status '${req.body.status}'. Allowed: Applied, Under Review, Shortlisted, Rejected, Selected`,
+        detail: `Invalid status '${req.body.status}'. Allowed: ${VALID_STATUSES.join(', ')}`,
       });
     }
 
-    application.status = normalizedStatus;
-    await application.save();
+    const previousStatus = application.status;
+    if (previousStatus !== normalizedStatus) {
+      const updatedApplication = await Application.findOneAndUpdate(
+        { _id: application._id, status: previousStatus },
+        { $set: { status: normalizedStatus } },
+        { new: true, runValidators: true }
+      );
+
+      if (!updatedApplication) {
+        const latestApplication = await Application.findById(application._id)
+          .populate('job')
+          .populate({
+            path: 'studentProfile',
+            populate: { path: 'user' },
+          });
+
+        if (!latestApplication || latestApplication.status !== normalizedStatus) {
+          return res.status(409).json({ detail: 'Application status changed concurrently. Refresh and try again.' });
+        }
+
+        application = latestApplication;
+      } else {
+        application.status = updatedApplication.status;
+        application.updatedAt = updatedApplication.updatedAt;
+
+        const message = STATUS_NOTIFICATION_MESSAGES[normalizedStatus];
+        if (message) {
+          const studentUserId = application.studentProfile.user?._id;
+          if (!studentUserId) {
+            throw new Error('Cannot notify student: application has no associated user.');
+          }
+
+          await createNotification({
+            userId: studentUserId,
+            type: 'application_status',
+            title: 'Application Status Updated',
+            message: message({
+              jobTitle: application.job.title,
+              companyName: application.job.companyName,
+            }),
+            icon: 'briefcase',
+            linkUrl: `/jobs/${application.job._id.toString()}`,
+            eventKey: `application_status:${application._id}:${previousStatus}:${normalizedStatus}:${updatedApplication.updatedAt.getTime()}`,
+          });
+        }
+      }
+    }
 
     const [skills, latestResume, matchResult, jobAppCount] = await Promise.all([
       StudentSkill.find({ studentProfile: application.studentProfile._id }).populate('skill'),
