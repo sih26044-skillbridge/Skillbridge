@@ -29,40 +29,94 @@ function formatJob(job, applicationsCount = 0) {
   };
 }
 
+function normalizeMatchText(value) {
+  return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+function getStudyField(degree) {
+  return normalizeMatchText(degree)
+    .replace(
+      /^(?:bachelor|master|doctorate)\s+(?:of\s+)?(?:technology|engineering|science|arts|business administration)?\s*(?:in\s+)?/,
+      ''
+    )
+    .replace(/^(?:b|m)\s+(?:tech|e|sc|com|ba|ca)\s*(?:in\s+)?/, '')
+    .trim();
+}
+
 async function notifyMatchingStudents(job) {
   if (!job.isActive) return;
 
   const requiredSkillNames = (job.requiredSkills || [])
     .map((skill) => skill.name)
-    .filter(Boolean)
-    .map((name) => name.toLowerCase());
-  if (requiredSkillNames.length === 0) return;
-
-  const skills = await Skill.find({}).select('_id name');
-  const matchingSkillIds = skills
-    .filter((skill) => requiredSkillNames.includes(skill.name.toLowerCase()))
-    .map((skill) => skill._id);
-  if (matchingSkillIds.length === 0) return;
-
-  const matchedProfileIds = await StudentSkill.distinct('studentProfile', {
-    skill: { $in: matchingSkillIds },
+    .filter(Boolean);
+  const jobMatchText = normalizeMatchText(
+    [job.title, job.description, ...requiredSkillNames].join(' ')
+  );
+  const students = await StudentProfile.find({}).populate({
+    path: 'user',
+    match: { role: 'student', isActive: true },
+    select: '_id',
   });
-  if (matchedProfileIds.length === 0) return;
+  const activeStudents = students.filter((student) => student.user);
+  if (activeStudents.length === 0) return;
 
-  const students = await StudentProfile.find({ _id: { $in: matchedProfileIds } }).select('user');
-  await Promise.all(
-    students.map((student) =>
+  const studentSkillRows = await StudentSkill.find({
+    studentProfile: { $in: activeStudents.map((student) => student._id) },
+  }).populate('skill');
+  const skillsByStudent = new Map();
+  for (const row of studentSkillRows) {
+    const profileId = row.studentProfile.toString();
+    const skillNames = skillsByStudent.get(profileId) || [];
+    if (row.skill?.name) skillNames.push(row.skill.name);
+    skillsByStudent.set(profileId, skillNames);
+  }
+
+  const matchedStudents = activeStudents.filter((student) => {
+    const studentSkills = skillsByStudent.get(student._id.toString()) || [];
+    const skillsMatch =
+      calculateMatch(studentSkills, requiredSkillNames).matched_skills.length > 0;
+    const preferredRole = normalizeMatchText(student.preferredRole);
+    const studyField = getStudyField(student.degree);
+    const roleMatches = preferredRole && jobMatchText.includes(preferredRole);
+    const educationMatches = studyField.length >= 3 && jobMatchText.includes(studyField);
+    const studentLocation = normalizeMatchText(student.location);
+    const jobLocation = normalizeMatchText(job.location);
+    const locationMatches =
+      studentLocation &&
+      jobLocation &&
+      (jobLocation.includes(studentLocation) ||
+        studentLocation.includes(jobLocation));
+
+    return skillsMatch || roleMatches || educationMatches || locationMatches;
+  });
+
+  const postedDate = new Date(job.createdAt).toISOString().slice(0, 10);
+  const notificationResults = await Promise.allSettled(
+    matchedStudents.map((student) =>
       createNotification({
-        userId: student.user,
+        userId: student.user._id,
         type: 'job_match',
-        title: 'New Job Match',
-        message: `A new job matching your skills is available: ${job.title} at ${job.companyName}.`,
+        title: 'New Opportunity',
+        message: `New Opportunity! ${job.companyName} has posted a new ${job.title} position. Posted on ${postedDate}.`,
         icon: 'briefcase',
         linkUrl: `/jobs/${job._id.toString()}`,
         eventKey: `job_match:${job._id.toString()}`,
       })
     )
   );
+  for (const result of notificationResults) {
+    if (result.status === 'rejected') {
+      console.error(`[Job] Failed to create a job-match notification for ${job._id}:`, result.reason);
+    }
+  }
+}
+
+async function notifyPublishedJob(job) {
+  try {
+    await notifyMatchingStudents(job);
+  } catch (err) {
+    console.error(`[Job] Failed to find matching students for published job ${job._id}:`, err);
+  }
 }
 
 /** Format Application for recruiter applicant view */
@@ -213,7 +267,7 @@ const createJob = async (req, res, next) => {
     await job.populate('requiredSkills');
     await job.populate('recruiter');
 
-    await notifyMatchingStudents(job);
+    await notifyPublishedJob(job);
 
     return res.status(201).json(formatJob(job, 0));
   } catch (err) {
@@ -266,6 +320,7 @@ const updateJob = async (req, res, next) => {
 
     const job = await Job.findOne({ _id: jobId, recruiter: profile._id });
     if (!job) return res.status(404).json({ detail: 'Job not found or not owned by you.' });
+    const wasActive = job.isActive;
 
     const {
       title, company_name, description, location, job_type,
@@ -302,6 +357,10 @@ const updateJob = async (req, res, next) => {
     await job.save();
     await job.populate('requiredSkills');
     await job.populate('recruiter');
+
+    if (!wasActive && job.isActive) {
+      await notifyPublishedJob(job);
+    }
 
     const appCount = await Application.countDocuments({ job: job._id });
     return res.status(200).json(formatJob(job, appCount));

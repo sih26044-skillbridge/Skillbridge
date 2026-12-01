@@ -294,7 +294,11 @@ export const NotificationBell = () => {
                         <span className="shrink-0 w-2 h-2 mt-1 rounded-full bg-blue-500" />
                       )}
                     </div>
-                    <p className="text-[11px] text-slate-500 leading-relaxed mt-0.5 line-clamp-2">
+                    <p
+                      className={`text-[11px] text-slate-500 leading-relaxed mt-0.5 ${
+                        notif.type === 'job_match' ? '' : 'line-clamp-2'
+                      }`}
+                    >
                       {notif.message}
                     </p>
                     <div className="flex items-center justify-between mt-1.5">
