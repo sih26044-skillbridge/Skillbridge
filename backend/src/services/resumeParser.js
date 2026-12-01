@@ -219,17 +219,81 @@ function extractSoftSkills(text) {
   return foundSoftSkills.sort();
 }
 
-const PROJECT_SECTION_HEADER = /^(?:(?:\d+|[A-Z])[.)]\s*)?(?:(?:academic|personal|key|selected|major|relevant)\s+)?projects?(?:\s+(?:experience|portfolio))?$/i;
-const OTHER_SECTION_HEADER = /^(?:(?:\d+|[A-Z])[.)]\s*)?(?:education|academic background|skills?|technical skills|experience|work experience|professional experience|internships?|certifications?|achievements?|publications?|extracurricular activities|awards?|summary|objective|profile|contact|references|languages|coursework|leadership|volunteer experience)$/i;
+const PROJECT_SECTION_HEADER = /^(?:(?:\d+|[A-Z])[.)]\s*)?(?:(?:academic|personal|key|selected|major|relevant)\s+)?projects?(?:\s+(?:experience|portfolio|details))?$/i;
+const EXCLUDED_SECTION_HEADER = /^(?:(?:\d+|[A-Z])[.)]\s*)?(?:certificates?|certifications?|courses?|courses?\s+training|training\s+courses?|training|coursework|online courses?|professional development|professional training|workshops?|education|academic background|skills?|technical skills|experience|work experience|professional experience|internships?|achievements?|publications?|extracurricular activities|awards?|summary|objective|profile|contact|references|languages|leadership|volunteer experience)$/i;
 const DESCRIPTION_START = /^(?:[-*•▪◦‣]\s*|\d+[.)]\s+)/;
 const DESCRIPTION_VERB = /^(?:built|created|developed|designed|implemented|engineered|deployed|integrated|led|worked|used|improved|automated|launched|managed|analyzed|analysed|prototyped|programmed|delivered|constructed|implemented|utilized|leveraged|enabled|provides?|develops?|is\s|an\s|a\s)/i;
+const PROJECT_DETAIL_LABEL = /^(?:technologies?(?:\s+used)?|tech\s*stack|tools?(?:\s+used)?|algorithms?(?:\s+used)?|frameworks?(?:\s+used)?|libraries|methods?|key\s*features?|achievements?|results?|features?|description)\s*:/i;
+const PROJECT_DETAIL_HEADING = /^(?:technologies?|tech\s*stack|tools?|algorithms?|frameworks?|libraries|methods?|key\s*features?|implementation|achievements?|results?|features?|description)$/i;
 
 function cleanProjectLine(line) {
   return line
     .replace(/^[\s•▪◦‣*-]+/, '')
     .replace(/^\d+[.)]\s*/, '')
     .replace(/\s+/g, ' ')
+    .replace(/:$/, '')
     .trim();
+}
+
+function normalizeProjectTitle(title) {
+  return title
+    .toLowerCase()
+    .replace(/\b(project|system|application|app|platform|website|dashboard)\b/g, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function titlesAreSimilar(first, second) {
+  const a = normalizeProjectTitle(first);
+  const b = normalizeProjectTitle(second);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  if (a.length >= 4 && b.includes(a)) return true;
+  if (b.length >= 4 && a.includes(b)) return true;
+
+  const aWords = new Set(a.split(' ').filter((word) => word.length >= 3));
+  const bWords = new Set(b.split(' ').filter((word) => word.length >= 3));
+  if (aWords.size === 0 || bWords.size === 0) return false;
+  let shared = 0;
+  for (const word of aWords) if (bWords.has(word)) shared++;
+  const similarity = shared / Math.max(aWords.size, bWords.size);
+  return similarity >= 0.8;
+}
+
+function addDescription(project, description) {
+  const cleaned = description.replace(/\s+/g, ' ').trim();
+  if (!cleaned) return;
+
+  const parts = project.descriptionParts;
+  const normalized = cleaned.toLowerCase();
+  if (parts.some((part) => part.toLowerCase() === normalized)) return;
+  parts.push(cleaned);
+}
+
+function isLikelyProjectTitle(line, rawLine, nextLine, existingTitles) {
+  if (!line || DESCRIPTION_START.test(rawLine)) return false;
+  if (PROJECT_DETAIL_HEADING.test(line) || PROJECT_DETAIL_LABEL.test(line)) return false;
+  if (EXCLUDED_SECTION_HEADER.test(line) || PROJECT_SECTION_HEADER.test(line)) return false;
+  if (line.length > 100 || /[.!?]$/.test(line)) return false;
+  if (DESCRIPTION_VERB.test(line)) return false;
+
+  const wordCount = line.split(/\s+/).length;
+  if (wordCount > 12) return false;
+
+  const matchingTitle = existingTitles.find((title) => titlesAreSimilar(title, line));
+  if (matchingTitle) return true;
+
+  if (/\b(?:v|version|result|accuracy|algorithm|technology|framework|tool|model)\b/i.test(line)) return false;
+  if (!nextLine) return wordCount <= 6;
+
+  const cleanedNext = cleanProjectLine(nextLine);
+  return (
+    DESCRIPTION_START.test(nextLine) ||
+    DESCRIPTION_VERB.test(cleanedNext) ||
+    PROJECT_DETAIL_LABEL.test(cleanedNext) ||
+    (cleanedNext.length >= 30 && cleanedNext.split(/\s+/).length >= 5)
+  );
 }
 
 /**
@@ -246,75 +310,132 @@ function extractProjects(text) {
   let inProjectsSection = false;
   let currentProject = null;
 
-  const saveCurrentProject = () => {
-    if (currentProject && currentProject.description.length >= 20) {
-      projects.push({
-        title: currentProject.title,
-        description: currentProject.description.trim(),
-      });
-    }
-    currentProject = null;
+  const findMatchingProject = (title) => {
+    return projects.find((project) => titlesAreSimilar(project.title, title));
   };
 
-  for (const rawLine of lines) {
+  const startProject = (title) => {
+    if (!title) return;
+    const existing = findMatchingProject(title);
+    if (existing) {
+      currentProject = existing;
+      return;
+    }
+    currentProject = { title, descriptionParts: [] };
+    projects.push(currentProject);
+  };
+
+  for (let index = 0; index < lines.length; index++) {
+    const rawLine = lines[index];
     const line = cleanProjectLine(rawLine);
     if (!line) continue;
+    const sectionHeader = line
+      .replace(/\s*&\s*/g, ' ')
+      .replace(/\s+and\s+/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
 
-    if (PROJECT_SECTION_HEADER.test(line)) {
-      saveCurrentProject();
+    if (PROJECT_SECTION_HEADER.test(sectionHeader)) {
       inProjectsSection = true;
+      currentProject = null;
       continue;
     }
 
-    if (inProjectsSection && OTHER_SECTION_HEADER.test(line)) {
-      saveCurrentProject();
+    if (inProjectsSection && EXCLUDED_SECTION_HEADER.test(sectionHeader)) {
       inProjectsSection = false;
+      currentProject = null;
       continue;
     }
 
     if (!inProjectsSection || /^[-_=]{3,}$/.test(line)) continue;
 
     const markedAsDescription = DESCRIPTION_START.test(rawLine);
+
+    if (PROJECT_DETAIL_LABEL.test(line) && currentProject) {
+      addDescription(currentProject, line);
+      continue;
+    }
+    if (PROJECT_DETAIL_HEADING.test(line) && currentProject) {
+      continue;
+    }
+
     const projectWithTechnologies = !markedAsDescription && line.match(/^(.{3,80}?)\s+\|\s+(.{3,80})$/);
     if (projectWithTechnologies && !DESCRIPTION_VERB.test(line)) {
-      saveCurrentProject();
-      currentProject = {
-        title: projectWithTechnologies[1].trim(),
-        description: `Technologies: ${projectWithTechnologies[2].trim()}`,
-      };
+      startProject(projectWithTechnologies[1].trim());
+      addDescription(currentProject, `Technologies: ${projectWithTechnologies[2].trim()}`);
       continue;
     }
 
-    const inlineDescription = line.match(/^(.{3,100}?)\s*[:|—–-]\s+(.{20,})$/);
+    const inlineDescription = !markedAsDescription
+      ? line.match(/^(.{3,100}?)\s*[:|—–-]\s+(.{20,})$/)
+      : null;
     if (!markedAsDescription && inlineDescription && !DESCRIPTION_VERB.test(line)) {
-      saveCurrentProject();
-      currentProject = {
-        title: inlineDescription[1].trim(),
-        description: inlineDescription[2].trim(),
-      };
+      startProject(inlineDescription[1].trim());
+      addDescription(currentProject, inlineDescription[2].trim());
       continue;
     }
 
-    const looksLikeTitle =
-      !markedAsDescription &&
-      line.length <= 100 &&
-      !/[.!?]$/.test(line) &&
-      !DESCRIPTION_VERB.test(line) &&
-      line.split(/\s+/).length <= 12;
+    if (markedAsDescription) {
+      if (currentProject) addDescription(currentProject, line);
+      continue;
+    }
 
-    if (looksLikeTitle) {
-      saveCurrentProject();
-      currentProject = { title: line, description: '' };
+    if (!currentProject) {
+      let nextLine = '';
+      for (let nextIndex = index + 1; nextIndex < lines.length; nextIndex++) {
+        if (lines[nextIndex].trim()) {
+          nextLine = lines[nextIndex].trim();
+          break;
+        }
+      }
+      const cleanedNext = cleanProjectLine(nextLine);
+      const nextIsDescription =
+        DESCRIPTION_START.test(nextLine) ||
+        DESCRIPTION_VERB.test(cleanedNext) ||
+        PROJECT_DETAIL_LABEL.test(cleanedNext) ||
+        (cleanedNext.length >= 30 && cleanedNext.split(/\s+/).length >= 5);
+      const likelyFirstTitle =
+        line.length <= 100 &&
+        line.split(/\s+/).length <= 12 &&
+        !/[.!?]$/.test(line) &&
+        !DESCRIPTION_VERB.test(line) &&
+        !PROJECT_DETAIL_HEADING.test(line) &&
+        !PROJECT_DETAIL_LABEL.test(line) &&
+        nextIsDescription;
+      if (likelyFirstTitle) {
+        startProject(line);
+        continue;
+      }
+    }
+
+    let nextLine = '';
+    for (let nextIndex = index + 1; nextIndex < lines.length; nextIndex++) {
+      if (lines[nextIndex].trim()) {
+        nextLine = lines[nextIndex].trim();
+        break;
+      }
+    }
+    if (isLikelyProjectTitle(line, rawLine, nextLine, projects.map((project) => project.title))) {
+      const existing = findMatchingProject(line);
+      if (existing) {
+        currentProject = existing;
+      } else {
+        startProject(line);
+      }
       continue;
     }
 
     if (currentProject) {
-      currentProject.description = `${currentProject.description} ${line}`.trim();
+      addDescription(currentProject, line);
     }
   }
 
-  saveCurrentProject();
-  return projects;
+  return projects
+    .filter((project) => project.descriptionParts.join(' ').trim().length >= 20)
+    .map((project) => ({
+      title: project.title,
+      description: project.descriptionParts.join(' ').trim(),
+    }));
 }
 
 module.exports = {

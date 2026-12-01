@@ -57,3 +57,115 @@ Completed cloud architecture and deployment training.
     },
   ]);
 });
+
+test('completely excludes courses and training sections', () => {
+  const resume = `
+PROJECTS
+Sales Analytics
+Built an analytics dashboard that visualizes sales performance and monthly forecasts.
+
+COURSES & TRAINING
+Advanced Web Development
+Completed React and Node.js coursework with a final deployment exercise.
+
+CERTIFICATE
+Frontend Developer Certificate
+Issued after completing the course.
+`;
+
+  assert.deepEqual(extractProjects(resume), [
+    {
+      title: 'Sales Analytics',
+      description: 'Built an analytics dashboard that visualizes sales performance and monthly forecasts.',
+    },
+  ]);
+});
+
+test('merges all ObesiTrack details into one project', () => {
+  const resume = `
+PROJECTS
+ObesiTrack
+- Developed an obesity risk prediction platform using machine learning.
+- Used Logistic Regression, Random Forest, and XGBoost algorithms.
+- Achieved 94 percent prediction accuracy.
+Technologies: Python, Flask, React, TensorFlow
+
+Crop Recommendation System
+- Built a system that recommends crops based on soil nutrients.
+- Used Random Forest and achieved 92 percent accuracy.
+
+Portfolio Website
+- Created a responsive personal portfolio using HTML, CSS, and JavaScript.
+`;
+
+  const projects = extractProjects(resume);
+  assert.equal(projects.length, 3);
+  assert.equal(projects[0].title, 'ObesiTrack');
+  assert.match(projects[0].description, /obesity risk prediction/i);
+  assert.match(projects[0].description, /Random Forest/);
+  assert.match(projects[0].description, /94 percent/);
+  assert.match(projects[0].description, /TensorFlow/);
+});
+
+test('merges duplicate project headings and contextually similar variants', () => {
+  const resume = `
+PROJECTS
+ObesiTrack - Obesity Risk Monitoring
+Built an obesity risk monitoring platform.
+
+OBESITRACK
+- Added a dashboard for tracking BMI and lifestyle patterns.
+- Improved recommendations using Random Forest.
+
+Smart Attendance
+Used face recognition to mark student attendance.
+`;
+
+  const projects = extractProjects(resume);
+  assert.equal(projects.length, 2);
+  assert.match(projects[0].title.toLowerCase(), /obesitrack/);
+  assert.match(projects[0].description, /BMI/i);
+  assert.match(projects[0].description, /Random Forest/i);
+});
+
+test('does not create entries for technologies or achievement bullets', () => {
+  const resume = `
+PROJECTS
+Student Result Portal
+- Developed a portal for publishing and analyzing student results.
+- Technologies Used: React, Node.js, MongoDB
+- Results: Improved report generation time by 60 percent.
+`;
+
+  const projects = extractProjects(resume);
+  assert.equal(projects.length, 1);
+  assert.equal(projects[0].title, 'Student Result Portal');
+  assert.match(projects[0].description, /publishing and analyzing/i);
+  assert.match(projects[0].description, /React/);
+  assert.match(projects[0].description, /60 percent/i);
+});
+
+test('keeps title-like project names separate and merges all following details', () => {
+  const resume = `
+PROJECTS
+ObesiTrack
+An AI-based obesity risk monitoring platform.
+Algorithms Used: Logistic Regression, Random Forest
+- Added BMI prediction and personalized recommendations.
+- Achieved 94 percent accuracy.
+
+Smart Attendance
+A face-recognition attendance system.
+Technologies: OpenCV, Python
+- Reduced manual attendance time.
+`;
+
+  const projects = extractProjects(resume);
+  assert.equal(projects.length, 2);
+  assert.equal(projects[0].title, 'ObesiTrack');
+  assert.match(projects[0].description, /obesity risk monitoring/i);
+  assert.match(projects[0].description, /Random Forest/i);
+  assert.match(projects[0].description, /94 percent accuracy/i);
+  assert.equal(projects[1].title, 'Smart Attendance');
+  assert.match(projects[1].description, /OpenCV/);
+});
