@@ -3,7 +3,17 @@
  */
 
 const path = require('path');
-const { Job, RecruiterProfile, StudentProfile, StudentSkill, Skill, Application, MatchResult, Resume } = require('../models');
+const {
+  Job,
+  RecruiterProfile,
+  StudentProfile,
+  StudentSkill,
+  Skill,
+  Application,
+  MatchResult,
+  Resume,
+  Notification,
+} = require('../models');
 const { calculateMatch } = require('../services/matcher');
 const { createNotification } = require('./notificationController');
 
@@ -90,6 +100,16 @@ async function notifyMatchingStudents(job) {
     return skillsMatch || roleMatches || educationMatches || locationMatches;
   });
 
+  try {
+    await Notification.deleteMany({
+      user: { $in: matchedStudents.map((student) => student.user._id) },
+      type: 'job_match',
+      title: 'New Job Match',
+    });
+  } catch (err) {
+    console.error(`[Job] Failed to remove legacy job-match notifications for ${job._id}:`, err);
+  }
+
   const postedDate = new Date(job.createdAt).toISOString().slice(0, 10);
   const notificationResults = await Promise.allSettled(
     matchedStudents.map((student) =>
@@ -119,12 +139,136 @@ async function notifyPublishedJob(job) {
   }
 }
 
+function escapePdfText(value) {
+  return String(value || '')
+    .normalize('NFKD')
+    .replace(/[^\x20-\x7E]/g, '')
+    .replace(/\\/g, '\\\\')
+    .replace(/\(/g, '\\(')
+    .replace(/\)/g, '\\)');
+}
+
+function wrapPdfText(value, maxLength = 92) {
+  const text = escapePdfText(value).replace(/\s+/g, ' ').trim();
+  if (!text) return [''];
+
+  const words = text.split(' ');
+  const lines = [];
+  let line = '';
+
+  for (const word of words) {
+    const candidate = line ? `${line} ${word}` : word;
+    if (candidate.length <= maxLength) {
+      line = candidate;
+    } else {
+      if (line) lines.push(line);
+      line = word;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function createSimplePdf(job) {
+  const pageWidth = 595;
+  const pageHeight = 842;
+  const margin = 50;
+  const lineHeight = 16;
+  const lines = [];
+
+  lines.push({ text: job.title || 'Job Profile', size: 20, bold: true });
+  lines.push({ text: job.companyName || 'SkillBridge', size: 13, bold: true });
+  lines.push({ text: '' });
+  lines.push({ text: 'JOB DETAILS', size: 11, bold: true });
+  lines.push({ text: `Location: ${job.location || 'Not specified'}`, size: 11 });
+  lines.push({ text: `Job type: ${(job.jobType || 'Not specified').replace('_', '-')}`, size: 11 });
+  lines.push({ text: `Experience: ${(job.experienceLevel || 'Not specified').replace('_', '-')}`, size: 11 });
+  if (job.salaryRange) lines.push({ text: `Salary: ${job.salaryRange}`, size: 11 });
+  if (job.applicationDeadline) {
+    lines.push({
+      text: `Application deadline: ${new Date(job.applicationDeadline).toLocaleDateString()}`,
+      size: 11,
+    });
+  }
+  if (job.externalUrl) lines.push({ text: `External link: ${job.externalUrl}`, size: 11 });
+
+  lines.push({ text: '' });
+  lines.push({ text: 'DESCRIPTION', size: 11, bold: true });
+  for (const line of wrapPdfText(job.description, 92)) {
+    lines.push({ text: line, size: 11 });
+  }
+
+  lines.push({ text: '' });
+  lines.push({ text: 'REQUIRED SKILLS', size: 11, bold: true });
+  const skills = (job.requiredSkills || []).map((skill) => skill.name || skill).filter(Boolean);
+  if (skills.length) {
+    for (const skill of skills) lines.push({ text: `- ${skill}`, size: 11 });
+  } else {
+    lines.push({ text: 'No specific skills listed.', size: 11 });
+  }
+
+  const pages = [];
+  let currentPage = [];
+  let y = pageHeight - margin;
+
+  for (const line of lines) {
+    if (y < margin) {
+      pages.push(currentPage);
+      currentPage = [];
+      y = pageHeight - margin;
+    }
+    currentPage.push({ ...line, y });
+    y -= line.text ? lineHeight : lineHeight * 0.55;
+  }
+  if (currentPage.length) pages.push(currentPage);
+  if (!pages.length) pages.push([]);
+
+  const objects = [];
+  objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+  objects[2] = `<< /Type /Pages /Kids [${pages.map((_, index) => `${4 + index * 2} 0 R`).join(' ')}] /Count ${pages.length} >>`;
+  objects[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>';
+
+  for (let index = 0; index < pages.length; index += 1) {
+    const pageObjectId = 4 + index * 2;
+    const contentObjectId = pageObjectId + 1;
+    objects[pageObjectId] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /Font << /F1 3 0 R >> >> /Contents ${contentObjectId} 0 R >>`;
+
+    const commands = [];
+    for (const line of pages[index]) {
+      const fontSize = line.size || 11;
+      commands.push(`BT /F1 ${fontSize} Tf ${margin} ${line.y} Td (${escapePdfText(line.text)}) Tj ET`);
+    }
+    const content = commands.join('\n');
+    objects[contentObjectId] =
+      `<< /Length ${Buffer.byteLength(content, 'ascii')} >>\nstream\n${content}\nendstream`;
+  }
+
+  let pdf = '%PDF-1.4\n';
+  const offsets = [0];
+  for (let id = 1; id < objects.length; id += 1) {
+    offsets[id] = Buffer.byteLength(pdf, 'ascii');
+    pdf += `${id} 0 obj\n${objects[id] || '<< >>'}\nendobj\n`;
+  }
+
+  const xrefOffset = Buffer.byteLength(pdf, 'ascii');
+  pdf += `xref\n0 ${objects.length}\n`;
+  pdf += '0000000000 65535 f \n';
+  for (let id = 1; id < objects.length; id += 1) {
+    pdf += `${String(offsets[id]).padStart(10, '0')} 00000 n \n`;
+  }
+  pdf += `trailer\n<< /Size ${objects.length} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+
+  return Buffer.from(pdf, 'ascii');
+}
+
 /** Format Application for recruiter applicant view */
 function formatApplication(app, studentSkills = [], latestResume = null, matchAnalysis = null) {
   const student = app.studentProfile;
   return {
     id: app._id.toString(),
     status: app.status?.replace('_', ' ') || app.status,
+    status_note: app.statusNote || '',
+    status_updated_at: app.statusUpdatedAt || null,
     cover_letter: app.coverLetter,
     applied_at: app.appliedAt,
     updated_at: app.updatedAt,
@@ -302,10 +446,37 @@ const getJob = async (req, res, next) => {
         const applied = await Application.findOne({ studentProfile: profile._id, job: job._id });
         data.has_applied = !!applied;
         data.application_status = applied ? applied.status?.replace('_', ' ') : null;
+        data.application_note = applied?.statusNote || '';
       }
     }
 
     return res.status(200).json(data);
+  } catch (err) {
+    next(err);
+  }
+};
+
+// GET /api/jobs/:id/pdf
+const downloadJobPdf = async (req, res, next) => {
+  try {
+    const job = await Job.findById(req.params.id)
+      .populate('requiredSkills')
+      .populate('recruiter');
+
+    if (!job) {
+      return res.status(404).json({ detail: 'Job not found.' });
+    }
+
+    const pdf = createSimplePdf(job);
+    const safeTitle = (job.title || 'job-profile')
+      .replace(/[^a-z0-9]+/gi, '-')
+      .replace(/^-|-$/g, '')
+      .toLowerCase();
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${safeTitle || 'job-profile'}.pdf"`);
+    res.setHeader('Content-Length', pdf.length);
+    return res.status(200).send(pdf);
   } catch (err) {
     next(err);
   }
@@ -450,6 +621,7 @@ module.exports = {
   listJobs,
   createJob,
   getJob,
+  downloadJobPdf,
   updateJob,
   deleteJob,
   getJobApplicants,

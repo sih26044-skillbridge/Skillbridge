@@ -10,6 +10,8 @@ const applicationSchema = new mongoose.Schema(
       default: 'Applied',
     },
     coverLetter: { type: String, default: '' },
+    statusNote: { type: String, default: '' },
+    statusUpdatedAt: { type: Date, default: null },
     appliedAt: { type: Date, default: Date.now },
   },
   {

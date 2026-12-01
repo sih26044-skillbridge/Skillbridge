@@ -3,17 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { jobService } from '../services/job.service';
 import { useAuth } from '../context/AuthContext';
 import { SkillBadge } from '../components/SkillBadge';
-import {
-  Briefcase,
-  Building,
-  MapPin,
-  Calendar,
-  Sparkles,
-  Plus,
-  ArrowRight,
-  AlertCircle,
-  CheckCircle,
-} from 'lucide-react';
+import { ArrowRight, AlertCircle, Plus } from 'lucide-react';
 
 const COMMON_SKILLS = [
   'Python', 'Java', 'JavaScript', 'TypeScript', 'React', 'Django',
@@ -86,28 +76,30 @@ export const PostJobPage = () => {
     }
   };
 
+  const inputClass = 'w-full px-3.5 py-2.5 glass-input rounded-xl text-sm';
+
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Post a Job or Internship Opportunity</h1>
-        <p className="text-sm text-slate-500">
-          Specify role requirements and skills for automated student matching and candidate ranking
+        <h1 className="text-2xl font-bold text-slate-900">Post a Role or Internship</h1>
+        <p className="text-sm text-slate-600 mt-1">
+          Define role expectations and required skills for automated candidate matching.
         </p>
       </div>
 
       {error && (
-        <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-center gap-2">
+        <div className="p-4 rounded-2xl bg-rose-500/12 border border-rose-300/70 text-rose-800 text-sm flex items-center gap-2 backdrop-blur-md">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-xs space-y-6">
+      <form onSubmit={handleSubmit} className="glass-panel p-6 sm:p-8 rounded-2xl space-y-6 border-t-2 border-t-cyan-400/80">
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                Job / Internship Title *
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Role title *
               </label>
               <input
                 type="text"
@@ -115,14 +107,14 @@ export const PostJobPage = () => {
                 name="title"
                 value={formData.title}
                 onChange={handleChange}
-                placeholder="e.g. Full Stack Python/React Developer"
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"
+                placeholder="Full Stack Developer"
+                className={inputClass}
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                Company Name *
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Company name *
               </label>
               <input
                 type="text"
@@ -130,22 +122,22 @@ export const PostJobPage = () => {
                 name="company_name"
                 value={formData.company_name}
                 onChange={handleChange}
-                placeholder="e.g. TechCorp Solutions"
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"
+                placeholder="TechCorp Solutions"
+                className={inputClass}
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                Job Type *
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Job type *
               </label>
               <select
                 name="job_type"
                 value={formData.job_type}
                 onChange={handleChange}
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white text-slate-700"
+                className={`${inputClass} text-slate-700`}
               >
                 <option value="Internship">Internship</option>
                 <option value="Full-time">Full-time</option>
@@ -156,14 +148,14 @@ export const PostJobPage = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                Experience Level *
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Experience level *
               </label>
               <select
                 name="experience_level"
                 value={formData.experience_level}
                 onChange={handleChange}
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white text-slate-700"
+                className={`${inputClass} text-slate-700`}
               >
                 <option value="Intern">Intern</option>
                 <option value="Entry-level">Entry-level (0-1 yrs)</option>
@@ -173,7 +165,7 @@ export const PostJobPage = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                 Location *
               </label>
               <input
@@ -182,44 +174,44 @@ export const PostJobPage = () => {
                 name="location"
                 value={formData.location}
                 onChange={handleChange}
-                placeholder="e.g. Bengaluru / Remote"
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"
+                placeholder="Bengaluru / Remote"
+                className={inputClass}
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                Stipend / Salary Range
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Stipend or salary range
               </label>
               <input
                 type="text"
                 name="salary_range"
                 value={formData.salary_range}
                 onChange={handleChange}
-                placeholder="e.g. ₹25,000 / month or ₹6-8 LPA"
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"
+                placeholder="₹25,000 / month or ₹6-8 LPA"
+                className={inputClass}
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                Application Deadline
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Application deadline
               </label>
               <input
                 type="date"
                 name="application_deadline"
                 value={formData.application_deadline}
                 onChange={handleChange}
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"
+                className={inputClass}
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-              Job Description & Responsibilities *
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              Description &amp; responsibilities *
             </label>
             <textarea
               required
@@ -227,14 +219,14 @@ export const PostJobPage = () => {
               name="description"
               value={formData.description}
               onChange={handleChange}
-              placeholder="Describe the role, day-to-day responsibilities, learning outcomes, and expectations..."
-              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"
+              placeholder="Outline day-to-day responsibilities, project scope, and expectations..."
+              className={inputClass}
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-              Optional External Application URL
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              External application URL (optional)
             </label>
             <input
               type="url"
@@ -242,30 +234,28 @@ export const PostJobPage = () => {
               value={formData.external_url}
               onChange={handleChange}
               placeholder="https://company.careers/apply/123"
-              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"
+              className={inputClass}
             />
           </div>
 
-          {/* Skill Tagging Section */}
-          <div className="pt-4 border-t border-slate-100 space-y-3">
-            <div className="flex items-center justify-between">
+          <div className="pt-4 border-t border-white/70 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <label className="block text-xs font-bold text-slate-900 uppercase tracking-wider">
-                  Required Skills for Candidate Matching *
+                  Required Skills *
                 </label>
                 <p className="text-xs text-slate-500">
-                  These skills form the basis of the match score calculation: (matched / required) × 100
+                  Used to score candidate match percentages
                 </p>
               </div>
-              <span className="text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 rounded-full">
-                {skills.length} Selected
+              <span className="self-start sm:self-auto text-xs font-semibold text-cyan-900 dark:text-cyan-200 bg-cyan-500/14 border border-cyan-400/55 px-2.5 py-0.5 rounded-full tabular-nums">
+                {skills.length} selected
               </span>
             </div>
 
-            {/* Currently Selected Skills */}
-            <div className="flex flex-wrap gap-2 p-3 bg-slate-50 border border-slate-200 rounded-2xl min-h-[50px] items-center">
+            <div className="flex flex-wrap gap-2 p-3 glass-subtle rounded-xl min-h-[48px] items-center">
               {skills.length === 0 ? (
-                <span className="text-xs text-slate-400 italic">No skills selected yet.</span>
+                <span className="text-xs text-slate-400">No skills selected yet.</span>
               ) : (
                 skills.map((s) => (
                   <SkillBadge
@@ -278,8 +268,7 @@ export const PostJobPage = () => {
               )}
             </div>
 
-            {/* Add Custom Skill */}
-            <div className="flex gap-2 max-w-sm">
+            <div className="flex flex-col sm:flex-row gap-2 max-w-sm">
               <input
                 type="text"
                 value={skillInput}
@@ -291,21 +280,20 @@ export const PostJobPage = () => {
                   }
                 }}
                 placeholder="Type a skill..."
-                className="flex-1 px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"
+                className="flex-1 px-3.5 py-2 glass-input rounded-xl text-xs"
               />
               <button
                 type="button"
                 onClick={() => handleAddSkill()}
-                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold"
+                className="inline-flex items-center justify-center gap-1 px-4 py-2 rounded-xl btn-gradient text-xs font-semibold"
               >
-                Add Skill
+                <Plus className="w-3.5 h-3.5" /> Add skill
               </button>
             </div>
 
-            {/* Common Skill Quick Tags */}
-            <div className="pt-2">
+            <div className="pt-1">
               <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
-                Quick Add Common Skills:
+                Quick Add
               </p>
               <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
                 {COMMON_SKILLS.filter(
@@ -315,7 +303,7 @@ export const PostJobPage = () => {
                     key={cs}
                     type="button"
                     onClick={() => handleAddSkill(cs)}
-                    className="px-2.5 py-1 rounded-full text-xs bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 text-slate-600 border border-slate-200 transition-colors"
+                    className="px-2.5 py-1 rounded-full text-xs bg-cyan-500/10 border border-cyan-400/45 hover:bg-cyan-500/20 text-cyan-900 dark:text-cyan-200 transition-colors"
                   >
                     + {cs}
                   </button>
@@ -325,13 +313,13 @@ export const PostJobPage = () => {
           </div>
         </div>
 
-        <div className="pt-4 border-t border-slate-100 flex justify-end">
+        <div className="pt-4 border-t border-white/70 flex justify-end">
           <button
             type="submit"
             disabled={loading}
-            className="flex items-center gap-2 px-8 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-500/25 transition-all disabled:opacity-50"
+            className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl btn-gradient font-semibold text-sm disabled:opacity-50"
           >
-            {loading ? 'Publishing...' : 'Publish Opportunity'}
+            {loading ? 'Publishing...' : 'Publish role'}
             {!loading && <ArrowRight className="w-4 h-4" />}
           </button>
         </div>

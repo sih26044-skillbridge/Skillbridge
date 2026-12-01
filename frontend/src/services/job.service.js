@@ -11,6 +11,13 @@ export const jobService = {
     return response.data;
   },
 
+  async downloadJobPdf(id) {
+    const response = await api.get(`/jobs/${id}/pdf`, {
+      responseType: 'blob',
+    });
+    return response.data;
+  },
+
   async createJob(jobData) {
     const response = await api.post('/jobs/', jobData);
     return response.data;

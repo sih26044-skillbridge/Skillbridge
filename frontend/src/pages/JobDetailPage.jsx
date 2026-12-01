@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { jobService } from '../services/job.service';
 import { applicationService } from '../services/application.service';
 import { useAuth } from '../context/AuthContext';
@@ -9,22 +9,20 @@ import { MatchScoreBadge } from '../components/MatchScoreBadge';
 import {
   Building,
   MapPin,
-  Briefcase,
-  Calendar,
-  Sparkles,
   Send,
   ExternalLink,
   CheckCircle,
   AlertCircle,
   ArrowLeft,
-  Clock,
   Check,
+  Banknote,
+  X,
+  Download,
 } from 'lucide-react';
 
 export const JobDetailPage = () => {
   const { id } = useParams();
-  const navigate = useNavigate();
-  const { user, isAuthenticated, isStudent } = useAuth();
+  const { isAuthenticated, isStudent } = useAuth();
 
   const [job, setJob] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -32,6 +30,7 @@ export const JobDetailPage = () => {
   const [coverLetter, setCoverLetter] = useState('');
   const [showApplyModal, setShowApplyModal] = useState(false);
   const [notification, setNotification] = useState(null);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
 
   const fetchJob = async () => {
     try {
@@ -50,6 +49,33 @@ export const JobDetailPage = () => {
     fetchJob();
   }, [id]);
 
+  const handleDownloadPdf = async () => {
+    setDownloadingPdf(true);
+    setNotification(null);
+
+    try {
+      const pdfBlob = await jobService.downloadJobPdf(id);
+      const downloadUrl = window.URL.createObjectURL(pdfBlob);
+      const link = document.createElement('a');
+      const safeTitle = (job.title || 'job-profile')
+        .replace(/[^a-z0-9]+/gi, '-')
+        .replace(/^-|-$/g, '')
+        .toLowerCase();
+
+      link.href = downloadUrl;
+      link.download = `${safeTitle || 'job-profile'}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(downloadUrl);
+    } catch (err) {
+      console.error(err);
+      setNotification({ type: 'error', message: 'Failed to download the job profile.' });
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
+
   const handleApply = async (e) => {
     e.preventDefault();
     setApplying(true);
@@ -59,7 +85,7 @@ export const JobDetailPage = () => {
       await applicationService.applyJob(job.id, coverLetter);
       setNotification({
         type: 'success',
-        message: 'Application submitted successfully! Track progress in "My Applications".',
+        message: 'Application submitted. Track status updates in My Applications.',
       });
       setShowApplyModal(false);
       await fetchJob();
@@ -72,15 +98,15 @@ export const JobDetailPage = () => {
   };
 
   if (loading) {
-    return <LoadingSpinner text="Loading opportunity..." size="lg" />;
+    return <LoadingSpinner text="Loading role details..." size="lg" />;
   }
 
   if (!job) {
     return (
-      <div className="text-center py-12 space-y-4">
-        <h2 className="text-xl font-bold text-slate-800">Job Not Found</h2>
-        <Link to="/jobs" className="text-sm font-semibold text-blue-600">
-          Back to Listings
+      <div className="text-center py-12 space-y-3">
+        <h2 className="text-xl font-bold text-slate-900">Role not found</h2>
+        <Link to="/jobs" className="text-sm font-semibold text-blue-700 hover:underline">
+          Back to open roles
         </Link>
       </div>
     );
@@ -89,23 +115,34 @@ export const JobDetailPage = () => {
   const matchAnalysis = job.match_analysis;
   const hasApplied = job.has_applied;
   const applicationStatus = job.application_status;
+  const applicationNote = job.application_note;
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      <Link
-        to="/jobs"
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors"
-      >
-        <ArrowLeft className="w-3.5 h-3.5" /> Back to all jobs
-      </Link>
+    <div className="max-w-5xl mx-auto space-y-6">
+      <div className="flex items-center justify-between gap-3">
+        <Link
+          to="/jobs"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-blue-700 transition-colors"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" /> Back to open roles
+        </Link>
+        <button
+          type="button"
+          onClick={handleDownloadPdf}
+          disabled={downloadingPdf}
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl btn-gradient text-sm font-semibold disabled:opacity-50"
+        >
+          <Download className="w-4 h-4" />
+          {downloadingPdf ? 'Preparing PDF...' : 'Download job profile'}
+        </button>
+      </div>
 
       {notification && (
         <div
-          className={`p-4 rounded-xl flex items-center gap-3 text-sm border ${
-            notification.type === 'success'
-              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-              : 'bg-rose-50 text-rose-800 border-rose-200'
-          }`}
+          className={`p-4 rounded-2xl backdrop-blur-md flex items-center gap-3 text-sm border ${notification.type === 'success'
+            ? 'bg-emerald-500/12 text-emerald-900 border-emerald-300/70'
+            : 'bg-rose-500/12 text-rose-900 border-rose-300/70'
+            }`}
         >
           {notification.type === 'success' ? (
             <CheckCircle className="w-5 h-5 text-emerald-600 shrink-0" />
@@ -116,217 +153,218 @@ export const JobDetailPage = () => {
         </div>
       )}
 
-      {/* Main Job Card */}
-      <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-xs space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-6 border-b border-slate-100">
-          <div className="space-y-2">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-8 glass-panel p-6 sm:p-8 rounded-2xl space-y-6 border-t-2 border-t-cyan-400/80">
+          <div className="space-y-3 pb-6 border-b border-white/75">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-cyan-500/14 text-cyan-900 dark:text-cyan-200 border border-cyan-400/55">
                 {job.job_type}
               </span>
-              <span className="px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-900/10 dark:bg-blue-500/16 text-blue-900 dark:text-sky-200 border border-blue-400/45">
                 {job.experience_level}
               </span>
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">{job.title}</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">{job.title}</h1>
 
-            <div className="flex flex-wrap items-center gap-4 text-sm text-slate-600 pt-1">
-              <div className="flex items-center gap-1.5 font-medium text-slate-800">
-                <Building className="w-4 h-4 text-blue-600" />
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-600">
+              <span className="flex items-center gap-1.5 font-semibold text-slate-900">
+                <Building className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
                 {job.company_name}
-              </div>
-              <div className="flex items-center gap-1.5">
-                <MapPin className="w-4 h-4 text-slate-400" />
+              </span>
+              <span className="flex items-center gap-1.5">
+                <MapPin className="w-4 h-4 text-sky-600 dark:text-sky-400" />
                 {job.location}
-              </div>
+              </span>
               {job.salary_range && (
-                <div className="flex items-center gap-1.5 font-semibold text-emerald-700">
-                  <span>💰 {job.salary_range}</span>
-                </div>
+                <span className="flex items-center gap-1.5 font-semibold text-emerald-800">
+                  <Banknote className="w-4 h-4 text-emerald-600" />
+                  {job.salary_range}
+                </span>
               )}
             </div>
           </div>
 
-          {/* Action Button Area */}
-          <div className="flex flex-col sm:items-end gap-2 shrink-0">
+          <div className="space-y-3">
+            <h2 className="text-base font-bold text-slate-900">About the role</h2>
+            <div className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
+              {job.description}
+            </div>
+          </div>
+
+          <div className="space-y-3 pt-4 border-t border-white/75">
+            <h2 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              Required Technical Skills
+            </h2>
+            <div className="flex flex-wrap gap-2">
+              {(job.required_skills || []).map((skillName) => (
+                <SkillBadge key={skillName} name={skillName} variant="default" size="md" />
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-24">
+          <div className="glass-panel p-5 sm:p-6 rounded-2xl space-y-4">
             {hasApplied ? (
-              <div className="flex flex-col sm:items-end gap-1">
-                <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">
-                  <Check className="w-4 h-4" /> Application Submitted
+              <div className="space-y-2.5">
+                <span className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500/15 text-emerald-900 border border-emerald-300/75 dark:border-emerald-500/40 text-sm font-semibold">
+                  <Check className="w-4 h-4 text-emerald-600" /> Application submitted
                 </span>
-                <span className="text-[11px] text-slate-500 font-medium">
-                  Current Status: <span className="font-bold text-blue-600">{applicationStatus}</span>
-                </span>
+                <p className="text-xs text-center text-slate-500">
+                  Status: <span className="font-semibold text-blue-700">{applicationStatus}</span>
+                </p>
+                {applicationNote && (
+                  <div className="p-3 rounded-xl glass-subtle text-xs text-slate-700 space-y-1">
+                    <p className="font-semibold text-amber-800 text-[11px] uppercase tracking-wider">
+                      Recruiter Feedback
+                    </p>
+                    <p className="leading-relaxed">{applicationNote}</p>
+                  </div>
+                )}
               </div>
             ) : isStudent ? (
               <button
                 type="button"
                 onClick={() => setShowApplyModal(true)}
-                className="flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md shadow-blue-500/20 transition-all hover:scale-105"
+                className="w-full flex items-center justify-center gap-2 px-5 py-3 rounded-xl btn-gradient font-semibold text-sm"
               >
-                <Send className="w-4 h-4" /> Apply for this Role
+                <Send className="w-4 h-4" /> Apply for this role
               </button>
             ) : !isAuthenticated ? (
               <Link
                 to="/login"
-                className="flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md transition-all"
+                className="w-full flex items-center justify-center gap-2 px-5 py-3 rounded-xl btn-gradient font-semibold text-sm"
               >
-                Sign in to Apply
+                Sign in to apply
               </Link>
-            ) : null}
+            ) : (
+              <p className="text-xs text-slate-500 text-center">
+                Applications can be submitted from a student account.
+              </p>
+            )}
 
             {job.external_url && (
               <a
                 href={job.external_url}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-blue-600 transition-colors"
+                className="w-full inline-flex items-center justify-center gap-1.5 py-2 text-xs font-medium text-slate-700 hover:text-blue-700 glass-subtle rounded-xl hover:bg-white/85 transition-colors"
               >
-                External Application Portal <ExternalLink className="w-3 h-3" />
+                External application link <ExternalLink className="w-3.5 h-3.5" />
               </a>
             )}
           </div>
-        </div>
 
-        {/* Skill Match Analysis Card (For Students) */}
-        {matchAnalysis && (
-          <div className="p-6 rounded-2xl bg-gradient-to-br from-blue-50/70 via-indigo-50/40 to-white border border-blue-200 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-blue-600" />
-                <h3 className="text-base font-bold text-slate-900">
-                  Your Skill Match Analysis
-                </h3>
+          {matchAnalysis && (
+            <div className="glass-panel p-5 sm:p-6 rounded-2xl space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-slate-900">Your skill fit</h3>
+                <MatchScoreBadge score={matchAnalysis.match_score} showBar={false} />
               </div>
-              <MatchScoreBadge score={matchAnalysis.match_score} showBar={false} />
-            </div>
 
-            <div className="w-full bg-slate-200/80 rounded-full h-2.5 overflow-hidden">
-              <div
-                className={`h-full rounded-full transition-all duration-700 ${
-                  matchAnalysis.match_score >= 75
-                    ? 'bg-emerald-500'
+              <div className="w-full bg-white/75 rounded-full h-2.5 overflow-hidden border border-white/85">
+                <div
+                  className={`h-full rounded-full transition-all duration-500 ${matchAnalysis.match_score >= 75
+                    ? 'bg-gradient-to-r from-emerald-500 to-teal-500'
                     : matchAnalysis.match_score >= 50
-                    ? 'bg-blue-500'
-                    : 'bg-amber-500'
-                }`}
-                style={{ width: `${matchAnalysis.match_score}%` }}
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-              <div className="space-y-1.5">
-                <p className="text-xs font-bold text-emerald-800 uppercase tracking-wide flex items-center gap-1">
-                  <CheckCircle className="w-3.5 h-3.5 text-emerald-600" /> Matched Required Skills (
-                  {matchAnalysis.matched_skills.length})
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {matchAnalysis.matched_skills.length === 0 ? (
-                    <span className="text-xs text-slate-500 italic">None matched yet.</span>
-                  ) : (
-                    matchAnalysis.matched_skills.map((s) => (
-                      <SkillBadge key={s} name={s} variant="matched" size="sm" />
-                    ))
-                  )}
-                </div>
+                      ? 'bg-gradient-to-r from-sky-500 to-indigo-500'
+                      : 'bg-gradient-to-r from-amber-500 to-orange-500'
+                    }`}
+                  style={{ width: `${matchAnalysis.match_score}%` }}
+                />
               </div>
 
-              <div className="space-y-1.5">
-                <p className="text-xs font-bold text-rose-800 uppercase tracking-wide flex items-center gap-1">
-                  <AlertCircle className="w-3.5 h-3.5 text-rose-600" /> Missing Skills To Improve (
-                  {matchAnalysis.missing_skills.length})
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {matchAnalysis.missing_skills.length === 0 ? (
-                    <span className="text-xs text-emerald-600 font-semibold">
-                      100% Skills matched! You are an ideal candidate.
-                    </span>
-                  ) : (
-                    matchAnalysis.missing_skills.map((s) => (
-                      <SkillBadge key={s} name={s} variant="missing" size="sm" />
-                    ))
-                  )}
+              <div className="space-y-3 pt-1">
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-semibold text-emerald-800 uppercase tracking-wider">
+                    Matched ({matchAnalysis.matched_skills.length})
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {matchAnalysis.matched_skills.length === 0 ? (
+                      <span className="text-xs text-slate-500">None matched yet</span>
+                    ) : (
+                      matchAnalysis.matched_skills.map((s) => (
+                        <SkillBadge key={s} name={s} variant="matched" size="sm" />
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-semibold text-rose-800 uppercase tracking-wider">
+                    Missing ({matchAnalysis.missing_skills.length})
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {matchAnalysis.missing_skills.length === 0 ? (
+                      <span className="text-xs text-emerald-700 font-medium">
+                        All required skills matched
+                      </span>
+                    ) : (
+                      matchAnalysis.missing_skills.map((s) => (
+                        <SkillBadge key={s} name={s} variant="missing" size="sm" />
+                      ))
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        )}
-
-        {/* Job Description */}
-        <div className="space-y-3">
-          <h3 className="text-base font-bold text-slate-900">Job Description</h3>
-          <div className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
-            {job.description}
-          </div>
-        </div>
-
-        {/* Required Skills Section */}
-        <div className="space-y-3 pt-4 border-t border-slate-100">
-          <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
-            All Required Technical Skills
-          </h3>
-          <div className="flex flex-wrap gap-2">
-            {(job.required_skills || []).map((skillName) => (
-              <SkillBadge key={skillName} name={skillName} variant="default" size="md" />
-            ))}
-          </div>
+          )}
         </div>
       </div>
 
-      {/* Apply Modal */}
       {showApplyModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 space-y-5 shadow-2xl animate-in fade-in">
-            <div className="flex items-start justify-between">
+        <div className="fixed inset-0 z-50 bg-slate-900/40 dark:bg-black/70 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-white/92 dark:bg-[#07132f]/95 backdrop-blur-2xl rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl border border-sky-200/80 dark:border-cyan-500/30">
+            <div className="flex items-start justify-between gap-4">
               <div>
                 <h3 className="text-lg font-bold text-slate-900">
-                  Confirm Application to {job.company_name}
+                  Apply to {job.company_name}
                 </h3>
-                <p className="text-xs text-slate-500">
-                  Role: <span className="font-semibold text-slate-800">{job.title}</span>
-                </p>
+                <p className="text-xs text-blue-700 font-medium mt-0.5">{job.title}</p>
               </div>
               <button
+                type="button"
                 onClick={() => setShowApplyModal(false)}
-                className="text-slate-400 hover:text-slate-600 text-lg font-bold"
+                aria-label="Close modal"
+                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-white/70"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handleApply} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Optional Cover Letter / Note to Recruiter
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Cover note to recruiter (optional)
                 </label>
                 <textarea
                   rows={4}
                   value={coverLetter}
                   onChange={(e) => setCoverLetter(e.target.value)}
-                  placeholder="Explain why your skills and background make you a strong fit for this opportunity..."
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"
+                  placeholder="Share why your projects and skills are a good fit..."
+                  className="w-full px-3.5 py-2.5 glass-input rounded-xl text-sm"
                 />
               </div>
 
-              <div className="p-3 bg-blue-50 border border-blue-100 rounded-xl text-xs text-blue-800">
-                Your extracted skills portfolio and latest uploaded resume will be securely forwarded to the recruiter.
+              <div className="p-3 bg-sky-500/10 border border-sky-300/60 rounded-xl text-xs text-sky-900">
+                Your profile, verified skills, and latest uploaded PDF resume will be shared with the recruiter.
               </div>
 
-              <div className="flex justify-end gap-3 pt-2">
+              <div className="flex justify-end gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowApplyModal(false)}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-semibold text-sm hover:bg-slate-50"
+                  className="px-4 py-2 rounded-xl glass-subtle text-slate-700 font-semibold text-sm hover:bg-white"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={applying}
-                  className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-md transition-all disabled:opacity-50"
+                  className="px-5 py-2 rounded-xl btn-gradient font-semibold text-sm disabled:opacity-50"
                 >
-                  {applying ? 'Submitting...' : 'Submit Application'}
+                  {applying ? 'Submitting...' : 'Submit application'}
                 </button>
               </div>
             </form>

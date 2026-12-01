@@ -2,15 +2,13 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
-  Sparkles,
   Briefcase,
-  FileText,
-  TrendingUp,
-  ShieldCheck,
   Building,
   GraduationCap,
   ArrowRight,
   CheckCircle,
+  Check,
+  AlertCircle,
 } from 'lucide-react';
 
 export const LandingPage = () => {
@@ -24,172 +22,240 @@ export const LandingPage = () => {
   };
 
   return (
-    <div className="space-y-16 py-8">
-      {/* Hero Section */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-900 via-indigo-900 to-slate-900 text-white p-8 sm:p-14 shadow-2xl">
-        <div className="relative z-10 max-w-3xl space-y-6">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-300 text-xs font-semibold tracking-wide">
-            <Sparkles className="w-3.5 h-3.5 text-blue-400" />
-            Smart India Hackathon 2024 — Problem Statement SIH26044
+    <div className="space-y-16 sm:space-y-20 py-4 sm:py-8">
+      {/* Asymmetric Midnight Blue + Cyan Hero */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+        <div className="lg:col-span-7 space-y-6">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/12 border border-cyan-400/50 text-cyan-800 dark:text-cyan-300 text-xs font-semibold backdrop-blur-md">
+            <span className="w-2 h-2 rounded-full bg-cyan-400" />
+            Verified Skill Mapping &amp; Campus Hiring
           </div>
 
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight">
-            Bridging the Gap Between <span className="text-blue-400">Academia</span> & <span className="text-indigo-300">Industry</span>
+          <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight leading-[1.12]">
+            Hire and get hired on{' '}
+            <span className="bg-gradient-to-r from-[#0e4a80] via-sky-500 to-cyan-400 dark:from-sky-300 dark:via-cyan-300 dark:to-cyan-400 bg-clip-text text-transparent">
+              verified skills
+            </span>
+            , not guesswork.
           </h1>
 
-          <p className="text-lg text-slate-300 leading-relaxed max-w-2xl">
-            An automated skill mapping, internship, and placement ecosystem. Upload your resume, automatically extract skills with pdf-parse, discover verified job matches, and eliminate the employment gap.
+          <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl">
+            SkillBridge parses student resumes into normalized skill profiles, scores fit
+            transparently against role requirements, and gives recruiters a structured
+            hiring pipeline.
           </p>
 
-          <div className="flex flex-wrap gap-4 pt-4">
+          <div className="flex flex-wrap items-center gap-3 pt-2">
             {isAuthenticated ? (
               <Link
                 to={getDashboardLink()}
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-blue-500 hover:bg-blue-600 text-white font-semibold shadow-lg shadow-blue-500/30 transition-all hover:scale-105"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl btn-gradient text-sm font-semibold"
               >
-                Go to Your Dashboard
+                Open Workspace
                 <ArrowRight className="w-4 h-4" />
               </Link>
             ) : (
               <>
                 <Link
                   to="/register/student"
-                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold shadow-lg shadow-blue-600/30 transition-all hover:scale-105"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl btn-gradient text-sm font-semibold"
                 >
-                  <GraduationCap className="w-5 h-5" />
+                  <GraduationCap className="w-4 h-4 text-cyan-200" />
                   Join as Student
                 </Link>
                 <Link
                   to="/register/recruiter"
-                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold border border-white/20 backdrop-blur-sm transition-all"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl glass-panel hover:bg-white/90 text-slate-800 text-sm font-semibold transition-all"
                 >
-                  <Building className="w-5 h-5 text-indigo-300" />
-                  Hire as Recruiter
+                  <Building className="w-4 h-4 text-cyan-500" />
+                  Hire Talent
                 </Link>
               </>
             )}
+
             <Link
               to="/jobs"
-              className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl text-slate-300 hover:text-white font-medium transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-3 text-sm font-semibold text-cyan-700 dark:text-cyan-300 hover:text-cyan-500 transition-colors"
             >
-              Browse Open Positions
+              Browse open roles
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </div>
 
-        {/* Decorative background glow */}
-        <div className="absolute top-0 right-0 -mr-20 -mt-20 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
+        {/* Frosted Midnight Preview Card */}
+        <div className="lg:col-span-5">
+          <div className="glass-panel rounded-2xl p-6 space-y-5 relative overflow-hidden border-t-2 border-t-cyan-400/80">
+            <div className="flex items-start justify-between gap-3 pb-4 border-b border-white/75">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-cyan-700 dark:text-cyan-300">
+                  Sample Skill Match Report
+                </p>
+                <h2 className="text-base font-bold text-slate-900 mt-0.5">
+                  Backend Engineering Intern
+                </h2>
+                <p className="text-xs text-slate-500">TechCorp Solutions &bull; Bengaluru</p>
+              </div>
+              <span className="px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-900 dark:text-cyan-200 border border-cyan-400/60 text-xs font-bold tabular-nums shrink-0">
+                80% match
+              </span>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex justify-between text-xs">
+                <span className="font-medium text-slate-600">Role readiness</span>
+                <span className="font-semibold text-cyan-700 dark:text-cyan-300 tabular-nums">4 / 5 skills</span>
+              </div>
+              <div className="w-full h-2.5 bg-white/75 dark:bg-slate-800/80 rounded-full overflow-hidden border border-white/85 dark:border-cyan-500/20">
+                <div className="h-full bg-gradient-to-r from-[#0e4a80] via-sky-500 to-cyan-400 rounded-full w-4/5" />
+              </div>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div>
+                <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+                  Matched from Resume
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {['Node.js', 'JavaScript', 'MongoDB', 'Git'].map((s) => (
+                    <span
+                      key={s}
+                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/14 text-emerald-900 dark:text-emerald-200 border border-emerald-400/55 font-medium"
+                    >
+                      <Check className="w-3 h-3 text-emerald-500" />
+                      {s}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+                  Skill Gap Identified
+                </p>
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-500/12 text-rose-800 dark:text-rose-200 border border-rose-400/55 font-medium">
+                  <AlertCircle className="w-3 h-3 text-rose-500" />
+                  Docker
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
-      {/* Feature Highlights Grid */}
-      <section className="space-y-8">
-        <div className="text-center max-w-2xl mx-auto space-y-2">
-          <h2 className="text-3xl font-bold text-slate-900 tracking-tight">
-            How SkillBridge Works
-          </h2>
-          <p className="text-slate-600">
-            A transparent, skill-centric pipeline for students, educational institutions, and recruiters.
+      {/* Workflow Section */}
+      <section className="space-y-8 pt-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-1.5">
+            <p className="text-xs font-semibold uppercase tracking-wider text-cyan-700 dark:text-cyan-300">
+              Workflow
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
+              Built for transparent placements
+            </h2>
+          </div>
+          <p className="text-sm text-slate-600 max-w-md">
+            Every recommendation and candidate ranking uses deterministic skill matching—no black boxes.
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs hover:shadow-md transition-shadow space-y-3">
-            <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
-              <FileText className="w-6 h-6" />
-            </div>
-            <h3 className="text-lg font-bold text-slate-800">1. Instant Resume Parsing</h3>
+          <div className="p-6 rounded-2xl glass-card glass-card-interactive space-y-3">
+            <span className="inline-block font-mono text-xs font-semibold px-2.5 py-1 rounded-full bg-cyan-500/12 text-cyan-800 dark:text-cyan-300 border border-cyan-400/50">
+              01 / RESUME PARSING
+            </span>
+            <h3 className="text-base font-bold text-slate-900">Extract skills in seconds</h3>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Upload your PDF resume. Our Node.js & pdf-parse powered backend automatically extracts skills, normalizes acronyms (e.g., ML → Machine Learning, JS → JavaScript), and populates your profile.
+              Upload a PDF resume to automatically extract technical and soft skills, normalize acronyms, and keep your profile current.
             </p>
           </div>
 
-          <div className="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs hover:shadow-md transition-shadow space-y-3">
-            <div className="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">
-              <TrendingUp className="w-6 h-6" />
-            </div>
-            <h3 className="text-lg font-bold text-slate-800">2. Deterministic Matching</h3>
+          <div className="p-6 rounded-2xl glass-card glass-card-interactive space-y-3">
+            <span className="inline-block font-mono text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-900/12 dark:bg-blue-500/18 text-blue-900 dark:text-sky-200 border border-blue-400/45">
+              02 / SKILL MATCHING
+            </span>
+            <h3 className="text-base font-bold text-slate-900">See exact skill gaps</h3>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Transparent match score calculated by (matched skills / total required skills) × 100. Clearly view exactly which required skills you have and which skills you are missing.
+              Roles are ranked by matched skills over total required skills so students know both where they fit and what to learn next.
             </p>
           </div>
 
-          <div className="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs hover:shadow-md transition-shadow space-y-3">
-            <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
-              <Briefcase className="w-6 h-6" />
-            </div>
-            <h3 className="text-lg font-bold text-slate-800">3. Direct Placement & Hiring</h3>
+          <div className="p-6 rounded-2xl glass-card glass-card-interactive space-y-3">
+            <span className="inline-block font-mono text-xs font-semibold px-2.5 py-1 rounded-full bg-cyan-500/12 text-cyan-800 dark:text-cyan-300 border border-cyan-400/50">
+              03 / HIRING PIPELINE
+            </span>
+            <h3 className="text-base font-bold text-slate-900">Structured review stages</h3>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Apply in one click. Recruiters post verified internships and jobs, inspect candidates’ skill inventories, and manage application progression through five distinct stages.
+              Recruiters inspect candidate profiles, match breakdowns, and PDF resumes while updating status from Applied through Selected.
             </p>
           </div>
         </div>
       </section>
 
-      {/* Role Comparison Banner */}
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <div className="p-8 rounded-2xl bg-gradient-to-br from-blue-50 to-white border border-blue-100 space-y-4">
-          <div className="flex items-center gap-2 text-blue-700 font-bold">
-            <GraduationCap className="w-6 h-6" />
-            <h3 className="text-xl">For Students & Colleges</h3>
+      {/* Role Comparison */}
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="p-6 sm:p-8 rounded-2xl glass-panel space-y-5 border-t-2 border-t-cyan-400/80">
+          <div className="flex items-center gap-3 text-slate-900">
+            <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-400/50 flex items-center justify-center">
+              <GraduationCap className="w-5 h-5 text-cyan-600 dark:text-cyan-300" />
+            </div>
+            <h3 className="text-lg font-bold">For Students &amp; Graduates</h3>
           </div>
+
           <ul className="space-y-2.5 text-sm text-slate-600">
-            <li className="flex items-center gap-2">
-              <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
-              Upload PDF resumes with automatic skill extraction
+            <li className="flex items-start gap-2.5">
+              <CheckCircle className="w-4 h-4 text-cyan-500 shrink-0 mt-0.5" />
+              <span>Parse PDF resumes with automatic technical and soft-skill extraction</span>
             </li>
-            <li className="flex items-center gap-2">
-              <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
-              Identify missing skills to improve employability
+            <li className="flex items-start gap-2.5">
+              <CheckCircle className="w-4 h-4 text-cyan-500 shrink-0 mt-0.5" />
+              <span>Spot missing required skills before applying to roles</span>
             </li>
-            <li className="flex items-center gap-2">
-              <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
-              Personalized job & internship recommendations
-            </li>
-            <li className="flex items-center gap-2">
-              <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
-              Track real-time status of all job applications
+            <li className="flex items-start gap-2.5">
+              <CheckCircle className="w-4 h-4 text-cyan-500 shrink-0 mt-0.5" />
+              <span>Track live application status updates from recruiters</span>
             </li>
           </ul>
-          <div className="pt-2">
+
+          <div className="pt-1">
             <Link
               to="/register/student"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-blue-600 hover:text-blue-800"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-cyan-700 dark:text-cyan-300 hover:underline"
             >
-              Register as Student <ArrowRight className="w-4 h-4" />
+              Create student account <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </div>
 
-        <div className="p-8 rounded-2xl bg-gradient-to-br from-indigo-50 to-white border border-indigo-100 space-y-4">
-          <div className="flex items-center gap-2 text-indigo-700 font-bold">
-            <Building className="w-6 h-6" />
-            <h3 className="text-xl">For Industry Recruiters</h3>
+        <div className="p-6 sm:p-8 rounded-2xl glass-panel space-y-5 border-t-2 border-t-blue-500/75">
+          <div className="flex items-center gap-3 text-slate-900">
+            <div className="w-10 h-10 rounded-xl bg-blue-900/12 dark:bg-blue-500/18 border border-blue-400/45 flex items-center justify-center">
+              <Briefcase className="w-5 h-5 text-blue-800 dark:text-sky-300" />
+            </div>
+            <h3 className="text-lg font-bold">For Recruiting Teams</h3>
           </div>
+
           <ul className="space-y-2.5 text-sm text-slate-600">
-            <li className="flex items-center gap-2">
-              <CheckCircle className="w-4 h-4 text-indigo-600 shrink-0" />
-              Post internships and jobs with structured skill criteria
+            <li className="flex items-start gap-2.5">
+              <CheckCircle className="w-4 h-4 text-cyan-500 shrink-0 mt-0.5" />
+              <span>Publish internships and full-time roles with structured skill tags</span>
             </li>
-            <li className="flex items-center gap-2">
-              <CheckCircle className="w-4 h-4 text-indigo-600 shrink-0" />
-              Filter applicants with automated skill match ranking
+            <li className="flex items-start gap-2.5">
+              <CheckCircle className="w-4 h-4 text-cyan-500 shrink-0 mt-0.5" />
+              <span>Review full candidate profiles, portfolios, and uploaded PDFs</span>
             </li>
-            <li className="flex items-center gap-2">
-              <CheckCircle className="w-4 h-4 text-indigo-600 shrink-0" />
-              Review candidate resumes and validated proficiencies
-            </li>
-            <li className="flex items-center gap-2">
-              <CheckCircle className="w-4 h-4 text-indigo-600 shrink-0" />
-              Update applicant stage: Under Review, Shortlisted, Selected
+            <li className="flex items-start gap-2.5">
+              <CheckCircle className="w-4 h-4 text-cyan-500 shrink-0 mt-0.5" />
+              <span>Filter and advance applicants across recruitment stages with feedback</span>
             </li>
           </ul>
-          <div className="pt-2">
+
+          <div className="pt-1">
             <Link
               to="/register/recruiter"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-indigo-600 hover:text-indigo-800"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-cyan-700 dark:text-cyan-300 hover:underline"
             >
-              Register as Recruiter <ArrowRight className="w-4 h-4" />
+              Create recruiter account <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </div>

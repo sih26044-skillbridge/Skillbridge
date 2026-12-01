@@ -3,7 +3,7 @@ const router = express.Router();
 const { verifyToken, optionalToken } = require('../middleware/auth');
 const { requireRecruiter } = require('../middleware/roles');
 const {
-  listJobs, createJob, getJob, updateJob, deleteJob, getJobApplicants,
+  listJobs, createJob, getJob, downloadJobPdf, updateJob, deleteJob, getJobApplicants,
 } = require('../controllers/jobController');
 
 // Public list — optional token for match analysis
@@ -14,6 +14,9 @@ router.post('/', verifyToken, requireRecruiter, createJob);
 
 // Job detail — optional token for student match analysis
 router.get('/:id', optionalToken, getJob);
+
+// Public PDF download for job profiles
+router.get('/:id/pdf', optionalToken, downloadJobPdf);
 
 // Update/delete — recruiter only (must own the job)
 router.put('/:id', verifyToken, requireRecruiter, updateJob);

@@ -1,41 +1,50 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
   LayoutDashboard,
   FileText,
   User,
-  Sparkles,
+  Target,
   Send,
   PlusCircle,
   Briefcase,
   Users,
-  Settings,
   Search,
+  X,
 } from 'lucide-react';
 
-export const Sidebar = () => {
+export const Sidebar = ({ mobileOpen = false, onClose }) => {
   const { user, isStudent, isRecruiter, isAdmin } = useAuth();
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && onClose) onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileOpen, onClose]);
+
   const studentLinks = [
-    { name: 'Dashboard', to: '/student/dashboard', icon: LayoutDashboard },
-    { name: 'Recommended Jobs', to: '/student/recommendations', icon: Sparkles, highlight: true },
-    { name: 'Upload Resume', to: '/student/resume-upload', icon: FileText },
-    { name: 'My Profile & Skills', to: '/student/profile', icon: User },
-    { name: 'Browse All Jobs', to: '/jobs', icon: Search },
+    { name: 'Overview', to: '/student/dashboard', icon: LayoutDashboard },
+    { name: 'Matched Roles', to: '/student/recommendations', icon: Target },
+    { name: 'Resume & Parser', to: '/student/resume-upload', icon: FileText },
+    { name: 'Profile & Skills', to: '/student/profile', icon: User },
+    { name: 'Explore Jobs', to: '/jobs', icon: Search },
     { name: 'My Applications', to: '/student/applications', icon: Send },
   ];
 
   const recruiterLinks = [
-    { name: 'Dashboard', to: '/recruiter/dashboard', icon: LayoutDashboard },
-    { name: 'Post New Opportunity', to: '/recruiter/post-job', icon: PlusCircle, highlight: true },
-    { name: 'Manage Job Listings', to: '/recruiter/jobs', icon: Briefcase },
+    { name: 'Overview', to: '/recruiter/dashboard', icon: LayoutDashboard },
+    { name: 'Post a Role', to: '/recruiter/post-job', icon: PlusCircle },
+    { name: 'Manage Listings', to: '/recruiter/jobs', icon: Briefcase },
     { name: 'Browse All Jobs', to: '/jobs', icon: Search },
   ];
 
   const adminLinks = [
-    { name: 'Admin Overview', to: '/admin/dashboard', icon: LayoutDashboard },
-    { name: 'Platform Users', to: '/admin/users', icon: Users },
+    { name: 'Overview', to: '/admin/dashboard', icon: LayoutDashboard },
+    { name: 'Users Directory', to: '/admin/users', icon: Users },
     { name: 'All Job Postings', to: '/jobs', icon: Briefcase },
   ];
 
@@ -43,18 +52,32 @@ export const Sidebar = () => {
   if (isStudent) links = studentLinks;
   else if (isRecruiter) links = recruiterLinks;
   else if (isAdmin) links = adminLinks;
-  else {
-    links = [
-      { name: 'Browse Jobs', to: '/jobs', icon: Search },
-    ];
-  }
+  else links = [{ name: 'Browse Jobs', to: '/jobs', icon: Search }];
 
-  return (
-    <aside className="w-64 bg-white border-r border-slate-200 min-h-[calc(100vh-4rem)] p-4 flex flex-col justify-between">
+  const displayName =
+    user?.student_profile?.full_name ||
+    user?.recruiter_profile?.company_name ||
+    user?.username ||
+    'User';
+
+  const navContent = (
+    <div className="flex flex-col justify-between h-full">
       <div className="space-y-6">
+        <div className="flex items-center justify-between lg:hidden pb-3 border-b border-sky-200/60 dark:border-cyan-500/20">
+          <span className="text-sm font-bold text-[#0b1938] dark:text-white">Workspace</span>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close navigation"
+            className="p-1.5 rounded-lg text-slate-600 dark:text-cyan-200 hover:text-slate-900 dark:hover:text-white hover:bg-white/75 dark:hover:bg-blue-950/60"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
         <div>
-          <p className="px-3 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-            Navigation Menu
+          <p className="px-3 text-[11px] font-semibold text-slate-400 dark:text-cyan-400/70 uppercase tracking-wider mb-2">
+            Navigation
           </p>
           <nav className="space-y-1">
             {links.map((link) => {
@@ -63,52 +86,62 @@ export const Sidebar = () => {
                 <NavLink
                   key={link.to}
                   to={link.to}
+                  onClick={onClose}
                   className={({ isActive }) =>
-                    `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                    `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
                       isActive
-                        ? 'bg-blue-50 text-blue-700 font-semibold shadow-xs border border-blue-100'
-                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                        ? 'bg-gradient-to-r from-[#0b2250] via-[#0e4a80] to-cyan-600 text-white font-semibold shadow-[0_8px_22px_rgba(6,182,212,0.28)] border border-cyan-400/35'
+                        : 'text-slate-700 dark:text-sky-100/80 hover:text-[#0b1938] dark:hover:text-white hover:bg-white/75 dark:hover:bg-[#0e204b]/80'
                     }`
                   }
                 >
-                  <Icon className={`w-4 h-4 ${link.highlight ? 'text-blue-600' : ''}`} />
-                  <span>{link.name}</span>
+                  {({ isActive }) => (
+                    <>
+                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-cyan-200' : 'text-cyan-600 dark:text-cyan-400/80'}`} />
+                      <span className="truncate">{link.name}</span>
+                    </>
+                  )}
                 </NavLink>
               );
             })}
           </nav>
         </div>
-
-        {/* SIH Hackathon Info Banner */}
-        <div className="p-3.5 rounded-xl bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-100/80">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <p className="text-xs font-bold text-blue-900 uppercase tracking-wide">
-              SIH26044 MVP
-            </p>
-          </div>
-          <p className="text-xs text-blue-700 leading-relaxed">
-            Academia–Industry Skill Mapping & Placement Engine with Node.js & pdf-parse.
-          </p>
-        </div>
       </div>
 
-      {/* User Quick Info */}
       {user && (
-        <div className="pt-4 border-t border-slate-100">
-          <div className="flex items-center gap-2.5 px-2">
-            <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-sm">
-              {user.username.charAt(0).toUpperCase()}
+        <div className="pt-4 border-t border-sky-200/60 dark:border-cyan-500/20">
+          <div className="flex items-center gap-2.5 p-2.5 rounded-xl glass-subtle">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#0b2250] to-cyan-500 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs border border-cyan-300/40">
+              {displayName.charAt(0).toUpperCase()}
             </div>
-            <div className="flex flex-col truncate">
-              <span className="text-xs font-semibold text-slate-800 truncate">
-                {user.student_profile?.full_name || user.recruiter_profile?.company_name || user.username}
-              </span>
-              <span className="text-[11px] text-slate-500 capitalize">{user.role} Account</span>
+            <div className="flex flex-col min-w-0">
+              <span className="text-xs font-semibold text-[#0b1938] dark:text-sky-50 truncate">{displayName}</span>
+              <span className="text-[11px] text-cyan-700 dark:text-cyan-300 font-medium capitalize">{user.role}</span>
             </div>
           </div>
         </div>
       )}
-    </aside>
+    </div>
+  );
+
+  return (
+    <>
+      <aside className="hidden lg:flex w-64 shrink-0 bg-white/52 dark:bg-[#07132f]/70 backdrop-blur-xl border-r border-sky-200/75 dark:border-cyan-500/20 min-h-[calc(100vh-4rem)] p-4 flex-col transition-colors">
+        {navContent}
+      </aside>
+
+      {mobileOpen && (
+        <div className="fixed inset-0 z-40 lg:hidden flex">
+          <div
+            className="fixed inset-0 bg-slate-900/35 dark:bg-black/65 backdrop-blur-xs"
+            onClick={onClose}
+            aria-hidden="true"
+          />
+          <aside className="relative z-50 w-72 max-w-[82vw] bg-white/88 dark:bg-[#07132f]/95 backdrop-blur-2xl border-r border-sky-200/80 dark:border-cyan-500/25 h-full p-4 flex flex-col shadow-2xl">
+            {navContent}
+          </aside>
+        </div>
+      )}
+    </>
   );
 };
