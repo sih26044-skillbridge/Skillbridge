@@ -6,24 +6,24 @@ export const MatchScoreBadge = ({ score, showBar = false }) => {
   const getColorClasses = (val) => {
     if (val >= 75) {
       return {
-        badge: 'bg-emerald-500/15 text-emerald-900 border-emerald-300/70',
+        badge: 'bg-emerald-500/15 text-emerald-900 dark:text-emerald-200 border-emerald-300/70 dark:border-emerald-500/40',
         bar: 'bg-gradient-to-r from-emerald-500 to-teal-500',
       };
     }
     if (val >= 50) {
       return {
-        badge: 'bg-sky-500/15 text-sky-900 border-sky-300/70',
+        badge: 'bg-sky-500/15 text-sky-900 dark:text-sky-200 border-sky-300/70 dark:border-sky-500/40',
         bar: 'bg-gradient-to-r from-sky-500 to-indigo-500',
       };
     }
     if (val >= 25) {
       return {
-        badge: 'bg-amber-500/15 text-amber-900 border-amber-300/70',
+        badge: 'bg-amber-500/15 text-amber-900 dark:text-amber-200 border-amber-300/70 dark:border-amber-500/40',
         bar: 'bg-gradient-to-r from-amber-500 to-orange-500',
       };
     }
     return {
-      badge: 'bg-white/75 text-slate-700 border-white/80',
+      badge: 'bg-white/75 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border-white/80 dark:border-slate-700',
       bar: 'bg-slate-400',
     };
   };

@@ -14,9 +14,10 @@ export const applicationService = {
     return response.data;
   },
 
-  async updateStatus(applicationId, newStatus) {
+  async updateStatus(applicationId, newStatus, statusNote = '') {
     const response = await api.patch(`/applications/${applicationId}/status/`, {
       status: newStatus,
+      status_note: statusNote,
     });
     return response.data;
   },

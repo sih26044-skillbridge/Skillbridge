@@ -88,10 +88,9 @@ export const Sidebar = ({ mobileOpen = false, onClose }) => {
                   to={link.to}
                   onClick={onClose}
                   className={({ isActive }) =>
-                    `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                      isActive
-                        ? 'bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 text-white font-semibold shadow-[0_8px_20px_rgba(37,99,235,0.25)]'
-                        : 'text-slate-600 hover:text-slate-950 hover:bg-white/75'
+                    `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${isActive
+                      ? 'bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 text-white font-semibold shadow-[0_8px_20px_rgba(37,99,235,0.25)]'
+                      : 'text-slate-600 hover:text-slate-950 hover:bg-white/75'
                     }`
                   }
                 >
@@ -126,18 +125,18 @@ export const Sidebar = ({ mobileOpen = false, onClose }) => {
 
   return (
     <>
-      <aside className="hidden lg:flex w-64 shrink-0 bg-white/52 backdrop-blur-xl border-r border-white/75 min-h-[calc(100vh-4rem)] p-4 flex-col">
+      <aside className="hidden lg:flex w-64 shrink-0 bg-white/52 dark:bg-slate-900/60 backdrop-blur-xl border-r border-white/75 dark:border-slate-800/75 min-h-[calc(100vh-4rem)] p-4 flex-col transition-colors">
         {navContent}
       </aside>
 
       {mobileOpen && (
         <div className="fixed inset-0 z-40 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-slate-900/35 backdrop-blur-xs"
+            className="fixed inset-0 bg-slate-900/35 dark:bg-black/60 backdrop-blur-xs"
             onClick={onClose}
             aria-hidden="true"
           />
-          <aside className="relative z-50 w-72 max-w-[82vw] bg-white/82 backdrop-blur-2xl border-r border-white/85 h-full p-4 flex flex-col shadow-2xl">
+          <aside className="relative z-50 w-72 max-w-[82vw] bg-white/82 dark:bg-slate-900/90 backdrop-blur-2xl border-r border-white/85 dark:border-slate-700/70 h-full p-4 flex flex-col shadow-2xl">
             {navContent}
           </aside>
         </div>

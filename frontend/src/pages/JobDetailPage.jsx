@@ -86,6 +86,7 @@ export const JobDetailPage = () => {
   const matchAnalysis = job.match_analysis;
   const hasApplied = job.has_applied;
   const applicationStatus = job.application_status;
+  const applicationNote = job.application_note;
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
@@ -166,13 +167,21 @@ export const JobDetailPage = () => {
         <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-24">
           <div className="glass-panel p-5 sm:p-6 rounded-2xl space-y-4">
             {hasApplied ? (
-              <div className="space-y-2">
-                <span className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500/15 text-emerald-900 border border-emerald-300/75 text-sm font-semibold">
+              <div className="space-y-2.5">
+                <span className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500/15 text-emerald-900 border border-emerald-300/75 dark:border-emerald-500/40 text-sm font-semibold">
                   <Check className="w-4 h-4 text-emerald-600" /> Application submitted
                 </span>
                 <p className="text-xs text-center text-slate-500">
                   Status: <span className="font-semibold text-blue-700">{applicationStatus}</span>
                 </p>
+                {applicationNote && (
+                  <div className="p-3 rounded-xl glass-subtle text-xs text-slate-700 space-y-1">
+                    <p className="font-semibold text-amber-800 text-[11px] uppercase tracking-wider">
+                      Recruiter Feedback
+                    </p>
+                    <p className="leading-relaxed">{applicationNote}</p>
+                  </div>
+                )}
               </div>
             ) : isStudent ? (
               <button
@@ -265,8 +274,8 @@ export const JobDetailPage = () => {
       </div>
 
       {showApplyModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-white/88 backdrop-blur-2xl rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl border border-white/85">
+        <div className="fixed inset-0 z-50 bg-slate-900/35 dark:bg-black/65 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-white/90 dark:bg-slate-900/95 backdrop-blur-2xl rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl border border-white/85 dark:border-slate-700/80">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h3 className="text-lg font-bold text-slate-900">

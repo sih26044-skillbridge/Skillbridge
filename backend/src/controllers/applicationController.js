@@ -8,14 +8,18 @@ const { createNotification } = require('./notificationController');
 
 const VALID_STATUSES = ['Applied', 'Under Review', 'Shortlisted', 'Interview Scheduled', 'Rejected', 'Selected'];
 const STATUS_NOTIFICATION_MESSAGES = {
+  Applied: ({ jobTitle, companyName }) =>
+    `Your application for ${jobTitle} at ${companyName} is marked as Applied.`,
   Shortlisted: ({ jobTitle, companyName }) =>
     `Congratulations! You have been shortlisted for ${jobTitle} at ${companyName}.`,
   Rejected: ({ jobTitle, companyName }) =>
     `Your application for ${jobTitle} at ${companyName} was not selected.`,
   'Under Review': ({ jobTitle, companyName }) =>
     `Your application for ${jobTitle} at ${companyName} is currently under review.`,
-  'Interview Scheduled': ({ companyName }) =>
-    `An interview has been scheduled for your application at ${companyName}.`,
+  'Interview Scheduled': ({ jobTitle, companyName }) =>
+    `An interview has been scheduled for ${jobTitle} at ${companyName}.`,
+  Selected: ({ jobTitle, companyName }) =>
+    `Congratulations! You have been selected for ${jobTitle} at ${companyName}.`,
 };
 
 function formatJob(job, applicationsCount = 0) {
@@ -71,6 +75,8 @@ function formatApplication(app, jobAppCount = 0, matchScore = null, studentSkill
         }
       : null,
     status: app.status,
+    status_note: app.statusNote || '',
+    status_updated_at: app.statusUpdatedAt || null,
     cover_letter: app.coverLetter,
     applied_at: app.appliedAt,
     updated_at: app.updatedAt,
@@ -141,6 +147,22 @@ const createApplication = async (req, res, next) => {
     }).catch((err) => {
       console.error('[Application] Failed to create submission notification:', err.message);
     });
+
+    // Notify recruiter when a candidate applies
+    if (job.recruiter?.user) {
+      const candidateName = profile.fullName || req.user.username;
+      createNotification({
+        userId: job.recruiter.user,
+        type: 'application_submitted',
+        title: 'New Candidate Applied',
+        message: `${candidateName} applied for "${job.title}" at ${job.companyName}.`,
+        icon: 'briefcase',
+        linkUrl: `/recruiter/jobs/${job._id.toString()}/applicants`,
+        eventKey: `recruiter_new_applicant:${app._id.toString()}`,
+      }).catch((err) => {
+        console.error('[Application] Failed to create recruiter notification:', err.message);
+      });
+    }
 
     return res.status(201).json(
       formatApplication(app, jobAppCount, matchResult?.matchScore ?? null, skills, latestResume)
@@ -224,11 +246,28 @@ const updateStatus = async (req, res, next) => {
       });
     }
 
+    const rawNote = req.body.status_note ?? req.body.note;
+    const hasNoteInBody = typeof rawNote === 'string';
+    const trimmedNote = hasNoteInBody ? rawNote.trim() : application.statusNote || '';
+
     const previousStatus = application.status;
-    if (previousStatus !== normalizedStatus) {
+    const previousNote = application.statusNote || '';
+    const statusChanged = previousStatus !== normalizedStatus;
+    const noteChanged = hasNoteInBody && trimmedNote !== previousNote;
+
+    if (statusChanged || noteChanged) {
+      const now = new Date();
+      const updatePayload = {
+        status: normalizedStatus,
+        statusUpdatedAt: now,
+      };
+      if (hasNoteInBody) {
+        updatePayload.statusNote = trimmedNote;
+      }
+
       const updatedApplication = await Application.findOneAndUpdate(
         { _id: application._id, status: previousStatus },
-        { $set: { status: normalizedStatus } },
+        { $set: updatePayload },
         { new: true, runValidators: true }
       );
 
@@ -247,28 +286,39 @@ const updateStatus = async (req, res, next) => {
         application = latestApplication;
       } else {
         application.status = updatedApplication.status;
+        application.statusNote = updatedApplication.statusNote;
+        application.statusUpdatedAt = updatedApplication.statusUpdatedAt;
         application.updatedAt = updatedApplication.updatedAt;
 
-        const message = STATUS_NOTIFICATION_MESSAGES[normalizedStatus];
-        if (message) {
-          const studentUserId = application.studentProfile.user?._id;
-          if (!studentUserId) {
-            throw new Error('Cannot notify student: application has no associated user.');
-          }
-
-          await createNotification({
-            userId: studentUserId,
-            type: 'application_status',
-            title: 'Application Status Updated',
-            message: message({
+        const messageBuilder = STATUS_NOTIFICATION_MESSAGES[normalizedStatus];
+        const baseMessage = messageBuilder
+          ? messageBuilder({
               jobTitle: application.job.title,
               companyName: application.job.companyName,
-            }),
-            icon: 'briefcase',
-            linkUrl: `/jobs/${application.job._id.toString()}`,
-            eventKey: `application_status:${application._id}:${previousStatus}:${normalizedStatus}:${updatedApplication.updatedAt.getTime()}`,
-          });
+            })
+          : `Your application status for ${application.job.title} at ${application.job.companyName} is now ${normalizedStatus}.`;
+
+        const finalMessage = trimmedNote
+          ? `${baseMessage} Message from recruiter: "${trimmedNote}"`
+          : baseMessage;
+
+        const studentUserId = application.studentProfile.user?._id;
+        if (!studentUserId) {
+          throw new Error('Cannot notify student: application has no associated user.');
         }
+
+        await createNotification({
+          userId: studentUserId,
+          type: 'application_status',
+          title:
+            normalizedStatus === 'Rejected'
+              ? 'Application Update — Not Selected'
+              : `Application Status: ${normalizedStatus}`,
+          message: finalMessage,
+          icon: 'briefcase',
+          linkUrl: `/jobs/${application.job._id.toString()}`,
+          eventKey: `application_status:${application._id}:${previousStatus}:${normalizedStatus}:${updatedApplication.updatedAt.getTime()}`,
+        });
       }
     }
 

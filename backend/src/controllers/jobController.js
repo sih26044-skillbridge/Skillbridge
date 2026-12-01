@@ -71,6 +71,8 @@ function formatApplication(app, studentSkills = [], latestResume = null, matchAn
   return {
     id: app._id.toString(),
     status: app.status?.replace('_', ' ') || app.status,
+    status_note: app.statusNote || '',
+    status_updated_at: app.statusUpdatedAt || null,
     cover_letter: app.coverLetter,
     applied_at: app.appliedAt,
     updated_at: app.updatedAt,
@@ -248,6 +250,7 @@ const getJob = async (req, res, next) => {
         const applied = await Application.findOne({ studentProfile: profile._id, job: job._id });
         data.has_applied = !!applied;
         data.application_status = applied ? applied.status?.replace('_', ' ') : null;
+        data.application_note = applied?.statusNote || '';
       }
     }
 

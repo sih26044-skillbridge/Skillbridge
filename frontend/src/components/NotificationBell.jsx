@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell, Check, CheckCheck, X, Clock, Briefcase, Sparkles, FileText, Send, Loader2 } from 'lucide-react';
 import { notificationService } from '../services/notification.service';
+import { useAuth } from '../context/AuthContext';
 
 // ── Icon resolver ──
 const NotificationIcon = ({ type, className }) => {
@@ -52,10 +53,11 @@ const formatTime = (isoString) => {
 const POLL_INTERVAL = 5000;
 
 export const NotificationBell = () => {
+  const { isRecruiter } = useAuth();
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [loading] = useState(false);
   const dropdownRef = useRef(null);
   const buttonRef = useRef(null);
   const navigate = useNavigate();
@@ -188,7 +190,7 @@ export const NotificationBell = () => {
       <button
         ref={buttonRef}
         onClick={() => setIsOpen((prev) => !prev)}
-        className="relative p-2 rounded-xl text-slate-600 hover:text-sky-700 bg-white/60 hover:bg-white/90 border border-white/80 shadow-xs transition-all focus:outline-none focus:ring-2 focus:ring-sky-300/60"
+        className="relative p-2 rounded-xl text-slate-600 dark:text-slate-200 hover:text-sky-700 dark:hover:text-sky-300 bg-white/60 dark:bg-slate-800/75 hover:bg-white/90 dark:hover:bg-slate-800 border border-white/80 dark:border-slate-700/70 shadow-xs transition-all focus:outline-none focus:ring-2 focus:ring-sky-300/60"
         aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
         title="Notifications"
       >
@@ -196,7 +198,7 @@ export const NotificationBell = () => {
 
         {/* ── Red unread badge ── */}
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-white bg-gradient-to-r from-rose-500 to-pink-600 rounded-full ring-2 ring-white shadow-sm">
+          <span className="absolute -top-1 -right-1 flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-white bg-gradient-to-r from-rose-500 to-pink-600 rounded-full ring-2 ring-white dark:ring-slate-900 shadow-sm">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
@@ -206,17 +208,17 @@ export const NotificationBell = () => {
       {isOpen && (
         <div
           ref={dropdownRef}
-          className="absolute right-0 mt-2 w-[360px] max-w-[calc(100vw-2rem)] bg-white/88 backdrop-blur-2xl rounded-2xl shadow-2xl border border-white/85 z-50 overflow-hidden"
+          className="absolute right-0 mt-2 w-[360px] max-w-[calc(100vw-2rem)] bg-white/90 dark:bg-slate-900/95 backdrop-blur-2xl rounded-2xl shadow-2xl border border-white/85 dark:border-slate-700/75 z-50 overflow-hidden"
           style={{
             animation: 'notifSlideDown 0.2s ease-out',
           }}
         >
           {/* ── Header ── */}
-          <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/70 bg-white/50">
+          <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/70 dark:border-slate-800 bg-white/50 dark:bg-slate-900/60">
             <div className="flex items-center gap-2">
-              <h3 className="text-sm font-bold text-slate-900">Notifications</h3>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">Notifications</h3>
               {unreadCount > 0 && (
-                <span className="bg-sky-500/15 text-sky-800 border border-sky-300/60 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                <span className="bg-sky-500/15 text-sky-800 dark:text-sky-300 border border-sky-300/60 dark:border-sky-500/40 text-[10px] font-bold px-2 py-0.5 rounded-full">
                   {unreadCount} new
                 </span>
               )}
@@ -225,7 +227,7 @@ export const NotificationBell = () => {
               {unreadCount > 0 && (
                 <button
                   onClick={markAllAsRead}
-                  className="flex items-center gap-1 text-[11px] font-semibold text-blue-700 hover:bg-sky-500/12 px-2 py-1 rounded-lg transition-colors"
+                  className="flex items-center gap-1 text-[11px] font-semibold text-blue-700 dark:text-sky-300 hover:bg-sky-500/12 px-2 py-1 rounded-lg transition-colors"
                   title="Mark all as read"
                 >
                   <CheckCheck className="w-3.5 h-3.5" />
@@ -234,7 +236,7 @@ export const NotificationBell = () => {
               )}
               <button
                 onClick={() => setIsOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-white/75 transition-colors"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-white/75 dark:hover:bg-slate-800 transition-colors"
                 title="Close"
               >
                 <X className="w-4 h-4" />
@@ -251,18 +253,18 @@ export const NotificationBell = () => {
               </div>
             ) : notifications.length === 0 ? (
               <div className="py-12 text-center space-y-2">
-                <Bell className="w-10 h-10 text-slate-300 mx-auto" />
-                <p className="text-sm font-medium text-slate-600">No notifications</p>
+                <Bell className="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto" />
+                <p className="text-sm font-medium text-slate-600 dark:text-slate-300">No notifications</p>
                 <p className="text-xs text-slate-400">You're all caught up!</p>
               </div>
             ) : (
               notifications.map((notif) => (
                 <div
                   key={notif.id}
-                  className={`group flex gap-3 px-5 py-3.5 border-b border-white/60 transition-colors cursor-pointer ${
+                  className={`group flex gap-3 px-5 py-3.5 border-b border-white/60 dark:border-slate-800/80 transition-colors cursor-pointer ${
                     notif.is_read
-                      ? 'bg-transparent hover:bg-white/55'
-                      : 'bg-sky-500/8 hover:bg-sky-500/14'
+                      ? 'bg-transparent hover:bg-white/55 dark:hover:bg-slate-800/55'
+                      : 'bg-sky-500/8 dark:bg-sky-500/12 hover:bg-sky-500/14 dark:hover:bg-sky-500/18'
                   }`}
                   onClick={() => handleNotificationClick(notif)}
                 >
@@ -271,7 +273,7 @@ export const NotificationBell = () => {
                     className={`shrink-0 w-9 h-9 rounded-xl flex items-center justify-center mt-0.5 border ${
                       notif.is_read
                         ? 'glass-subtle text-slate-400'
-                        : 'bg-sky-500/15 border-sky-300/60 text-sky-700'
+                        : 'bg-sky-500/15 border-sky-300/60 dark:border-sky-500/40 text-sky-700 dark:text-sky-300'
                     }`}
                   >
                     <NotificationIcon type={notif.icon} className="w-4 h-4" />
@@ -283,8 +285,8 @@ export const NotificationBell = () => {
                       <p
                         className={`text-xs leading-snug ${
                           notif.is_read
-                            ? 'font-medium text-slate-600'
-                            : 'font-bold text-slate-900'
+                            ? 'font-medium text-slate-600 dark:text-slate-300'
+                            : 'font-bold text-slate-900 dark:text-white'
                         }`}
                       >
                         {notif.title}
@@ -294,7 +296,7 @@ export const NotificationBell = () => {
                         <span className="shrink-0 w-2 h-2 mt-1 rounded-full bg-sky-500" />
                       )}
                     </div>
-                    <p className="text-[11px] text-slate-500 leading-relaxed mt-0.5 line-clamp-2">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed mt-0.5 line-clamp-3">
                       {notif.message}
                     </p>
                     <div className="flex items-center justify-between mt-1.5">
@@ -308,7 +310,7 @@ export const NotificationBell = () => {
                             e.stopPropagation();
                             markAsRead(notif.id);
                           }}
-                          className="opacity-0 group-hover:opacity-100 flex items-center gap-0.5 text-[10px] font-semibold text-blue-700 px-1.5 py-0.5 rounded-md hover:bg-sky-500/15 transition-all"
+                          className="opacity-0 group-hover:opacity-100 flex items-center gap-0.5 text-[10px] font-semibold text-blue-700 dark:text-sky-300 px-1.5 py-0.5 rounded-md hover:bg-sky-500/15 transition-all"
                           title="Mark as read"
                         >
                           <Check className="w-3 h-3" />
@@ -323,15 +325,15 @@ export const NotificationBell = () => {
           </div>
 
           {/* ── Footer ── */}
-          <div className="px-5 py-3 border-t border-white/70 bg-white/45">
+          <div className="px-5 py-3 border-t border-white/70 dark:border-slate-800 bg-white/45 dark:bg-slate-900/60">
             <button
               onClick={() => {
                 setIsOpen(false);
-                navigate('/student/applications');
+                navigate(isRecruiter ? '/recruiter/jobs' : '/student/applications');
               }}
-              className="w-full text-center text-xs font-semibold text-blue-700 hover:bg-sky-500/12 py-1.5 rounded-xl transition-colors"
+              className="w-full text-center text-xs font-semibold text-blue-700 dark:text-sky-300 hover:bg-sky-500/12 py-1.5 rounded-xl transition-colors"
             >
-              View All Notifications
+              {isRecruiter ? 'View All Job Listings' : 'View All Applications'}
             </button>
           </div>
         </div>

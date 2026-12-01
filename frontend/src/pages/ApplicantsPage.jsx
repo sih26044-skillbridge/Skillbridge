@@ -18,20 +18,85 @@ import {
   Briefcase,
   User,
   Calendar,
+  MessageSquare,
+  Send,
+  X,
 } from 'lucide-react';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api';
 const BACKEND_ORIGIN = API_BASE.replace(/\/api\/?$/, '');
 
-const STATUS_OPTIONS = ['Applied', 'Under Review', 'Shortlisted', 'Interview Scheduled', 'Selected', 'Rejected'];
+const STATUS_OPTIONS = [
+  'Applied',
+  'Under Review',
+  'Shortlisted',
+  'Interview Scheduled',
+  'Selected',
+  'Rejected',
+];
 
 const STATUS_BADGE_STYLES = {
-  Applied: 'bg-sky-500/12 text-sky-800 border-sky-300/65',
-  'Under Review': 'bg-amber-500/15 text-amber-900 border-amber-300/70',
-  Shortlisted: 'bg-indigo-500/15 text-indigo-800 border-indigo-300/70',
-  'Interview Scheduled': 'bg-violet-500/15 text-violet-900 border-violet-300/70',
-  Selected: 'bg-emerald-500/15 text-emerald-900 border-emerald-300/70',
-  Rejected: 'bg-rose-500/12 text-rose-800 border-rose-300/70',
+  Applied: 'bg-sky-500/12 text-sky-800 dark:text-sky-200 border-sky-300/65 dark:border-sky-500/40',
+  'Under Review': 'bg-amber-500/15 text-amber-900 dark:text-amber-200 border-amber-300/70 dark:border-amber-500/40',
+  Shortlisted: 'bg-indigo-500/15 text-indigo-800 dark:text-indigo-200 border-indigo-300/70 dark:border-indigo-500/40',
+  'Interview Scheduled': 'bg-violet-500/15 text-violet-900 dark:text-violet-200 border-violet-300/70 dark:border-violet-500/40',
+  Selected: 'bg-emerald-500/15 text-emerald-900 dark:text-emerald-200 border-emerald-300/70 dark:border-emerald-500/40',
+  Rejected: 'bg-rose-500/12 text-rose-800 dark:text-rose-200 border-rose-300/70 dark:border-rose-500/40',
+};
+
+const SHORTCUT_MESSAGES = {
+  Rejected: [
+    {
+      label: 'Missing required skills',
+      text: 'Thank you for applying. While your background has strengths, we need deeper hands-on experience in the core required skills for this role.',
+    },
+    {
+      label: 'Closer profile match',
+      text: 'Thank you for your interest. We decided to proceed with candidates whose experience aligns more closely with this role right now.',
+    },
+    {
+      label: 'Position filled',
+      text: 'Thank you for applying. This position has been filled for the current cycle, and we encourage you to apply for upcoming openings.',
+    },
+  ],
+  'Interview Scheduled': [
+    {
+      label: 'Invite & calendar details',
+      text: 'We would like to invite you for an interview! Please check your email for time slots and meeting details.',
+    },
+    {
+      label: 'Technical round next',
+      text: 'Congratulations on advancing! Our hiring team will send your technical interview schedule shortly.',
+    },
+  ],
+  Shortlisted: [
+    {
+      label: 'Shortlisted for next round',
+      text: 'Your skills and projects stood out—you have been shortlisted for the next review round.',
+    },
+    {
+      label: 'Reviewing interview slots',
+      text: 'Great fit for the role! Our team is finalizing interview availability and will reach out soon.',
+    },
+  ],
+  'Under Review': [
+    {
+      label: 'Actively reviewing',
+      text: 'We have received your application and our hiring team is actively reviewing your profile and resume.',
+    },
+  ],
+  Selected: [
+    {
+      label: 'Offer details coming',
+      text: 'Congratulations! You have been selected for this role. Our team will reach out shortly with offer and onboarding details.',
+    },
+  ],
+  Applied: [
+    {
+      label: 'Reopened for review',
+      text: 'Your application has been placed back in Applied status for fresh review.',
+    },
+  ],
 };
 
 export const ApplicantsPage = () => {
@@ -41,6 +106,11 @@ export const ApplicantsPage = () => {
   const [notification, setNotification] = useState(null);
   const [updatingId, setUpdatingId] = useState(null);
   const [statusFilter, setStatusFilter] = useState('All');
+
+  // Status + message modal state
+  const [statusModalApp, setStatusModalApp] = useState(null);
+  const [pendingStatus, setPendingStatus] = useState('Applied');
+  const [statusNote, setStatusNote] = useState('');
 
   useEffect(() => {
     const fetchApplicants = async () => {
@@ -59,22 +129,47 @@ export const ApplicantsPage = () => {
     fetchApplicants();
   }, [id]);
 
-  const handleStatusChange = async (appId, newStatus) => {
+  const openStatusModal = (app, targetStatus) => {
+    setStatusModalApp(app);
+    setPendingStatus(targetStatus || app.status);
+    setStatusNote(app.status_note || '');
+  };
+
+  const closeStatusModal = () => {
+    setStatusModalApp(null);
+    setStatusNote('');
+  };
+
+  const handleConfirmStatusUpdate = async (e) => {
+    e.preventDefault();
+    if (!statusModalApp) return;
+
+    const appId = statusModalApp.id;
     setUpdatingId(appId);
     setNotification(null);
 
     try {
-      await applicationService.updateStatus(appId, newStatus);
+      const updated = await applicationService.updateStatus(appId, pendingStatus, statusNote.trim());
       setNotification({
         type: 'success',
-        message: `Candidate status updated to "${newStatus}".`,
+        message: `Updated ${statusModalApp.student_details?.full_name || 'candidate'} to "${pendingStatus}"${
+          statusNote.trim() ? ' and sent your message.' : '.'
+        }`,
       });
       setData((prev) => ({
         ...prev,
         applicants: (prev?.applicants || []).map((a) =>
-          a.id === appId ? { ...a, status: newStatus } : a
+          a.id === appId
+            ? {
+                ...a,
+                status: updated?.status || pendingStatus,
+                status_note: updated?.status_note ?? statusNote.trim(),
+                status_updated_at: updated?.status_updated_at || new Date().toISOString(),
+              }
+            : a
         ),
       }));
+      closeStatusModal();
     } catch {
       setNotification({ type: 'error', message: 'Failed to update application status.' });
     } finally {
@@ -101,6 +196,8 @@ export const ApplicantsPage = () => {
     job?.salary_range,
   ].filter(Boolean);
 
+  const shortcutsForModal = SHORTCUT_MESSAGES[pendingStatus] || [];
+
   return (
     <div className="max-w-6xl mx-auto space-y-6">
       <Link
@@ -113,7 +210,7 @@ export const ApplicantsPage = () => {
       <div className="p-5 sm:p-6 rounded-2xl glass-panel border-l-4 border-l-teal-600 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <span className="inline-block text-[11px] font-semibold text-teal-800 bg-teal-500/12 border border-teal-300/60 px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+            <span className="inline-block text-[11px] font-semibold text-teal-800 bg-teal-500/12 border border-teal-300/60 dark:border-teal-500/40 px-2.5 py-0.5 rounded-full uppercase tracking-wider">
               Candidate Pipeline
             </span>
             <h1 className="text-2xl font-bold text-slate-900 mt-1">
@@ -125,7 +222,7 @@ export const ApplicantsPage = () => {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <span className="px-3.5 py-2 rounded-full bg-teal-500/15 text-teal-900 border border-teal-300/70 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 tabular-nums">
+            <span className="px-3.5 py-2 rounded-full bg-teal-500/15 text-teal-900 border border-teal-300/70 dark:border-teal-500/40 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 tabular-nums">
               <Users className="w-4 h-4 text-teal-700" /> {applicants.length} Total{' '}
               {applicants.length === 1 ? 'Applicant' : 'Applicants'}
             </span>
@@ -146,10 +243,11 @@ export const ApplicantsPage = () => {
 
       {notification && (
         <div
-          className={`p-4 rounded-2xl backdrop-blur-md flex items-center gap-3 text-sm border ${notification.type === 'success'
-            ? 'bg-emerald-500/12 text-emerald-900 border-emerald-300/70'
-            : 'bg-rose-500/12 text-rose-900 border-rose-300/70'
-            }`}
+          className={`p-4 rounded-2xl backdrop-blur-md flex items-center gap-3 text-sm border ${
+            notification.type === 'success'
+              ? 'bg-emerald-500/12 text-emerald-900 border-emerald-300/70'
+              : 'bg-rose-500/12 text-rose-900 border-rose-300/70'
+          }`}
         >
           {notification.type === 'success' ? (
             <CheckCircle className="w-5 h-5 text-emerald-600 shrink-0" />
@@ -173,10 +271,11 @@ export const ApplicantsPage = () => {
                 key={status}
                 type="button"
                 onClick={() => setStatusFilter(status)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all tabular-nums ${active
-                  ? 'btn-gradient border-transparent'
-                  : 'glass-subtle text-slate-700 hover:bg-white/85'
-                  }`}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all tabular-nums ${
+                  active
+                    ? 'btn-gradient border-transparent'
+                    : 'glass-subtle text-slate-700 hover:bg-white/85'
+                }`}
               >
                 {status} ({count})
               </button>
@@ -234,8 +333,9 @@ export const ApplicantsPage = () => {
                         </span>
                       )}
                       <span
-                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${STATUS_BADGE_STYLES[app.status] || STATUS_BADGE_STYLES.Applied
-                          }`}
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                          STATUS_BADGE_STYLES[app.status] || STATUS_BADGE_STYLES.Applied
+                        }`}
                       >
                         {app.status}
                       </span>
@@ -280,7 +380,7 @@ export const ApplicantsPage = () => {
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-3 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                     {app.match_score !== null && app.match_score !== undefined && (
                       <MatchScoreBadge score={app.match_score} />
                     )}
@@ -289,7 +389,7 @@ export const ApplicantsPage = () => {
                       aria-label={`Application status for ${student?.full_name || 'candidate'}`}
                       value={app.status}
                       disabled={updatingId === app.id}
-                      onChange={(e) => handleStatusChange(app.id, e.target.value)}
+                      onChange={(e) => openStatusModal(app, e.target.value)}
                       className="px-3 py-1.5 glass-input rounded-xl text-xs font-semibold text-slate-800"
                     >
                       {STATUS_OPTIONS.map((option) => (
@@ -298,8 +398,28 @@ export const ApplicantsPage = () => {
                         </option>
                       ))}
                     </select>
+
+                    <button
+                      type="button"
+                      onClick={() => openStatusModal(app, app.status)}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl glass-subtle hover:bg-white/85 text-xs font-semibold text-sky-800 transition-colors"
+                      title="Update status & message candidate"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5 text-sky-600" />
+                      Note
+                    </button>
                   </div>
                 </div>
+
+                {app.status_note && (
+                  <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-300/60 dark:border-amber-500/40 space-y-1">
+                    <p className="text-[11px] font-semibold text-amber-900 uppercase tracking-wider flex items-center gap-1.5">
+                      <MessageSquare className="w-3.5 h-3.5 text-amber-600" />
+                      Sent Status Note to Candidate
+                    </p>
+                    <p className="text-xs text-slate-700 leading-relaxed">{app.status_note}</p>
+                  </div>
+                )}
 
                 {student?.bio && (
                   <div className="p-3.5 glass-subtle rounded-xl space-y-1">
@@ -311,7 +431,7 @@ export const ApplicantsPage = () => {
                 )}
 
                 {app.cover_letter && (
-                  <div className="p-3.5 bg-sky-500/8 border border-sky-300/55 rounded-xl space-y-1">
+                  <div className="p-3.5 bg-sky-500/8 border border-sky-300/55 dark:border-sky-500/35 rounded-xl space-y-1">
                     <p className="text-[11px] font-semibold text-sky-900 uppercase tracking-wider">
                       Cover Letter for {job?.title || 'this role'}
                     </p>
@@ -383,7 +503,7 @@ export const ApplicantsPage = () => {
                       href={resumeHref}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 font-semibold px-3 py-1.5 rounded-xl bg-sky-500/12 border border-sky-300/60 text-sky-900 hover:bg-sky-500/20 transition-colors"
+                      className="inline-flex items-center gap-1.5 font-semibold px-3 py-1.5 rounded-xl bg-sky-500/12 border border-sky-300/60 dark:border-sky-500/40 text-sky-900 hover:bg-sky-500/20 transition-colors"
                     >
                       <FileText className="w-3.5 h-3.5 text-sky-700" />
                       <span>{resume.file_name || 'View uploaded PDF resume'}</span>
@@ -401,6 +521,136 @@ export const ApplicantsPage = () => {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Status Update & Candidate Feedback Modal */}
+      {statusModalApp && (
+        <div className="fixed inset-0 z-50 bg-slate-900/40 dark:bg-black/65 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-white/92 dark:bg-slate-900/95 backdrop-blur-2xl rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl border border-white/85 dark:border-slate-700/80">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h3 className="text-lg font-bold text-slate-900">
+                  Update Status &amp; Notify Candidate
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {statusModalApp.student_details?.full_name || 'Candidate'} &bull;{' '}
+                  <span className="text-blue-700 font-medium">{job?.title || 'Role'}</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeStatusModal}
+                aria-label="Close modal"
+                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-white/70"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmStatusUpdate} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Application Stage
+                </label>
+                <select
+                  value={pendingStatus}
+                  onChange={(e) => setPendingStatus(e.target.value)}
+                  className="w-full px-3.5 py-2.5 glass-input rounded-xl text-sm font-semibold"
+                >
+                  {STATUS_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {pendingStatus === 'Rejected' && (
+                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-300/60 dark:border-rose-500/40 text-xs text-rose-900">
+                  Rejection feedback is sent directly to the student&apos;s notifications and
+                  applications view so they understand what to improve.
+                </div>
+              )}
+
+              {/* One-Click Shortcut Messages */}
+              {shortcutsForModal.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                    Quick Shortcut Messages (Click to Fill)
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {shortcutsForModal.map((shortcut) => {
+                      const isSelected = statusNote.trim() === shortcut.text;
+                      return (
+                        <button
+                          key={shortcut.label}
+                          type="button"
+                          onClick={() => setStatusNote(shortcut.text)}
+                          title={shortcut.text}
+                          className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
+                            isSelected
+                              ? 'bg-sky-600 text-white border-sky-600 shadow-xs'
+                              : 'bg-sky-500/10 border-sky-300/60 dark:border-sky-500/40 text-sky-900 hover:bg-sky-500/20'
+                          }`}
+                        >
+                          + {shortcut.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-semibold text-slate-700">
+                    {pendingStatus === 'Rejected'
+                      ? 'Rejection reason / feedback to student'
+                      : 'Message / details to student (optional)'}
+                  </label>
+                  {statusNote && (
+                    <button
+                      type="button"
+                      onClick={() => setStatusNote('')}
+                      className="text-[11px] text-slate-500 hover:text-rose-600 font-medium"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+                <textarea
+                  rows={4}
+                  value={statusNote}
+                  onChange={(e) => setStatusNote(e.target.value)}
+                  placeholder={
+                    pendingStatus === 'Rejected'
+                      ? 'Share a brief reason, missing skill notes, or next steps...'
+                      : 'Add interview instructions, feedback, or a quick update for the student...'
+                  }
+                  className="w-full px-3.5 py-2.5 glass-input rounded-xl text-sm"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={closeStatusModal}
+                  className="px-4 py-2 rounded-xl glass-subtle text-slate-700 font-semibold text-sm hover:bg-white/80"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={updatingId === statusModalApp.id}
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl btn-gradient font-semibold text-sm disabled:opacity-50"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  {updatingId === statusModalApp.id ? 'Sending...' : 'Update & notify student'}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>

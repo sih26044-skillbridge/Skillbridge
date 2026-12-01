@@ -13,11 +13,11 @@ export const SkillBadge = ({
   };
 
   const variantStyles = {
-    default: 'bg-sky-500/12 text-sky-800 border-sky-300/65 backdrop-blur-xs',
-    matched: 'bg-emerald-500/14 text-emerald-900 border-emerald-300/70 font-medium backdrop-blur-xs',
-    missing: 'bg-rose-500/12 text-rose-800 border-rose-300/70 font-medium backdrop-blur-xs',
-    neutral: 'bg-indigo-500/10 text-indigo-800 border-indigo-300/55 backdrop-blur-xs',
-    removable: 'bg-sky-500/12 text-sky-800 border-sky-300/65 pr-1.5 backdrop-blur-xs',
+    default: 'bg-sky-500/12 text-sky-800 dark:text-sky-200 border-sky-300/65 dark:border-sky-500/40 backdrop-blur-xs',
+    matched: 'bg-emerald-500/14 text-emerald-900 dark:text-emerald-200 border-emerald-300/70 dark:border-emerald-500/40 font-medium backdrop-blur-xs',
+    missing: 'bg-rose-500/12 text-rose-800 dark:text-rose-200 border-rose-300/70 dark:border-rose-500/40 font-medium backdrop-blur-xs',
+    neutral: 'bg-indigo-500/10 text-indigo-800 dark:text-indigo-200 border-indigo-300/55 dark:border-indigo-500/40 backdrop-blur-xs',
+    removable: 'bg-sky-500/12 text-sky-800 dark:text-sky-200 border-sky-300/65 dark:border-sky-500/40 pr-1.5 backdrop-blur-xs',
   };
 
   return (

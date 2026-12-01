@@ -21,6 +21,7 @@ import {
   Award,
   FolderKanban,
   Loader2,
+  CheckCircle,
 } from 'lucide-react';
 
 export const StudentDashboard = () => {
@@ -64,6 +65,9 @@ export const StudentDashboard = () => {
   const softSkills = profile?.soft_skills || [];
   const topRecommendations = recommendations.slice(0, 3);
   const recentApplications = applications.slice(0, 3);
+  const appliedJobIds = new Set(
+    applications.map((a) => a.job_id || a.job_details?.id).filter(Boolean)
+  );
 
   const handleExtractProjects = async () => {
     setExtractingProjects(true);
@@ -269,12 +273,22 @@ export const StudentDashboard = () => {
                       <span className="text-xs font-semibold text-emerald-800 bg-emerald-500/10 border border-emerald-300/50 px-2.5 py-0.5 rounded-full">
                         {job.salary_range || 'Competitive'}
                       </span>
-                      <Link
-                        to={`/jobs/${job.id}`}
-                        className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-xl btn-gradient"
-                      >
-                        Review &amp; apply <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
+                      {job.has_applied || appliedJobIds.has(job.id) ? (
+                        <Link
+                          to={`/jobs/${job.id}`}
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-900 border border-emerald-300/75 hover:bg-emerald-500/22 transition-colors"
+                        >
+                          <CheckCircle className="w-3.5 h-3.5 text-emerald-600" />
+                          Applied
+                        </Link>
+                      ) : (
+                        <Link
+                          to={`/jobs/${job.id}`}
+                          className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-xl btn-gradient"
+                        >
+                          Review &amp; apply <ArrowRight className="w-3.5 h-3.5" />
+                        </Link>
+                      )}
                     </div>
                   </div>
                 );
