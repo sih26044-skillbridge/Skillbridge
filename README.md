@@ -1,4 +1,5 @@
 # SkillBridge — SIH26044
+
 **Portal for Academia–Industry Collaboration for Skill Mapping, Internships and Placement**
 
 SkillBridge connects students, colleges, and corporate recruiters. It automates skill extraction from PDF resumes using **pdf-parse**, calculates transparent candidate-to-job match scores, and provides structured applicant tracking across 5 recruitment stages.
@@ -18,7 +19,9 @@ SkillBridge connects students, colleges, and corporate recruiters. It automates 
    - Word boundary regex prevents partial-word false positives (e.g., `Java` does not match `JavaScript`; `Git` does not match `Digital`).
 
 3. **Deterministic Match Scoring Algorithm:**
+
    $$\text{Match Score} = \left(\frac{\text{Matched Required Skills}}{\text{Total Required Skills}}\right) \times 100$$
+
    - Clearly highlights **Matched Skills** (green) and **Missing Skills to Improve** (rose) so students know exactly how to increase their employability.
 
 ---
@@ -35,6 +38,7 @@ SkillBridge connects students, colleges, and corporate recruiters. It automates 
 ## ⚡ Quick Start Guide
 
 ### Prerequisites
+
 - Node.js 20+
 - MongoDB running locally (default port 27017) or a MongoDB Atlas connection string
 
@@ -58,11 +62,10 @@ npm run seed
 npm run dev
 ```
 
-The backend creates required indexes when it starts. PostgreSQL data is not
-transferred by this schema change; migrate or reseed data separately after
-configuring MongoDB.
+The backend connects to the configured MongoDB database and initializes the required indexes when it starts. Run the seed command to populate the initial skill catalog, demo accounts, and sample jobs. If you are using an existing database, back up your data before making schema or model changes.
 
 The backend API will run at: `http://localhost:8000/api/`
+
 Health check: `http://localhost:8000/api/health`
 
 ---
@@ -103,12 +106,14 @@ Use the 1-click demo filler buttons on the Login page (`/login`) or enter manual
 ## 📡 REST API Reference
 
 ### Authentication
+
 - `POST /api/auth/register` — Register student or recruiter account
 - `POST /api/auth/login` — Login and receive JWT access & refresh tokens
 - `POST /api/auth/logout` — Invalidate user session
 - `GET /api/auth/me` — Retrieve current authenticated user profile
 
 ### Students
+
 - `GET /api/students/profile` — Fetch student academic profile & skills
 - `PUT /api/students/profile` — Update student profile details
 - `POST /api/students/upload-resume` — Upload PDF resume & auto-extract skills with pdf-parse
@@ -118,6 +123,7 @@ Use the 1-click demo filler buttons on the Login page (`/login`) or enter manual
 - `DELETE /api/students/skills/<id>` — Remove skill
 
 ### Recommendations & Jobs
+
 - `GET /api/recommendations` — Ranked job recommendations with matched & missing skills breakdown
 - `GET /api/jobs` — Search & filter active jobs (by search query, location, job type, skill)
 - `GET /api/jobs/<id>` — Job details with candidate skill match analysis
@@ -125,16 +131,31 @@ Use the 1-click demo filler buttons on the Login page (`/login`) or enter manual
 - `DELETE /api/jobs/<id>` — Delete a job (Recruiter owner only)
 
 ### Applications
+
 - `POST /api/applications` — Submit application (Student only, prevents duplicates)
 - `GET /api/applications/my` — View student's submitted applications & statuses
 - `GET /api/jobs/<id>/applications` — View all applicants for a job (Recruiter only)
 - `PATCH /api/applications/<id>/status` — Update application stage (`Applied`, `Under Review`, `Shortlisted`, `Rejected`, `Selected`)
 
 ### Admin
+
 - `GET /api/admin/dashboard` — System telemetry and status breakdown
 - `GET /api/admin/users` — Platform user list with role filters
 - `PATCH /api/admin/jobs/<id>/toggle-active` — Toggle job active/inactive
 
 ### Utility
+
 - `GET /api/skills` — List all canonical skills in the catalog
 - `GET /api/health` — API health check
+
+---
+
+## 🪟 Windows PowerShell Setup
+
+If you are using Windows PowerShell, create the backend environment file from the `backend` directory:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Open the generated `.env` file and configure your MongoDB connection string and JWT secret before starting the backend.
