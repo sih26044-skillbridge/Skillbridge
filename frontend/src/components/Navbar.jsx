@@ -1,11 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Briefcase, LogOut, User as UserIcon, Shield, Sparkles } from 'lucide-react';
+import { LogOut, Menu, X } from 'lucide-react';
 import { NotificationBell } from './NotificationBell';
 
-export const Navbar = () => {
+export const Navbar = ({ showSidebarToggle = false, mobileMenuOpen = false, onToggleSidebar }) => {
   const { user, isAuthenticated, isStudent, logout } = useAuth();
+  const [publicMenuOpen, setPublicMenuOpen] = useState(false);
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -16,95 +17,165 @@ export const Navbar = () => {
   const getRoleBadge = (role) => {
     if (role === 'admin') {
       return (
-        <span className="bg-purple-100 text-purple-700 text-xs font-semibold px-2.5 py-0.5 rounded-full border border-purple-200 flex items-center gap-1">
-          <Shield className="w-3 h-3" /> Admin
+        <span className="bg-violet-500/15 text-violet-800 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border border-violet-300/70 backdrop-blur-md">
+          Admin
         </span>
       );
     }
     if (role === 'recruiter') {
       return (
-        <span className="bg-indigo-100 text-indigo-700 text-xs font-semibold px-2.5 py-0.5 rounded-full border border-indigo-200 flex items-center gap-1">
-          <Briefcase className="w-3 h-3" /> Recruiter
+        <span className="bg-teal-500/15 text-teal-800 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border border-teal-300/70 backdrop-blur-md">
+          Recruiter
         </span>
       );
     }
     return (
-      <span className="bg-blue-100 text-blue-700 text-xs font-semibold px-2.5 py-0.5 rounded-full border border-blue-200 flex items-center gap-1">
-        <Sparkles className="w-3 h-3" /> Student
+      <span className="bg-sky-500/15 text-sky-800 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border border-sky-300/70 backdrop-blur-md">
+        Student
       </span>
     );
   };
 
+  const displayName =
+    user?.student_profile?.full_name ||
+    user?.recruiter_profile?.company_name ||
+    user?.username;
+
   return (
-    <header className="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-xs">
+    <header className="sticky top-0 z-30 bg-white/68 backdrop-blur-xl border-b border-white/80 shadow-[0_4px_24px_rgba(37,99,235,0.05)]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16 items-center">
-          {/* Logo & Platform Info */}
-          <div className="flex items-center gap-3">
-            <Link to="/" className="flex items-center gap-2 group">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-700 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform">
-                <Briefcase className="w-5 h-5" />
+        <div className="flex justify-between h-16 items-center gap-3">
+          {/* Left: Mobile Drawer Trigger + Brand */}
+          <div className="flex items-center gap-2.5">
+            {showSidebarToggle && (
+              <button
+                type="button"
+                onClick={onToggleSidebar}
+                aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                className="lg:hidden p-2 -ml-2 rounded-xl text-slate-700 hover:text-sky-700 hover:bg-white/75 transition-colors"
+              >
+                {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              </button>
+            )}
+
+            <Link to="/" className="flex items-center gap-2.5 group">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-[0_6px_18px_rgba(37,99,235,0.28)] group-hover:scale-[1.04] transition-transform">
+                <svg
+                  className="w-4 h-4 text-white"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M4 17V7l8-4 8 4v10l-8 4-8-4Z" />
+                  <path d="M12 12v9" />
+                  <path d="m12 12 8-5" />
+                  <path d="M12 12 4 7" />
+                </svg>
               </div>
               <div className="flex flex-col">
-                <span className="text-xl font-bold tracking-tight text-slate-900 leading-none">
-                  Skill<span className="text-blue-600">Bridge</span>
+                <span className="text-lg font-bold tracking-tight text-slate-900 leading-none">
+                  Skill<span className="bg-gradient-to-r from-sky-600 to-indigo-600 bg-clip-text text-transparent">Bridge</span>
                 </span>
-                <span className="text-[10px] text-slate-600 font-medium tracking-wide">
-                  Academia–Industry Collaboration
+                <span className="hidden sm:block text-[10px] text-slate-500 font-medium mt-0.5">
+                  Talent &amp; Skill Network
                 </span>
               </div>
             </Link>
           </div>
 
           {/* Right Side Navigation */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             {isAuthenticated ? (
-              <div className="flex items-center gap-3">
-                {/* Notification Bell — student only */}
+              <div className="flex items-center gap-2.5 sm:gap-3">
                 {isStudent && <NotificationBell />}
 
-                {getRoleBadge(user?.role)}
-                
-                <div className="hidden sm:flex flex-col text-right">
-                  <span className="text-sm font-semibold text-slate-800 leading-none">
-                    {user?.student_profile?.full_name || user?.recruiter_profile?.company_name || user?.username}
+                <div className="hidden sm:block">{getRoleBadge(user?.role)}</div>
+
+                <div className="hidden md:flex flex-col text-right">
+                  <span className="text-sm font-semibold text-slate-900 leading-none">
+                    {displayName}
                   </span>
-                  <span className="text-xs text-slate-600">{user?.email}</span>
+                  <span className="text-xs text-slate-500 mt-0.5">{user?.email}</span>
                 </div>
 
                 <button
+                  type="button"
                   onClick={handleLogout}
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-lg border border-slate-200 transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 hover:text-rose-700 bg-white/75 hover:bg-rose-50/90 rounded-xl border border-white/85 shadow-xs transition-all"
                   title="Sign Out"
                 >
                   <LogOut className="w-4 h-4" />
-                  <span className="hidden sm:inline">Sign Out</span>
+                  <span className="hidden sm:inline">Sign out</span>
                 </button>
               </div>
             ) : (
-              <div className="flex items-center gap-3">
-                <Link
-                  to="/jobs"
-                  className="text-sm font-medium text-slate-600 hover:text-blue-600 transition-colors"
+              <>
+                <div className="hidden sm:flex items-center gap-2.5">
+                  <Link
+                    to="/jobs"
+                    className="text-sm font-medium text-slate-700 hover:text-sky-700 px-3 py-1.5 rounded-xl hover:bg-white/65 transition-colors"
+                  >
+                    Browse Jobs
+                  </Link>
+                  <Link
+                    to="/login"
+                    className="text-sm font-medium text-slate-800 px-3.5 py-1.5 rounded-xl bg-white/75 hover:bg-white border border-white/85 shadow-xs transition-all"
+                  >
+                    Sign in
+                  </Link>
+                  <Link
+                    to="/register/student"
+                    className="text-sm font-semibold px-4 py-1.5 rounded-xl btn-gradient"
+                  >
+                    Get started
+                  </Link>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setPublicMenuOpen((prev) => !prev)}
+                  aria-label="Toggle navigation menu"
+                  className="sm:hidden p-2 -mr-2 rounded-xl text-slate-700 hover:bg-white/75"
                 >
-                  Browse Jobs
-                </Link>
-                <Link
-                  to="/login"
-                  className="text-sm font-medium text-slate-700 hover:text-blue-600 px-3 py-1.5 rounded-lg border border-slate-200 hover:border-blue-200 transition-colors"
-                >
-                  Sign In
-                </Link>
-                <Link
-                  to="/register/student"
-                  className="text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 px-4 py-1.5 rounded-lg shadow-sm shadow-blue-500/20 transition-colors"
-                >
-                  Get Started
-                </Link>
-              </div>
+                  {publicMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+                </button>
+              </>
             )}
           </div>
         </div>
+
+        {/* Mobile Public Dropdown */}
+        {!isAuthenticated && publicMenuOpen && (
+          <div className="sm:hidden pb-4 pt-2 border-t border-white/60 space-y-2">
+            <Link
+              to="/jobs"
+              onClick={() => setPublicMenuOpen(false)}
+              className="block px-3 py-2 rounded-xl text-sm font-medium text-slate-800 hover:bg-white/75"
+            >
+              Browse Jobs
+            </Link>
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <Link
+                to="/login"
+                onClick={() => setPublicMenuOpen(false)}
+                className="text-center px-3 py-2 rounded-xl text-sm font-medium text-slate-800 bg-white/75 border border-white/85"
+              >
+                Sign in
+              </Link>
+              <Link
+                to="/register/student"
+                onClick={() => setPublicMenuOpen(false)}
+                className="text-center px-3 py-2 rounded-xl text-sm font-semibold btn-gradient"
+              >
+                Get started
+              </Link>
+            </div>
+          </div>
+        )}
       </div>
     </header>
   );

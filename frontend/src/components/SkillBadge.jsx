@@ -3,22 +3,21 @@ import { X, Check, AlertCircle } from 'lucide-react';
 
 export const SkillBadge = ({
   name,
-  category,
-  variant = 'default', // 'default' | 'matched' | 'missing' | 'removable'
+  variant = 'default', // 'default' | 'matched' | 'missing' | 'neutral' | 'removable'
   onRemove,
   size = 'md',
 }) => {
   const sizeClasses = {
-    sm: 'text-xs px-2 py-0.5',
-    md: 'text-sm px-2.5 py-1',
+    sm: 'text-xs px-2.5 py-0.5',
+    md: 'text-xs font-medium px-3 py-1',
   };
 
   const variantStyles = {
-    default: 'bg-blue-50 text-blue-700 border-blue-200',
-    matched: 'bg-emerald-50 text-emerald-700 border-emerald-200 font-medium',
-    missing: 'bg-rose-50 text-rose-700 border-rose-200 font-medium',
-    neutral: 'bg-slate-100 text-slate-700 border-slate-200',
-    removable: 'bg-blue-50 text-blue-700 border-blue-200 pr-1.5',
+    default: 'bg-sky-500/12 text-sky-800 border-sky-300/65 backdrop-blur-xs',
+    matched: 'bg-emerald-500/14 text-emerald-900 border-emerald-300/70 font-medium backdrop-blur-xs',
+    missing: 'bg-rose-500/12 text-rose-800 border-rose-300/70 font-medium backdrop-blur-xs',
+    neutral: 'bg-indigo-500/10 text-indigo-800 border-indigo-300/55 backdrop-blur-xs',
+    removable: 'bg-sky-500/12 text-sky-800 border-sky-300/65 pr-1.5 backdrop-blur-xs',
   };
 
   return (
@@ -27,17 +26,17 @@ export const SkillBadge = ({
         variantStyles[variant] || variantStyles.default
       } transition-colors`}
     >
-      {variant === 'matched' && <Check className="w-3.5 h-3.5 text-emerald-600" />}
-      {variant === 'missing' && <AlertCircle className="w-3.5 h-3.5 text-rose-600" />}
+      {variant === 'matched' && <Check className="w-3 h-3 text-emerald-600 shrink-0" />}
+      {variant === 'missing' && <AlertCircle className="w-3 h-3 text-rose-600 shrink-0" />}
       <span>{name}</span>
       {variant === 'removable' && onRemove && (
         <button
           type="button"
           onClick={onRemove}
-          className="ml-1 rounded-full p-0.5 hover:bg-blue-200 text-blue-600 hover:text-blue-900 focus:outline-none"
+          className="ml-0.5 rounded-full p-0.5 hover:bg-sky-200/75 text-sky-700 hover:text-sky-950 focus:outline-none"
           title={`Remove ${name}`}
         >
-          <X className="w-3.5 h-3.5" />
+          <X className="w-3 h-3" />
         </button>
       )}
     </span>

@@ -4,17 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { jobService } from '../services/job.service';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { SkillBadge } from '../components/SkillBadge';
-import {
-  Briefcase,
-  Users,
-  PlusCircle,
-  Building,
-  MapPin,
-  ArrowRight,
-  TrendingUp,
-  FileCheck,
-  CheckCircle,
-} from 'lucide-react';
+import { Briefcase, Users, PlusCircle, ArrowRight, TrendingUp } from 'lucide-react';
 
 export const RecruiterDashboard = () => {
   const { user } = useAuth();
@@ -46,151 +36,172 @@ export const RecruiterDashboard = () => {
   const companyName = user?.recruiter_profile?.company_name || 'Your Company';
 
   return (
-    <div className="space-y-8 max-w-6xl mx-auto">
-      {/* Header Banner */}
-      <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-indigo-800 to-slate-900 text-white shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-xs font-semibold backdrop-blur-xs">
-            <Building className="w-3.5 h-3.5 text-indigo-300" />
-            Recruiter & Employer Console
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            {companyName} Hiring Workspace
-          </h1>
-          <p className="text-indigo-200 text-sm max-w-xl">
-            Post opportunities, evaluate verified skill proficiencies, and review candidate applications.
+    <div className="max-w-6xl mx-auto space-y-6">
+      <div className="p-6 rounded-2xl glass-panel border-l-4 border-l-teal-600 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <span className="inline-block text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-teal-500/12 text-teal-800 border border-teal-300/60">
+            Recruiter Workspace
+          </span>
+          <h1 className="text-2xl font-bold text-slate-900 pt-0.5">{companyName}</h1>
+          <p className="text-sm text-slate-600">
+            Publish opportunities, review verified skill profiles, and manage applicants.
           </p>
         </div>
 
         <Link
           to="/recruiter/post-job"
-          className="flex items-center gap-2 px-5 py-3 rounded-xl bg-white text-indigo-900 font-bold text-sm shadow-md hover:bg-indigo-50 transition-all hover:scale-105"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl btn-gradient font-semibold text-sm shrink-0"
         >
-          <PlusCircle className="w-4 h-4 text-indigo-600" />
-          Post New Role
+          <PlusCircle className="w-4 h-4" />
+          Post new role
         </Link>
       </div>
 
-      {/* Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-        <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">
-            <Briefcase className="w-6 h-6" />
+      {/* Color-Coded Metrics */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="p-5 rounded-2xl glass-card flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-300/60 text-sky-600 flex items-center justify-center shrink-0">
+            <Briefcase className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-xs text-slate-500 font-medium">Active Postings</p>
-            <p className="text-2xl font-extrabold text-slate-900">{activeJobs.length}</p>
+            <p className="text-xs font-medium text-slate-500">Active Postings</p>
+            <p className="text-2xl font-bold text-sky-700 mt-0.5 tabular-nums">{activeJobs.length}</p>
           </div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
-            <Users className="w-6 h-6" />
+        <div className="p-5 rounded-2xl glass-card flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-xl bg-teal-500/15 border border-teal-300/60 text-teal-600 flex items-center justify-center shrink-0">
+            <Users className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-xs text-slate-500 font-medium">Total Candidates Applied</p>
-            <p className="text-2xl font-extrabold text-slate-900">{totalApplicants}</p>
+            <p className="text-xs font-medium text-slate-500">Total Applicants</p>
+            <p className="text-2xl font-bold text-teal-700 mt-0.5 tabular-nums">{totalApplicants}</p>
           </div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
-            <TrendingUp className="w-6 h-6" />
+        <div className="p-5 rounded-2xl glass-card flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-xl bg-indigo-500/15 border border-indigo-300/60 text-indigo-600 flex items-center justify-center shrink-0">
+            <TrendingUp className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-xs text-slate-500 font-medium">Total Roles Created</p>
-            <p className="text-2xl font-extrabold text-slate-900">{jobs.length}</p>
+            <p className="text-xs font-medium text-slate-500">Total Roles Created</p>
+            <p className="text-2xl font-bold text-indigo-700 mt-0.5 tabular-nums">{jobs.length}</p>
           </div>
         </div>
       </div>
 
-      {/* Your Job Postings Table */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden space-y-4 p-6 sm:p-8">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="glass-panel rounded-2xl overflow-hidden p-5 sm:p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Your Opportunities</h2>
+            <h2 className="text-base font-bold text-slate-900">Your Opportunities</h2>
             <p className="text-xs text-slate-500">
-              Manage postings and inspect candidate applicant pools
+              Select a role to inspect full candidate profiles and resumes
             </p>
           </div>
 
           <Link
             to="/recruiter/jobs"
-            className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1"
+            className="text-xs font-semibold text-blue-700 hover:underline inline-flex items-center gap-1"
           >
-            Manage All Listings <ArrowRight className="w-3.5 h-3.5" />
+            Manage all listings <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
 
         {jobs.length === 0 ? (
-          <div className="p-8 text-center space-y-3">
-            <Briefcase className="w-10 h-10 text-slate-300 mx-auto" />
-            <p className="text-sm font-semibold text-slate-700">No jobs posted yet</p>
+          <div className="py-10 text-center space-y-3">
+            <Briefcase className="w-9 h-9 text-sky-400 mx-auto" />
+            <p className="text-sm font-semibold text-slate-900">No roles posted yet</p>
             <p className="text-xs text-slate-500 max-w-sm mx-auto">
-              Post an internship or job with required skills to connect with students.
+              Create your first internship or job posting to start receiving matched applicants.
             </p>
             <Link
               to="/recruiter/post-job"
-              className="inline-block px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold"
+              className="inline-block px-4 py-2 rounded-xl btn-gradient text-xs font-semibold"
             >
-              Post Your First Job
+              Post a role
             </Link>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                <tr>
-                  <th className="px-4 py-3">Role Title</th>
-                  <th className="px-4 py-3">Type & Location</th>
-                  <th className="px-4 py-3">Required Skills</th>
-                  <th className="px-4 py-3">Applicants</th>
-                  <th className="px-4 py-3 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {jobs.slice(0, 5).map((job) => (
-                  <tr key={job.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="px-4 py-3.5">
-                      <div className="font-bold text-slate-900">{job.title}</div>
-                      <span className="text-[11px] text-slate-400">
-                        Posted {new Date(job.created_at).toLocaleDateString()}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3.5 text-xs text-slate-600">
-                      <div>{job.job_type}</div>
-                      <div className="text-slate-400">{job.location}</div>
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <div className="flex flex-wrap gap-1 max-w-xs">
-                        {(job.required_skills || []).slice(0, 3).map((sk) => (
-                          <SkillBadge key={sk} name={sk} variant="neutral" size="sm" />
-                        ))}
-                        {(job.required_skills || []).length > 3 && (
-                          <span className="text-[10px] text-slate-400 self-center">
-                            +{(job.required_skills || []).length - 3} more
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                        {job.applications_count || 0} Applicants
-                      </span>
-                    </td>
-                    <td className="px-4 py-3.5 text-right space-x-2">
-                      <Link
-                        to={`/recruiter/jobs/${job.id}/applicants`}
-                        className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-xs"
-                      >
-                        <Users className="w-3.5 h-3.5" /> View Candidates
-                      </Link>
-                    </td>
+          <>
+            <div className="md:hidden space-y-3">
+              {jobs.slice(0, 5).map((job) => (
+                <div key={job.id} className="p-4 rounded-xl glass-subtle space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-bold text-slate-900">{job.title}</h3>
+                      <p className="text-xs text-slate-500">
+                        {job.job_type} &bull; {job.location}
+                      </p>
+                    </div>
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-500/15 text-teal-900 border border-teal-300/70 tabular-nums">
+                      {job.applications_count || 0}
+                    </span>
+                  </div>
+                  <Link
+                    to={`/recruiter/jobs/${job.id}/applicants`}
+                    className="w-full inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl btn-gradient"
+                  >
+                    <Users className="w-3.5 h-3.5" /> View candidates
+                  </Link>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-white/55 border-y border-white/75 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  <tr>
+                    <th className="px-4 py-3">Role Title</th>
+                    <th className="px-4 py-3">Type &amp; Location</th>
+                    <th className="px-4 py-3">Required Skills</th>
+                    <th className="px-4 py-3">Applicants</th>
+                    <th className="px-4 py-3 text-right">Action</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-white/60">
+                  {jobs.slice(0, 5).map((job) => (
+                    <tr key={job.id} className="hover:bg-white/55 transition-colors">
+                      <td className="px-4 py-3.5">
+                        <div className="font-semibold text-slate-900">{job.title}</div>
+                        <span className="text-[11px] text-slate-400 tabular-nums">
+                          Posted {new Date(job.created_at).toLocaleDateString()}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3.5 text-xs text-slate-600">
+                        <div className="font-medium text-sky-800">{job.job_type}</div>
+                        <div className="text-slate-500">{job.location}</div>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <div className="flex flex-wrap gap-1 max-w-xs">
+                          {(job.required_skills || []).slice(0, 3).map((sk) => (
+                            <SkillBadge key={sk} name={sk} variant="neutral" size="sm" />
+                          ))}
+                          {(job.required_skills || []).length > 3 && (
+                            <span className="text-[11px] text-slate-400 self-center px-1">
+                              +{(job.required_skills || []).length - 3}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-500/15 text-teal-900 border border-teal-300/70 tabular-nums">
+                          {job.applications_count || 0} applicants
+                        </span>
+                      </td>
+                      <td className="px-4 py-3.5 text-right">
+                        <Link
+                          to={`/recruiter/jobs/${job.id}/applicants`}
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl btn-gradient"
+                        >
+                          <Users className="w-3.5 h-3.5" /> View candidates
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
     </div>

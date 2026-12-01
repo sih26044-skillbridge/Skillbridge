@@ -11,7 +11,6 @@ import {
   CheckCircle,
   Calendar,
   Mail,
-  UserCheck,
 } from 'lucide-react';
 
 export const AdminUsersPage = () => {
@@ -20,23 +19,22 @@ export const AdminUsersPage = () => {
   const [roleFilter, setRoleFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const fetchUsers = async () => {
-    try {
-      setLoading(true);
-      const data = await adminService.getUsers(roleFilter);
-      setUsers(data || []);
-    } catch (err) {
-      console.error('Failed to load users:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
+    const fetchUsers = async () => {
+      try {
+        setLoading(true);
+        const data = await adminService.getUsers(roleFilter);
+        setUsers(data || []);
+      } catch (err) {
+        console.error('Failed to load users:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
     fetchUsers();
   }, [roleFilter]);
 
-  // Client-side search filtering
   const filteredUsers = users.filter((u) => {
     const q = searchQuery.toLowerCase();
     const username = (u.username || '').toLowerCase();
@@ -58,236 +56,273 @@ export const AdminUsersPage = () => {
   const totalAdmins = users.filter((u) => u.role === 'admin').length;
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8">
-      {/* Header Banner */}
-      <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-blue-900 via-indigo-950 to-slate-900 text-white shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-xs font-semibold backdrop-blur-xs">
-            <Users className="w-3.5 h-3.5 text-blue-300" />
-            User Management Directory
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            Platform Users
-          </h1>
-          <p className="text-blue-200 text-sm max-w-xl">
-            Inspect, filter, and monitor all student candidates, corporate recruiters, and administrators across SkillBridge.
+    <div className="max-w-6xl mx-auto space-y-6">
+      <div className="p-5 sm:p-6 rounded-2xl glass-panel border-l-4 border-l-sky-600 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <span className="inline-block text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-sky-500/12 text-sky-800 border border-sky-300/60">
+            Administration
+          </span>
+          <h1 className="text-2xl font-bold text-slate-900 pt-0.5">Platform Users</h1>
+          <p className="text-sm text-slate-600">
+            Search and filter registered students, recruiters, and administrators.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 bg-white/10 px-4 py-3 rounded-2xl backdrop-blur-xs border border-white/10">
-          <UserCheck className="w-5 h-5 text-emerald-400 shrink-0" />
-          <div>
-            <p className="text-[11px] text-blue-200 font-semibold uppercase">Total Registered</p>
-            <p className="text-xl font-extrabold text-white">{users.length} Accounts</p>
-          </div>
+        <div className="self-start sm:self-auto px-3.5 py-2 rounded-full bg-sky-500/12 border border-sky-300/60 text-xs font-semibold text-sky-900 tabular-nums">
+          {users.length} total accounts
         </div>
       </div>
 
-      {/* KPI Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div
+      {/* Role KPI Filters */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <button
+          type="button"
           onClick={() => setRoleFilter('')}
-          className={`p-5 rounded-2xl bg-white border cursor-pointer transition-all shadow-xs hover:shadow-md ${
-            roleFilter === '' ? 'border-blue-500 ring-2 ring-blue-500/20' : 'border-slate-200'
+          className={`text-left p-4 sm:p-5 rounded-2xl glass-card transition-all ${
+            roleFilter === '' ? 'ring-2 ring-blue-500/50 bg-white/85' : ''
           }`}
         >
           <div className="flex items-center justify-between">
             <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">All Users</p>
-            <Users className="w-4 h-4 text-slate-400" />
+            <Users className="w-4 h-4 text-blue-600" />
           </div>
-          <p className="text-2xl font-extrabold text-slate-900 mt-2">{users.length}</p>
-          <p className="text-[11px] text-slate-400 mt-1">Platform-wide total</p>
-        </div>
+          <p className="text-2xl font-bold text-slate-900 mt-1.5 tabular-nums">{users.length}</p>
+        </button>
 
-        <div
+        <button
+          type="button"
           onClick={() => setRoleFilter('student')}
-          className={`p-5 rounded-2xl bg-white border cursor-pointer transition-all shadow-xs hover:shadow-md ${
-            roleFilter === 'student' ? 'border-blue-500 ring-2 ring-blue-500/20' : 'border-slate-200'
+          className={`text-left p-4 sm:p-5 rounded-2xl glass-card transition-all ${
+            roleFilter === 'student' ? 'ring-2 ring-sky-500/50 bg-white/85' : ''
           }`}
         >
           <div className="flex items-center justify-between">
             <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Students</p>
-            <GraduationCap className="w-4 h-4 text-blue-600" />
+            <GraduationCap className="w-4 h-4 text-sky-600" />
           </div>
-          <p className="text-2xl font-extrabold text-blue-600 mt-2">{totalStudents}</p>
-          <p className="text-[11px] text-slate-400 mt-1">Active job seekers</p>
-        </div>
+          <p className="text-2xl font-bold text-sky-700 mt-1.5 tabular-nums">{totalStudents}</p>
+        </button>
 
-        <div
+        <button
+          type="button"
           onClick={() => setRoleFilter('recruiter')}
-          className={`p-5 rounded-2xl bg-white border cursor-pointer transition-all shadow-xs hover:shadow-md ${
-            roleFilter === 'recruiter' ? 'border-indigo-500 ring-2 ring-indigo-500/20' : 'border-slate-200'
+          className={`text-left p-4 sm:p-5 rounded-2xl glass-card transition-all ${
+            roleFilter === 'recruiter' ? 'ring-2 ring-teal-500/50 bg-white/85' : ''
           }`}
         >
           <div className="flex items-center justify-between">
             <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Recruiters</p>
-            <Building className="w-4 h-4 text-indigo-600" />
+            <Building className="w-4 h-4 text-teal-600" />
           </div>
-          <p className="text-2xl font-extrabold text-indigo-600 mt-2">{totalRecruiters}</p>
-          <p className="text-[11px] text-slate-400 mt-1">Hiring companies</p>
-        </div>
+          <p className="text-2xl font-bold text-teal-700 mt-1.5 tabular-nums">{totalRecruiters}</p>
+        </button>
 
-        <div
+        <button
+          type="button"
           onClick={() => setRoleFilter('admin')}
-          className={`p-5 rounded-2xl bg-white border cursor-pointer transition-all shadow-xs hover:shadow-md ${
-            roleFilter === 'admin' ? 'border-purple-500 ring-2 ring-purple-500/20' : 'border-slate-200'
+          className={`text-left p-4 sm:p-5 rounded-2xl glass-card transition-all ${
+            roleFilter === 'admin' ? 'ring-2 ring-violet-500/50 bg-white/85' : ''
           }`}
         >
           <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Administrators</p>
-            <Shield className="w-4 h-4 text-purple-600" />
+            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Admins</p>
+            <Shield className="w-4 h-4 text-violet-600" />
           </div>
-          <p className="text-2xl font-extrabold text-purple-600 mt-2">{totalAdmins}</p>
-          <p className="text-[11px] text-slate-400 mt-1">Staff permissions</p>
-        </div>
+          <p className="text-2xl font-bold text-violet-700 mt-1.5 tabular-nums">{totalAdmins}</p>
+        </button>
       </div>
 
-      {/* Search and Filter Controls */}
-      <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4">
+      {/* Search & Filter */}
+      <div className="glass-panel p-4 rounded-2xl flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div className="relative w-full sm:w-80">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-sky-600/70 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by username, email, college, company..."
-            className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+            placeholder="Search username, email, college, company..."
+            className="w-full pl-9 pr-3.5 py-2 glass-input rounded-xl text-xs font-medium text-slate-800 placeholder-slate-400"
           />
         </div>
 
-        <div className="flex items-center gap-3 w-full sm:w-auto">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 shrink-0">
-            <Filter className="w-3.5 h-3.5" /> Filter by:
-          </div>
+        <div className="flex items-center gap-2.5">
+          <span className="flex items-center gap-1.5 text-xs font-medium text-slate-500 shrink-0">
+            <Filter className="w-3.5 h-3.5 text-sky-600" /> Role:
+          </span>
           <select
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}
-            className="w-full sm:w-auto px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+            className="w-full sm:w-auto px-3 py-2 glass-input rounded-xl text-xs font-semibold text-slate-700"
           >
             <option value="">All Roles</option>
-            <option value="student">Students Only</option>
-            <option value="recruiter">Recruiters Only</option>
-            <option value="admin">Administrators Only</option>
+            <option value="student">Students</option>
+            <option value="recruiter">Recruiters</option>
+            <option value="admin">Administrators</option>
           </select>
         </div>
       </div>
 
-      {/* Users Table */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
-        {loading ? (
-          <div className="p-16 flex justify-center">
-            <LoadingSpinner size="lg" />
+      {/* Users List */}
+      {loading ? (
+        <div className="glass-panel rounded-2xl p-12 flex justify-center">
+          <LoadingSpinner size="lg" />
+        </div>
+      ) : filteredUsers.length === 0 ? (
+        <div className="glass-panel rounded-2xl p-12 text-center space-y-2">
+          <p className="text-base font-bold text-slate-900">No users match your search</p>
+          <p className="text-xs text-slate-500">Adjust your search query or role filter.</p>
+        </div>
+      ) : (
+        <>
+          <div className="md:hidden space-y-3">
+            {filteredUsers.map((u) => {
+              const roleBadge =
+                u.role === 'admin'
+                  ? 'bg-violet-500/12 text-violet-900 border-violet-300/60'
+                  : u.role === 'recruiter'
+                    ? 'bg-teal-500/12 text-teal-900 border-teal-300/60'
+                    : 'bg-sky-500/12 text-sky-900 border-sky-300/60';
+              return (
+                <div key={u.id} className="p-4 rounded-2xl glass-card space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-slate-900 truncate">{u.username}</p>
+                      <p className="text-xs text-slate-500 truncate">{u.email}</p>
+                    </div>
+                    <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border capitalize ${roleBadge}`}>
+                      {u.role}
+                    </span>
+                  </div>
+                  <div className="text-xs text-slate-600 pt-2 border-t border-white/70">
+                    {u.student_profile
+                      ? `${u.student_profile.full_name}${u.student_profile.college ? ` • ${u.student_profile.college}` : ''}`
+                      : u.recruiter_profile
+                        ? u.recruiter_profile.company_name
+                        : 'No profile details'}
+                  </div>
+                </div>
+              );
+            })}
           </div>
-        ) : filteredUsers.length === 0 ? (
-          <div className="p-16 text-center space-y-2">
-            <p className="text-base font-bold text-slate-800">No users match your search criteria</p>
-            <p className="text-xs text-slate-500">Try adjusting your search query or role filter.</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50/80 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                <tr>
-                  <th className="px-6 py-4">User</th>
-                  <th className="px-6 py-4">Role</th>
-                  <th className="px-6 py-4">Profile Details</th>
-                  <th className="px-6 py-4">Joined Date</th>
-                  <th className="px-6 py-4">Access Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredUsers.map((u) => {
-                  const initials = (u.username || 'U').slice(0, 2).toUpperCase();
-                  const roleBadge =
-                    u.role === 'admin'
-                      ? 'bg-purple-50 text-purple-700 border-purple-200'
-                      : u.role === 'recruiter'
-                      ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                      : 'bg-blue-50 text-blue-700 border-blue-200';
 
-                  const joinedDate = u.date_joined
-                    ? new Date(u.date_joined).toLocaleDateString('en-US', {
+          <div className="hidden md:block glass-panel rounded-2xl overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-white/55 border-b border-white/75 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  <tr>
+                    <th className="px-6 py-3.5">User</th>
+                    <th className="px-6 py-3.5">Role</th>
+                    <th className="px-6 py-3.5">Profile Details</th>
+                    <th className="px-6 py-3.5">Joined</th>
+                    <th className="px-6 py-3.5">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/60">
+                  {filteredUsers.map((u) => {
+                    const initials = (u.username || 'U').slice(0, 2).toUpperCase();
+                    const roleBadge =
+                      u.role === 'admin'
+                        ? 'bg-violet-500/12 text-violet-900 border-violet-300/60'
+                        : u.role === 'recruiter'
+                          ? 'bg-teal-500/12 text-teal-900 border-teal-300/60'
+                          : 'bg-sky-500/12 text-sky-900 border-sky-300/60';
+
+                    const avatarGrad =
+                      u.role === 'admin'
+                        ? 'from-violet-500 to-indigo-600'
+                        : u.role === 'recruiter'
+                        ? 'from-teal-500 to-emerald-600'
+                        : 'from-sky-500 to-blue-600';
+
+                    const joinedDate = u.date_joined
+                      ? new Date(u.date_joined).toLocaleDateString('en-US', {
                         year: 'numeric',
                         month: 'short',
                         day: 'numeric',
                       })
-                    : '—';
+                      : '—';
 
-                  return (
-                    <tr key={u.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-slate-100 to-slate-200 border border-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0">
-                            {initials}
+                    return (
+                      <tr key={u.id} className="hover:bg-white/55 transition-colors">
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-3">
+                            <div className={`w-8 h-8 rounded-xl bg-gradient-to-br ${avatarGrad} text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-xs`}>
+                              {initials}
+                            </div>
+                            <div>
+                              <p className="font-semibold text-slate-900 leading-tight">{u.username}</p>
+                              <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
+                                <Mail className="w-3 h-3 text-slate-400" />
+                                {u.email}
+                              </p>
+                            </div>
                           </div>
-                          <div>
-                            <p className="font-bold text-slate-900 leading-tight">{u.username}</p>
-                            <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
-                              <Mail className="w-3 h-3 text-slate-400" />
-                              {u.email}
-                            </p>
-                          </div>
-                        </div>
-                      </td>
+                        </td>
 
-                      <td className="px-6 py-4">
-                        <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold border capitalize ${roleBadge}`}>
-                          {u.role === 'student' && <GraduationCap className="w-3 h-3 mr-1" />}
-                          {u.role === 'recruiter' && <Building className="w-3 h-3 mr-1" />}
-                          {u.role === 'admin' && <Shield className="w-3 h-3 mr-1" />}
-                          {u.role}
-                        </span>
-                      </td>
-
-                      <td className="px-6 py-4 text-xs">
-                        {u.student_profile ? (
-                          <div>
-                            <p className="font-bold text-slate-800">{u.student_profile.full_name}</p>
-                            <p className="text-slate-500">
-                              {u.student_profile.college
-                                ? `${u.student_profile.college}${u.student_profile.degree ? ` • ${u.student_profile.degree}` : ''}`
-                                : 'Academic details not specified'}
-                            </p>
-                          </div>
-                        ) : u.recruiter_profile ? (
-                          <div>
-                            <p className="font-bold text-slate-800">{u.recruiter_profile.company_name}</p>
-                            <p className="text-slate-500">
-                              {u.recruiter_profile.location || 'Location not specified'}
-                            </p>
-                          </div>
-                        ) : (
-                          <span className="text-slate-400 italic">No extra profile info</span>
-                        )}
-                      </td>
-
-                      <td className="px-6 py-4 text-xs text-slate-500">
-                        <div className="flex items-center gap-1.5">
-                          <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                          {joinedDate}
-                        </div>
-                      </td>
-
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-2">
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            <CheckCircle className="w-3 h-3" /> Active
+                        <td className="px-6 py-4">
+                          <span
+                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border capitalize ${roleBadge}`}
+                          >
+                            {u.role === 'student' && <GraduationCap className="w-3 h-3 mr-1" />}
+                            {u.role === 'recruiter' && <Building className="w-3 h-3 mr-1" />}
+                            {u.role === 'admin' && <Shield className="w-3 h-3 mr-1" />}
+                            {u.role}
                           </span>
-                          {u.is_staff && (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200">
-                              Staff
-                            </span>
+                        </td>
+
+                        <td className="px-6 py-4 text-xs">
+                          {u.student_profile ? (
+                            <div>
+                              <p className="font-semibold text-slate-900">{u.student_profile.full_name}</p>
+                              <p className="text-slate-500">
+                                {u.student_profile.college
+                                  ? `${u.student_profile.college}${u.student_profile.degree ? ` • ${u.student_profile.degree}` : ''
+                                  }`
+                                  : 'Academic details not specified'}
+                              </p>
+                            </div>
+                          ) : u.recruiter_profile ? (
+                            <div>
+                              <p className="font-semibold text-slate-900">
+                                {u.recruiter_profile.company_name}
+                              </p>
+                              <p className="text-slate-500">
+                                {u.recruiter_profile.location || 'Location not specified'}
+                              </p>
+                            </div>
+                          ) : (
+                            <span className="text-slate-400 italic">No extra profile info</span>
                           )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                        </td>
+
+                        <td className="px-6 py-4 text-xs text-slate-500 tabular-nums">
+                          <div className="flex items-center gap-1.5">
+                            <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                            {joinedDate}
+                          </div>
+                        </td>
+
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-2">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/12 text-emerald-900 border border-emerald-300/70">
+                              <CheckCircle className="w-3 h-3" /> Active
+                            </span>
+                            {u.is_staff && (
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-violet-500/12 text-violet-800 border border-violet-300/60">
+                                Staff
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
-        )}
-      </div>
+        </>
+      )}
     </div>
   );
 };

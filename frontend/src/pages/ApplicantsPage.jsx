@@ -26,12 +26,12 @@ const BACKEND_ORIGIN = API_BASE.replace(/\/api\/?$/, '');
 const STATUS_OPTIONS = ['Applied', 'Under Review', 'Shortlisted', 'Interview Scheduled', 'Selected', 'Rejected'];
 
 const STATUS_BADGE_STYLES = {
-  Applied: 'bg-slate-100 text-slate-700 border-slate-200',
-  'Under Review': 'bg-amber-50 text-amber-800 border-amber-200',
-  Shortlisted: 'bg-blue-50 text-blue-700 border-blue-200',
-  'Interview Scheduled': 'bg-violet-50 text-violet-700 border-violet-200',
-  Selected: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  Rejected: 'bg-rose-50 text-rose-700 border-rose-200',
+  Applied: 'bg-sky-500/12 text-sky-800 border-sky-300/65',
+  'Under Review': 'bg-amber-500/15 text-amber-900 border-amber-300/70',
+  Shortlisted: 'bg-indigo-500/15 text-indigo-800 border-indigo-300/70',
+  'Interview Scheduled': 'bg-violet-500/15 text-violet-900 border-violet-300/70',
+  Selected: 'bg-emerald-500/15 text-emerald-900 border-emerald-300/70',
+  Rejected: 'bg-rose-500/12 text-rose-800 border-rose-300/70',
 };
 
 export const ApplicantsPage = () => {
@@ -42,20 +42,20 @@ export const ApplicantsPage = () => {
   const [updatingId, setUpdatingId] = useState(null);
   const [statusFilter, setStatusFilter] = useState('All');
 
-  const fetchApplicants = async () => {
-    try {
-      setLoading(true);
-      const res = await jobService.getJobApplicants(id);
-      setData(Array.isArray(res) ? { job: null, applicants: res } : res);
-    } catch (err) {
-      console.error(err);
-      setNotification({ type: 'error', message: 'Failed to load applicant list.' });
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
+    const fetchApplicants = async () => {
+      try {
+        setLoading(true);
+        const res = await jobService.getJobApplicants(id);
+        setData(Array.isArray(res) ? { job: null, applicants: res } : res);
+      } catch (err) {
+        console.error(err);
+        setNotification({ type: 'error', message: 'Failed to load applicant list.' });
+      } finally {
+        setLoading(false);
+      }
+    };
+
     fetchApplicants();
   }, [id]);
 
@@ -105,19 +105,18 @@ export const ApplicantsPage = () => {
     <div className="max-w-6xl mx-auto space-y-6">
       <Link
         to="/recruiter/jobs"
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-blue-700 transition-colors"
       >
-        <ArrowLeft className="w-3.5 h-3.5" /> Back to My Job Listings
+        <ArrowLeft className="w-3.5 h-3.5" /> Back to listings
       </Link>
 
-      {/* Opportunity Overview Header */}
-      <div className="p-6 rounded-3xl bg-white border border-slate-200 shadow-xs space-y-4">
+      <div className="p-5 sm:p-6 rounded-2xl glass-panel border-l-4 border-l-teal-600 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider">
+            <span className="inline-block text-[11px] font-semibold text-teal-800 bg-teal-500/12 border border-teal-300/60 px-2.5 py-0.5 rounded-full uppercase tracking-wider">
               Candidate Pipeline
             </span>
-            <h1 className="text-2xl font-extrabold text-slate-900">
+            <h1 className="text-2xl font-bold text-slate-900 mt-1">
               {job?.title || 'Role Applicants'}
             </h1>
             {jobMetaParts.length > 0 && (
@@ -126,17 +125,17 @@ export const ApplicantsPage = () => {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <span className="px-4 py-2 rounded-2xl bg-indigo-50 text-indigo-800 border border-indigo-200 text-sm font-bold flex items-center gap-1.5">
-              <Users className="w-4 h-4" /> {applicants.length} Total{' '}
+            <span className="px-3.5 py-2 rounded-full bg-teal-500/15 text-teal-900 border border-teal-300/70 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 tabular-nums">
+              <Users className="w-4 h-4 text-teal-700" /> {applicants.length} Total{' '}
               {applicants.length === 1 ? 'Applicant' : 'Applicants'}
             </span>
           </div>
         </div>
 
         {(job?.required_skills || []).length > 0 && (
-          <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-              Role Required Skills:
+          <div className="pt-3 border-t border-white/70 flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+              Required Skills:
             </span>
             {job.required_skills.map((skill) => (
               <SkillBadge key={skill} name={skill} variant="neutral" size="sm" />
@@ -147,11 +146,10 @@ export const ApplicantsPage = () => {
 
       {notification && (
         <div
-          className={`p-4 rounded-xl flex items-center gap-3 text-sm border ${
-            notification.type === 'success'
-              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-              : 'bg-rose-50 text-rose-800 border-rose-200'
-          }`}
+          className={`p-4 rounded-2xl backdrop-blur-md flex items-center gap-3 text-sm border ${notification.type === 'success'
+            ? 'bg-emerald-500/12 text-emerald-900 border-emerald-300/70'
+            : 'bg-rose-500/12 text-rose-900 border-rose-300/70'
+            }`}
         >
           {notification.type === 'success' ? (
             <CheckCircle className="w-5 h-5 text-emerald-600 shrink-0" />
@@ -162,7 +160,6 @@ export const ApplicantsPage = () => {
         </div>
       )}
 
-      {/* Status Filter Tabs */}
       {applicants.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           {['All', ...STATUS_OPTIONS].map((status) => {
@@ -176,11 +173,10 @@ export const ApplicantsPage = () => {
                 key={status}
                 type="button"
                 onClick={() => setStatusFilter(status)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
-                  active
-                    ? 'bg-indigo-600 text-white border-indigo-600'
-                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                }`}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all tabular-nums ${active
+                  ? 'btn-gradient border-transparent'
+                  : 'glass-subtle text-slate-700 hover:bg-white/85'
+                  }`}
               >
                 {status} ({count})
               </button>
@@ -189,24 +185,23 @@ export const ApplicantsPage = () => {
         </div>
       )}
 
-      {/* Applicants List */}
       {applicants.length === 0 ? (
-        <div className="p-12 text-center rounded-3xl bg-white border border-slate-200 space-y-3">
-          <Users className="w-12 h-12 text-slate-300 mx-auto" />
-          <h3 className="text-base font-bold text-slate-800">No applications received yet</h3>
+        <div className="p-12 text-center rounded-2xl glass-panel space-y-3">
+          <Users className="w-10 h-10 text-teal-400 mx-auto" />
+          <h3 className="text-base font-bold text-slate-900">No applications received yet</h3>
           <p className="text-xs text-slate-500 max-w-sm mx-auto">
             Candidates who apply for this role will appear here with their full profile, skills, and resume.
           </p>
         </div>
       ) : filteredApplicants.length === 0 ? (
-        <div className="p-10 text-center rounded-3xl bg-white border border-slate-200 space-y-2">
-          <p className="text-sm font-semibold text-slate-700">
+        <div className="p-10 text-center rounded-2xl glass-panel space-y-2">
+          <p className="text-sm font-semibold text-slate-800">
             No candidates with status "{statusFilter}"
           </p>
           <button
             type="button"
             onClick={() => setStatusFilter('All')}
-            className="text-xs font-semibold text-indigo-600 hover:underline"
+            className="text-xs font-semibold text-blue-700 hover:underline"
           >
             Show all {applicants.length} applicants
           </button>
@@ -226,14 +221,10 @@ export const ApplicantsPage = () => {
               : null;
 
             return (
-              <div
-                key={app.id}
-                className="p-6 rounded-3xl bg-white border border-slate-200 shadow-xs hover:shadow-md transition-all space-y-5"
-              >
-                {/* Candidate Header & Controls */}
+              <div key={app.id} className="p-5 sm:p-6 rounded-2xl glass-card space-y-5">
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                   <div className="space-y-2">
-                    <div className="flex flex-wrap items-center gap-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-lg font-bold text-slate-900">
                         {student?.full_name || 'Anonymous Student'}
                       </h3>
@@ -243,9 +234,8 @@ export const ApplicantsPage = () => {
                         </span>
                       )}
                       <span
-                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
-                          STATUS_BADGE_STYLES[app.status] || STATUS_BADGE_STYLES.Applied
-                        }`}
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${STATUS_BADGE_STYLES[app.status] || STATUS_BADGE_STYLES.Applied
+                          }`}
                       >
                         {app.status}
                       </span>
@@ -253,7 +243,7 @@ export const ApplicantsPage = () => {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-xs text-slate-600">
                       <span className="flex items-center gap-1.5">
-                        <GraduationCap className="w-4 h-4 text-slate-400 shrink-0" />
+                        <GraduationCap className="w-4 h-4 text-sky-600 shrink-0" />
                         <span>
                           {student?.college || 'College not specified'}
                           {student?.degree ? ` • ${student.degree}` : ''}
@@ -264,7 +254,7 @@ export const ApplicantsPage = () => {
                       {student?.email ? (
                         <a
                           href={`mailto:${student.email}`}
-                          className="flex items-center gap-1.5 text-indigo-600 hover:underline"
+                          className="flex items-center gap-1.5 text-blue-700 hover:underline font-medium"
                         >
                           <Mail className="w-3.5 h-3.5 shrink-0" />
                           <span>{student.email}</span>
@@ -277,12 +267,12 @@ export const ApplicantsPage = () => {
                       )}
 
                       <span className="flex items-center gap-1.5">
-                        <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <MapPin className="w-3.5 h-3.5 text-teal-600 shrink-0" />
                         <span>{student?.location || 'Location not specified'}</span>
                       </span>
 
                       <span className="flex items-center gap-1.5">
-                        <Briefcase className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <Briefcase className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
                         <span>
                           Preferred Role: {student?.preferred_role || 'Not specified'}
                         </span>
@@ -300,7 +290,7 @@ export const ApplicantsPage = () => {
                       value={app.status}
                       disabled={updatingId === app.id}
                       onChange={(e) => handleStatusChange(app.id, e.target.value)}
-                      className="px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800"
+                      className="px-3 py-1.5 glass-input rounded-xl text-xs font-semibold text-slate-800"
                     >
                       {STATUS_OPTIONS.map((option) => (
                         <option key={option} value={option}>
@@ -311,21 +301,19 @@ export const ApplicantsPage = () => {
                   </div>
                 </div>
 
-                {/* Candidate Bio */}
                 {student?.bio && (
-                  <div className="p-3.5 bg-slate-50 border border-slate-100 rounded-2xl space-y-1">
-                    <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1">
-                      <User className="w-3.5 h-3.5" /> Candidate Bio
+                  <div className="p-3.5 glass-subtle rounded-xl space-y-1">
+                    <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1">
+                      <User className="w-3.5 h-3.5 text-sky-600" /> Candidate Bio
                     </p>
                     <p className="text-xs text-slate-700 leading-relaxed">{student.bio}</p>
                   </div>
                 )}
 
-                {/* Cover Letter */}
                 {app.cover_letter && (
-                  <div className="p-3.5 bg-indigo-50/50 border border-indigo-100 rounded-2xl space-y-1">
-                    <p className="text-[11px] font-bold text-indigo-700 uppercase tracking-wider">
-                      Cover Letter / Note for {job?.title || 'this role'}
+                  <div className="p-3.5 bg-sky-500/8 border border-sky-300/55 rounded-xl space-y-1">
+                    <p className="text-[11px] font-semibold text-sky-900 uppercase tracking-wider">
+                      Cover Letter for {job?.title || 'this role'}
                     </p>
                     <p className="text-xs text-slate-700 italic leading-relaxed">
                       "{app.cover_letter}"
@@ -333,11 +321,10 @@ export const ApplicantsPage = () => {
                   </div>
                 )}
 
-                {/* Role-Specific Skill Match Breakdown */}
                 {(matchedSkills.length > 0 || missingSkills.length > 0) && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl glass-subtle">
                     <div className="space-y-1.5">
-                      <p className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider">
+                      <p className="text-[11px] font-semibold text-emerald-800 uppercase tracking-wider">
                         Matched Role Skills ({matchedSkills.length})
                       </p>
                       <div className="flex flex-wrap gap-1.5">
@@ -352,12 +339,12 @@ export const ApplicantsPage = () => {
                     </div>
 
                     <div className="space-y-1.5">
-                      <p className="text-[11px] font-bold text-rose-700 uppercase tracking-wider">
+                      <p className="text-[11px] font-semibold text-rose-800 uppercase tracking-wider">
                         Missing Role Skills ({missingSkills.length})
                       </p>
                       <div className="flex flex-wrap gap-1.5">
                         {missingSkills.length === 0 ? (
-                          <span className="text-xs text-emerald-600 font-medium">
+                          <span className="text-xs text-emerald-700 font-medium">
                             All required skills matched
                           </span>
                         ) : (
@@ -370,9 +357,8 @@ export const ApplicantsPage = () => {
                   </div>
                 )}
 
-                {/* Full Candidate Skills Portfolio */}
                 <div className="space-y-1.5">
-                  <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                  <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                     Full Candidate Skills Portfolio ({allSkills.length})
                   </p>
                   <div className="flex flex-wrap gap-1.5">
@@ -386,9 +372,8 @@ export const ApplicantsPage = () => {
                   </div>
                 </div>
 
-                {/* Footer with Applied Date & Resume Link */}
-                <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500">
-                  <span className="flex items-center gap-1.5">
+                <div className="pt-3 border-t border-white/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500">
+                  <span className="flex items-center gap-1.5 tabular-nums">
                     <Calendar className="w-3.5 h-3.5 text-slate-400" />
                     Applied on {new Date(app.applied_at).toLocaleDateString()}
                   </span>
@@ -398,10 +383,10 @@ export const ApplicantsPage = () => {
                       href={resumeHref}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 font-semibold text-blue-600 hover:text-blue-800 hover:underline"
+                      className="inline-flex items-center gap-1.5 font-semibold px-3 py-1.5 rounded-xl bg-sky-500/12 border border-sky-300/60 text-sky-900 hover:bg-sky-500/20 transition-colors"
                     >
-                      <FileText className="w-3.5 h-3.5" />
-                      <span>{resume.file_name || 'View Uploaded PDF Resume'}</span>
+                      <FileText className="w-3.5 h-3.5 text-sky-700" />
+                      <span>{resume.file_name || 'View uploaded PDF resume'}</span>
                       <ExternalLink className="w-3 h-3 opacity-75" />
                     </a>
                   ) : resume?.file_name ? (
