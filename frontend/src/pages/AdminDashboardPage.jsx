@@ -76,9 +76,9 @@ export const AdminDashboardPage = () => {
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
-      <div className="p-6 rounded-2xl glass-panel border-l-4 border-l-violet-600 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="p-6 rounded-2xl glass-panel border-l-4 border-l-cyan-500 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
-          <span className="inline-block text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-violet-500/12 text-violet-800 border border-violet-300/60">
+          <span className="inline-block text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-cyan-500/12 text-cyan-800 dark:text-cyan-300 border border-cyan-400/50">
             Platform Administration
           </span>
           <h1 className="text-2xl font-bold text-slate-900 pt-0.5">Control Center</h1>
@@ -120,9 +120,9 @@ export const AdminDashboardPage = () => {
         >
           <div className="flex items-center justify-between">
             <p className="text-[11px] font-semibold text-slate-500 uppercase">Students</p>
-            <ArrowRight className="w-3 h-3 text-sky-500 group-hover:translate-x-0.5 transition-transform" />
+            <ArrowRight className="w-3 h-3 text-cyan-500 group-hover:translate-x-0.5 transition-transform" />
           </div>
-          <p className="text-2xl font-bold text-sky-700 mt-1 tabular-nums">
+          <p className="text-2xl font-bold text-cyan-700 dark:text-cyan-300 mt-1 tabular-nums">
             {stats.total_students || 0}
           </p>
         </Link>
@@ -133,9 +133,9 @@ export const AdminDashboardPage = () => {
         >
           <div className="flex items-center justify-between">
             <p className="text-[11px] font-semibold text-slate-500 uppercase">Recruiters</p>
-            <ArrowRight className="w-3 h-3 text-teal-500 group-hover:translate-x-0.5 transition-transform" />
+            <ArrowRight className="w-3 h-3 text-sky-500 group-hover:translate-x-0.5 transition-transform" />
           </div>
-          <p className="text-2xl font-bold text-teal-700 mt-1 tabular-nums">
+          <p className="text-2xl font-bold text-sky-700 dark:text-sky-300 mt-1 tabular-nums">
             {stats.total_recruiters || 0}
           </p>
         </Link>
@@ -146,9 +146,9 @@ export const AdminDashboardPage = () => {
         >
           <div className="flex items-center justify-between">
             <p className="text-[11px] font-semibold text-slate-500 uppercase">Total Jobs</p>
-            <ArrowRight className="w-3 h-3 text-indigo-500 group-hover:translate-x-0.5 transition-transform" />
+            <ArrowRight className="w-3 h-3 text-blue-600 dark:text-cyan-400 group-hover:translate-x-0.5 transition-transform" />
           </div>
-          <p className="text-2xl font-bold text-indigo-700 mt-1 tabular-nums">
+          <p className="text-2xl font-bold text-blue-800 dark:text-sky-300 mt-1 tabular-nums">
             {stats.total_jobs || 0}
           </p>
         </Link>
@@ -162,14 +162,14 @@ export const AdminDashboardPage = () => {
 
         <div className="p-4 rounded-2xl glass-card">
           <p className="text-[11px] font-semibold text-slate-500 uppercase">Resumes</p>
-          <p className="text-2xl font-bold text-violet-700 mt-1 tabular-nums">
+          <p className="text-2xl font-bold text-cyan-600 dark:text-cyan-300 mt-1 tabular-nums">
             {stats.total_resumes || 0}
           </p>
         </div>
 
         <div className="p-4 rounded-2xl glass-card">
           <p className="text-[11px] font-semibold text-slate-500 uppercase">Skill Catalog</p>
-          <p className="text-2xl font-bold text-amber-700 mt-1 tabular-nums">
+          <p className="text-2xl font-bold text-blue-700 dark:text-sky-300 mt-1 tabular-nums">
             {stats.total_skills || 0}
           </p>
         </div>
@@ -189,12 +189,12 @@ export const AdminDashboardPage = () => {
               statusKey === 'Selected'
                 ? 'bg-emerald-500/14 border-emerald-300/75 text-emerald-900'
                 : statusKey === 'Shortlisted'
-                ? 'bg-indigo-500/14 border-indigo-300/75 text-indigo-900'
+                ? 'bg-blue-500/15 border-blue-400/65 text-blue-900 dark:text-sky-200'
                 : statusKey === 'Under Review'
                 ? 'bg-amber-500/14 border-amber-300/75 text-amber-900'
                 : statusKey === 'Rejected'
                 ? 'bg-rose-500/12 border-rose-300/75 text-rose-900'
-                : 'bg-sky-500/12 border-sky-300/75 text-sky-900';
+                : 'bg-cyan-500/14 border-cyan-400/65 text-cyan-900 dark:text-cyan-200';
 
             return (
               <div key={statusKey} className={`p-4 rounded-xl border text-center ${badgeColor}`}>
@@ -216,13 +216,13 @@ export const AdminDashboardPage = () => {
             </div>
             <Link
               to="/jobs"
-              className="text-xs font-semibold text-blue-700 hover:underline flex items-center gap-1 shrink-0"
+              className="text-xs font-semibold text-cyan-700 dark:text-cyan-300 hover:underline flex items-center gap-1 shrink-0"
             >
               Browse all <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
-          <div className="divide-y divide-white/60">
+          <div className="divide-y divide-white/60 dark:divide-cyan-500/15">
             {recentJobs.length === 0 ? (
               <p className="py-6 text-center text-xs text-slate-400">No jobs posted yet.</p>
             ) : (
@@ -292,12 +292,12 @@ export const AdminDashboardPage = () => {
                     className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 border ${a.status === 'Selected'
                       ? 'bg-emerald-500/15 text-emerald-900 border-emerald-300/70'
                       : a.status === 'Shortlisted'
-                        ? 'bg-indigo-500/15 text-indigo-800 border-indigo-300/70'
+                        ? 'bg-blue-500/15 text-blue-800 dark:text-sky-200 border-blue-400/65'
                         : a.status === 'Under Review'
                         ? 'bg-amber-500/15 text-amber-900 border-amber-300/70'
                         : a.status === 'Rejected'
                         ? 'bg-rose-500/12 text-rose-800 border-rose-300/70'
-                        : 'bg-sky-500/12 text-sky-800 border-sky-300/65'
+                        : 'bg-cyan-500/14 text-cyan-800 dark:text-cyan-200 border-cyan-400/60'
                     }`}
                   >
                     {a.status}
@@ -312,7 +312,7 @@ export const AdminDashboardPage = () => {
       {/* Directory Link */}
       <div className="glass-panel rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-300/60 text-sky-700 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-400/55 text-cyan-700 dark:text-cyan-300 flex items-center justify-center shrink-0">
             <Users className="w-5 h-5" />
           </div>
           <div>

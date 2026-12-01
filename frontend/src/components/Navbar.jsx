@@ -19,20 +19,20 @@ export const Navbar = ({ showSidebarToggle = false, mobileMenuOpen = false, onTo
   const getRoleBadge = (role) => {
     if (role === 'admin') {
       return (
-        <span className="bg-violet-500/15 text-violet-800 dark:text-violet-300 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border border-violet-300/70 dark:border-violet-500/40 backdrop-blur-md">
+        <span className="bg-blue-900/12 dark:bg-cyan-500/15 text-blue-900 dark:text-cyan-300 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border border-blue-400/45 dark:border-cyan-400/40 backdrop-blur-md">
           Admin
         </span>
       );
     }
     if (role === 'recruiter') {
       return (
-        <span className="bg-teal-500/15 text-teal-800 dark:text-teal-300 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border border-teal-300/70 dark:border-teal-500/40 backdrop-blur-md">
+        <span className="bg-cyan-500/15 text-cyan-800 dark:text-cyan-300 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border border-cyan-400/50 dark:border-cyan-400/40 backdrop-blur-md">
           Recruiter
         </span>
       );
     }
     return (
-      <span className="bg-sky-500/15 text-sky-800 dark:text-sky-300 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border border-sky-300/70 dark:border-sky-500/40 backdrop-blur-md">
+      <span className="bg-sky-500/15 text-sky-900 dark:text-cyan-200 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border border-sky-400/50 dark:border-cyan-500/40 backdrop-blur-md">
         Student
       </span>
     );
@@ -44,7 +44,7 @@ export const Navbar = ({ showSidebarToggle = false, mobileMenuOpen = false, onTo
     user?.username;
 
   return (
-    <header className="sticky top-0 z-30 bg-white/68 dark:bg-slate-900/75 backdrop-blur-xl border-b border-white/80 dark:border-slate-700/60 shadow-[0_4px_24px_rgba(37,99,235,0.05)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.35)] transition-colors">
+    <header className="sticky top-0 z-30 bg-white/70 dark:bg-[#07132f]/80 backdrop-blur-xl border-b border-sky-200/75 dark:border-cyan-500/20 shadow-[0_4px_24px_rgba(11,25,56,0.06)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.45)] transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16 items-center gap-3">
           {/* Left: Mobile Drawer Trigger + Brand */}
@@ -54,16 +54,16 @@ export const Navbar = ({ showSidebarToggle = false, mobileMenuOpen = false, onTo
                 type="button"
                 onClick={onToggleSidebar}
                 aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-                className="lg:hidden p-2 -ml-2 rounded-xl text-slate-700 dark:text-slate-200 hover:text-sky-700 dark:hover:text-sky-300 hover:bg-white/75 dark:hover:bg-slate-800/75 transition-colors"
+                className="lg:hidden p-2 -ml-2 rounded-xl text-slate-700 dark:text-cyan-200 hover:text-cyan-700 dark:hover:text-cyan-300 hover:bg-white/75 dark:hover:bg-blue-950/60 transition-colors"
               >
                 {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
             )}
 
             <Link to="/" className="flex items-center gap-2.5 group">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-[0_6px_18px_rgba(37,99,235,0.28)] group-hover:scale-[1.04] transition-transform">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0b2250] via-[#0e4a80] to-cyan-500 flex items-center justify-center text-white shadow-[0_6px_18px_rgba(6,182,212,0.3)] border border-cyan-300/35 group-hover:scale-[1.04] transition-transform">
                 <svg
-                  className="w-4 h-4 text-white"
+                  className="w-4 h-4 text-cyan-200"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -79,10 +79,10 @@ export const Navbar = ({ showSidebarToggle = false, mobileMenuOpen = false, onTo
                 </svg>
               </div>
               <div className="flex flex-col">
-                <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-white leading-none">
-                  Skill<span className="bg-gradient-to-r from-sky-600 to-indigo-600 dark:from-sky-400 dark:to-indigo-400 bg-clip-text text-transparent">Bridge</span>
+                <span className="text-lg font-bold tracking-tight text-[#0b1938] dark:text-white leading-none">
+                  Skill<span className="bg-gradient-to-r from-[#0e4a80] to-cyan-500 dark:from-sky-300 dark:to-cyan-300 bg-clip-text text-transparent">Bridge</span>
                 </span>
-                <span className="hidden sm:block text-[10px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                <span className="hidden sm:block text-[10px] text-slate-500 dark:text-sky-300/80 font-medium mt-0.5">
                   Talent &amp; Skill Network
                 </span>
               </div>
@@ -97,9 +97,9 @@ export const Navbar = ({ showSidebarToggle = false, mobileMenuOpen = false, onTo
               onClick={toggleTheme}
               aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
               title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              className="p-2 rounded-xl text-slate-700 dark:text-amber-300 bg-white/65 dark:bg-slate-800/75 hover:bg-white dark:hover:bg-slate-800 border border-white/80 dark:border-slate-700/70 shadow-xs transition-all"
+              className="p-2 rounded-xl text-[#0b1938] dark:text-cyan-300 bg-white/75 dark:bg-[#0d1f49]/80 hover:bg-white dark:hover:bg-[#132b63] border border-sky-200/80 dark:border-cyan-500/30 shadow-xs transition-all"
             >
-              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4 text-indigo-600" />}
+              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4 text-cyan-700" />}
             </button>
 
             {isAuthenticated ? (
@@ -109,16 +109,16 @@ export const Navbar = ({ showSidebarToggle = false, mobileMenuOpen = false, onTo
                 <div className="hidden sm:block">{getRoleBadge(user?.role)}</div>
 
                 <div className="hidden md:flex flex-col text-right">
-                  <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 leading-none">
+                  <span className="text-sm font-semibold text-[#0b1938] dark:text-sky-50 leading-none">
                     {displayName}
                   </span>
-                  <span className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{user?.email}</span>
+                  <span className="text-xs text-slate-500 dark:text-sky-300/80 mt-0.5">{user?.email}</span>
                 </div>
 
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 hover:text-rose-700 dark:hover:text-rose-300 bg-white/75 dark:bg-slate-800/75 hover:bg-rose-50/90 dark:hover:bg-rose-950/50 rounded-xl border border-white/85 dark:border-slate-700/70 shadow-xs transition-all"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 dark:text-sky-100 hover:text-rose-700 dark:hover:text-rose-300 bg-white/75 dark:bg-[#0d1f49]/80 hover:bg-rose-50/90 dark:hover:bg-rose-950/50 rounded-xl border border-sky-200/80 dark:border-cyan-500/25 shadow-xs transition-all"
                   title="Sign Out"
                 >
                   <LogOut className="w-4 h-4" />
@@ -130,13 +130,13 @@ export const Navbar = ({ showSidebarToggle = false, mobileMenuOpen = false, onTo
                 <div className="hidden sm:flex items-center gap-2.5">
                   <Link
                     to="/jobs"
-                    className="text-sm font-medium text-slate-700 dark:text-slate-200 hover:text-sky-700 dark:hover:text-sky-300 px-3 py-1.5 rounded-xl hover:bg-white/65 dark:hover:bg-slate-800/65 transition-colors"
+                    className="text-sm font-medium text-slate-700 dark:text-sky-100 hover:text-cyan-700 dark:hover:text-cyan-300 px-3 py-1.5 rounded-xl hover:bg-white/65 dark:hover:bg-[#0d1f49]/60 transition-colors"
                   >
                     Browse Jobs
                   </Link>
                   <Link
                     to="/login"
-                    className="text-sm font-medium text-slate-800 dark:text-slate-100 px-3.5 py-1.5 rounded-xl bg-white/75 dark:bg-slate-800/75 hover:bg-white dark:hover:bg-slate-800 border border-white/85 dark:border-slate-700/70 shadow-xs transition-all"
+                    className="text-sm font-medium text-[#0b1938] dark:text-sky-50 px-3.5 py-1.5 rounded-xl bg-white/75 dark:bg-[#0d1f49]/80 hover:bg-white dark:hover:bg-[#132b63] border border-sky-200/80 dark:border-cyan-500/30 shadow-xs transition-all"
                   >
                     Sign in
                   </Link>
@@ -152,7 +152,7 @@ export const Navbar = ({ showSidebarToggle = false, mobileMenuOpen = false, onTo
                   type="button"
                   onClick={() => setPublicMenuOpen((prev) => !prev)}
                   aria-label="Toggle navigation menu"
-                  className="sm:hidden p-2 -mr-1 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-white/75 dark:hover:bg-slate-800/75"
+                  className="sm:hidden p-2 -mr-1 rounded-xl text-slate-700 dark:text-cyan-200 hover:bg-white/75 dark:hover:bg-[#0d1f49]/60"
                 >
                   {publicMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
                 </button>
@@ -163,11 +163,11 @@ export const Navbar = ({ showSidebarToggle = false, mobileMenuOpen = false, onTo
 
         {/* Mobile Public Dropdown */}
         {!isAuthenticated && publicMenuOpen && (
-          <div className="sm:hidden pb-4 pt-2 border-t border-white/60 dark:border-slate-800 space-y-2">
+          <div className="sm:hidden pb-4 pt-2 border-t border-sky-200/60 dark:border-cyan-500/20 space-y-2">
             <Link
               to="/jobs"
               onClick={() => setPublicMenuOpen(false)}
-              className="block px-3 py-2 rounded-xl text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-white/75 dark:hover:bg-slate-800/75"
+              className="block px-3 py-2 rounded-xl text-sm font-medium text-[#0b1938] dark:text-sky-50 hover:bg-white/75 dark:hover:bg-[#0d1f49]/75"
             >
               Browse Jobs
             </Link>
@@ -175,7 +175,7 @@ export const Navbar = ({ showSidebarToggle = false, mobileMenuOpen = false, onTo
               <Link
                 to="/login"
                 onClick={() => setPublicMenuOpen(false)}
-                className="text-center px-3 py-2 rounded-xl text-sm font-medium text-slate-800 dark:text-slate-100 bg-white/75 dark:bg-slate-800/75 border border-white/85 dark:border-slate-700"
+                className="text-center px-3 py-2 rounded-xl text-sm font-medium text-[#0b1938] dark:text-sky-50 bg-white/75 dark:bg-[#0d1f49]/80 border border-sky-200/80 dark:border-cyan-500/30"
               >
                 Sign in
               </Link>

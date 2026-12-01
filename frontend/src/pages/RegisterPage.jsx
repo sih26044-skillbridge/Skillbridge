@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { AuthBackground } from '../components/AuthBackground';
 import {
   GraduationCap,
   Building,
@@ -80,8 +81,10 @@ export const RegisterPage = ({ initialRole = 'student' }) => {
   const inputClass = 'w-full pl-10 pr-3.5 py-2.5 glass-input rounded-xl text-sm';
 
   return (
-    <div className="min-h-[82vh] flex items-center justify-center py-8 px-2 sm:px-4">
-      <div className="max-w-lg w-full space-y-5">
+    <div className="relative min-h-[82vh] flex items-center justify-center py-8 px-2 sm:px-4">
+      <AuthBackground />
+
+      <div className="relative z-10 max-w-lg w-full space-y-5">
         <div className="space-y-1.5 text-center sm:text-left">
           <h1 className="text-2xl font-bold text-slate-900">Create your SkillBridge account</h1>
           <p className="text-sm text-slate-600">
@@ -89,16 +92,15 @@ export const RegisterPage = ({ initialRole = 'student' }) => {
           </p>
         </div>
 
-        {/* Frosted Role Toggle */}
+        {/* Midnight Blue + Cyan Role Toggle */}
         <div className="grid grid-cols-2 p-1 glass-subtle rounded-xl gap-1">
           <button
             type="button"
             onClick={() => setRole('student')}
-            className={`flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold transition-all ${
-              role === 'student'
-                ? 'bg-gradient-to-r from-sky-600 to-blue-600 text-white shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
+            className={`flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold transition-all ${role === 'student'
+              ? 'btn-gradient'
+              : 'text-slate-600 hover:text-slate-900'
+              }`}
           >
             <GraduationCap className="w-4 h-4" />
             Student
@@ -106,21 +108,20 @@ export const RegisterPage = ({ initialRole = 'student' }) => {
           <button
             type="button"
             onClick={() => setRole('recruiter')}
-            className={`flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold transition-all ${
-              role === 'recruiter'
-                ? 'bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
+            className={`flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold transition-all ${role === 'recruiter'
+              ? 'btn-gradient'
+              : 'text-slate-600 hover:text-slate-900'
+              }`}
           >
             <Building className="w-4 h-4" />
             Recruiter
           </button>
         </div>
 
-        <div className="glass-panel p-6 sm:p-8 rounded-2xl space-y-5">
+        <div className="glass-panel p-6 sm:p-8 rounded-2xl space-y-5 border-t-2 border-t-cyan-400/80">
           {error && (
-            <div className="p-3.5 rounded-xl bg-rose-500/12 border border-rose-300/70 flex items-start gap-2.5 text-xs text-rose-800">
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+            <div className="p-3.5 rounded-xl bg-rose-500/12 border border-rose-400/60 flex items-start gap-2.5 text-xs text-rose-800">
+              <AlertCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
           )}
@@ -132,7 +133,7 @@ export const RegisterPage = ({ initialRole = 'student' }) => {
                   Full name
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-sky-600/70">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-cyan-600 dark:text-cyan-400">
                     <User className="w-4 h-4" />
                   </div>
                   <input
@@ -151,7 +152,7 @@ export const RegisterPage = ({ initialRole = 'student' }) => {
                   Company or organization name
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-teal-600/70">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-cyan-600 dark:text-cyan-400">
                     <Building className="w-4 h-4" />
                   </div>
                   <input
@@ -172,7 +173,7 @@ export const RegisterPage = ({ initialRole = 'student' }) => {
                   Username
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-cyan-600/80 dark:text-cyan-400/85">
                     <User className="w-4 h-4" />
                   </div>
                   <input
@@ -191,7 +192,7 @@ export const RegisterPage = ({ initialRole = 'student' }) => {
                   Email address
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-cyan-600/80 dark:text-cyan-400/85">
                     <Mail className="w-4 h-4" />
                   </div>
                   <input
@@ -211,7 +212,7 @@ export const RegisterPage = ({ initialRole = 'student' }) => {
                 Password (min 6 characters)
               </label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-cyan-600/80 dark:text-cyan-400/85">
                   <Lock className="w-4 h-4" />
                 </div>
                 <input
@@ -232,7 +233,7 @@ export const RegisterPage = ({ initialRole = 'student' }) => {
                     College or institute
                   </label>
                   <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-cyan-600/80 dark:text-cyan-400/85">
                       <School className="w-4 h-4" />
                     </div>
                     <input
@@ -251,7 +252,7 @@ export const RegisterPage = ({ initialRole = 'student' }) => {
                   Location
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-cyan-600/80 dark:text-cyan-400/85">
                     <MapPin className="w-4 h-4" />
                   </div>
                   <input
@@ -279,7 +280,7 @@ export const RegisterPage = ({ initialRole = 'student' }) => {
 
           <div className="pt-4 border-t border-white/60 text-center text-xs text-slate-600">
             Already have an account?{' '}
-            <Link to="/login" className="font-semibold text-blue-700 hover:underline">
+            <Link to="/login" className="font-semibold text-cyan-700 dark:text-cyan-300 hover:underline">
               Sign in
             </Link>
           </div>

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { AuthBackground } from '../components/AuthBackground';
 import { Lock, User, AlertCircle, ArrowRight } from 'lucide-react';
 
 export const LoginPage = () => {
@@ -45,8 +46,10 @@ export const LoginPage = () => {
   };
 
   return (
-    <div className="min-h-[78vh] flex items-center justify-center py-8 px-2 sm:px-4">
-      <div className="max-w-md w-full space-y-6">
+    <div className="relative min-h-[78vh] flex items-center justify-center py-8 px-2 sm:px-4">
+      <AuthBackground />
+
+      <div className="relative z-10 max-w-md w-full space-y-6">
         <div className="space-y-1.5 text-center sm:text-left">
           <h1 className="text-2xl font-bold text-slate-900">Sign in to SkillBridge</h1>
           <p className="text-sm text-slate-600">
@@ -54,10 +57,10 @@ export const LoginPage = () => {
           </p>
         </div>
 
-        <div className="glass-panel p-6 sm:p-8 rounded-2xl space-y-5 border-t-2 border-t-sky-400/75">
+        <div className="glass-panel p-6 sm:p-8 rounded-2xl space-y-5 border-t-2 border-t-cyan-400/80">
           {error && (
-            <div className="p-3.5 rounded-xl bg-rose-500/12 border border-rose-300/70 flex items-start gap-2.5 text-xs text-rose-800">
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+            <div className="p-3.5 rounded-xl bg-rose-500/12 border border-rose-400/60 flex items-start gap-2.5 text-xs text-rose-800">
+              <AlertCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
           )}
@@ -68,7 +71,7 @@ export const LoginPage = () => {
                 Username or email
               </label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-sky-600/70">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-cyan-600 dark:text-cyan-400">
                   <User className="w-4 h-4" />
                 </div>
                 <input
@@ -87,7 +90,7 @@ export const LoginPage = () => {
                 Password
               </label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-sky-600/70">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-cyan-600 dark:text-cyan-400">
                   <Lock className="w-4 h-4" />
                 </div>
                 <input
@@ -111,28 +114,27 @@ export const LoginPage = () => {
             </button>
           </form>
 
-          {/* Compact Demo Account Fillers */}
           <div className="pt-4 border-t border-white/60 space-y-2.5">
             <p className="text-[11px] font-medium text-slate-500">Demo credentials quick-fill</p>
             <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={() => handleQuickFill('arjun_student', 'student123')}
-                className="py-1.5 px-2 rounded-lg bg-sky-500/10 border border-sky-300/60 hover:bg-sky-500/20 text-sky-800 text-xs font-semibold transition-colors"
+                className="py-1.5 px-2 rounded-lg bg-cyan-500/12 border border-cyan-400/50 hover:bg-cyan-500/20 text-cyan-800 text-xs font-semibold transition-colors"
               >
                 Student
               </button>
               <button
                 type="button"
                 onClick={() => handleQuickFill('techcorp_recruiter', 'recruiter123')}
-                className="py-1.5 px-2 rounded-lg bg-teal-500/10 border border-teal-300/60 hover:bg-teal-500/20 text-teal-800 text-xs font-semibold transition-colors"
+                className="py-1.5 px-2 rounded-lg bg-blue-900/10 dark:bg-blue-500/16 border border-blue-400/45 hover:bg-blue-500/20 text-blue-900 dark:text-sky-200 text-xs font-semibold transition-colors"
               >
                 Recruiter
               </button>
               <button
                 type="button"
                 onClick={() => handleQuickFill('admin', 'admin123')}
-                className="py-1.5 px-2 rounded-lg bg-violet-500/10 border border-violet-300/60 hover:bg-violet-500/20 text-violet-800 text-xs font-semibold transition-colors"
+                className="py-1.5 px-2 rounded-lg bg-sky-500/12 border border-sky-400/50 hover:bg-sky-500/20 text-sky-900 text-xs font-semibold transition-colors"
               >
                 Admin
               </button>
@@ -141,11 +143,11 @@ export const LoginPage = () => {
 
           <div className="pt-3 border-t border-white/60 text-center text-xs text-slate-600">
             New to SkillBridge?{' '}
-            <Link to="/register/student" className="font-semibold text-blue-700 hover:underline">
+            <Link to="/register/student" className="font-semibold text-cyan-700 dark:text-cyan-300 hover:underline">
               Create student
             </Link>{' '}
             or{' '}
-            <Link to="/register/recruiter" className="font-semibold text-teal-700 hover:underline">
+            <Link to="/register/recruiter" className="font-semibold text-cyan-700 dark:text-cyan-300 hover:underline">
               recruiter account
             </Link>
           </div>

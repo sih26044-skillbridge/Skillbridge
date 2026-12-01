@@ -37,9 +37,9 @@ export const RecruiterDashboard = () => {
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
-      <div className="p-6 rounded-2xl glass-panel border-l-4 border-l-teal-600 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="p-6 rounded-2xl glass-panel border-l-4 border-l-cyan-500 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
-          <span className="inline-block text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-teal-500/12 text-teal-800 border border-teal-300/60">
+          <span className="inline-block text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-cyan-500/12 text-cyan-800 dark:text-cyan-300 border border-cyan-400/50">
             Recruiter Workspace
           </span>
           <h1 className="text-2xl font-bold text-slate-900 pt-0.5">{companyName}</h1>
@@ -60,32 +60,32 @@ export const RecruiterDashboard = () => {
       {/* Color-Coded Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="p-5 rounded-2xl glass-card flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-300/60 text-sky-600 flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-xl bg-cyan-500/15 border border-cyan-400/55 text-cyan-600 dark:text-cyan-300 flex items-center justify-center shrink-0">
             <Briefcase className="w-5 h-5" />
           </div>
           <div>
             <p className="text-xs font-medium text-slate-500">Active Postings</p>
-            <p className="text-2xl font-bold text-sky-700 mt-0.5 tabular-nums">{activeJobs.length}</p>
+            <p className="text-2xl font-bold text-cyan-700 dark:text-cyan-300 mt-0.5 tabular-nums">{activeJobs.length}</p>
           </div>
         </div>
 
         <div className="p-5 rounded-2xl glass-card flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-teal-500/15 border border-teal-300/60 text-teal-600 flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-xl bg-blue-900/12 dark:bg-blue-500/18 border border-blue-400/50 text-blue-700 dark:text-sky-300 flex items-center justify-center shrink-0">
             <Users className="w-5 h-5" />
           </div>
           <div>
             <p className="text-xs font-medium text-slate-500">Total Applicants</p>
-            <p className="text-2xl font-bold text-teal-700 mt-0.5 tabular-nums">{totalApplicants}</p>
+            <p className="text-2xl font-bold text-blue-800 dark:text-sky-300 mt-0.5 tabular-nums">{totalApplicants}</p>
           </div>
         </div>
 
         <div className="p-5 rounded-2xl glass-card flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-indigo-500/15 border border-indigo-300/60 text-indigo-600 flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-400/55 text-sky-600 dark:text-cyan-300 flex items-center justify-center shrink-0">
             <TrendingUp className="w-5 h-5" />
           </div>
           <div>
             <p className="text-xs font-medium text-slate-500">Total Roles Created</p>
-            <p className="text-2xl font-bold text-indigo-700 mt-0.5 tabular-nums">{jobs.length}</p>
+            <p className="text-2xl font-bold text-sky-700 dark:text-cyan-300 mt-0.5 tabular-nums">{jobs.length}</p>
           </div>
         </div>
       </div>
@@ -101,7 +101,7 @@ export const RecruiterDashboard = () => {
 
           <Link
             to="/recruiter/jobs"
-            className="text-xs font-semibold text-blue-700 hover:underline inline-flex items-center gap-1"
+            className="text-xs font-semibold text-cyan-700 dark:text-cyan-300 hover:underline inline-flex items-center gap-1"
           >
             Manage all listings <ArrowRight className="w-3.5 h-3.5" />
           </Link>
@@ -109,7 +109,7 @@ export const RecruiterDashboard = () => {
 
         {jobs.length === 0 ? (
           <div className="py-10 text-center space-y-3">
-            <Briefcase className="w-9 h-9 text-sky-400 mx-auto" />
+            <Briefcase className="w-9 h-9 text-cyan-400 mx-auto" />
             <p className="text-sm font-semibold text-slate-900">No roles posted yet</p>
             <p className="text-xs text-slate-500 max-w-sm mx-auto">
               Create your first internship or job posting to start receiving matched applicants.
@@ -133,7 +133,7 @@ export const RecruiterDashboard = () => {
                         {job.job_type} &bull; {job.location}
                       </p>
                     </div>
-                    <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-500/15 text-teal-900 border border-teal-300/70 tabular-nums">
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-cyan-500/15 text-cyan-900 dark:text-cyan-200 border border-cyan-400/60 tabular-nums">
                       {job.applications_count || 0}
                     </span>
                   </div>
@@ -168,7 +168,7 @@ export const RecruiterDashboard = () => {
                         </span>
                       </td>
                       <td className="px-4 py-3.5 text-xs text-slate-600">
-                        <div className="font-medium text-sky-800">{job.job_type}</div>
+                        <div className="font-medium text-cyan-800 dark:text-cyan-300">{job.job_type}</div>
                         <div className="text-slate-500">{job.location}</div>
                       </td>
                       <td className="px-4 py-3.5">
@@ -184,7 +184,7 @@ export const RecruiterDashboard = () => {
                         </div>
                       </td>
                       <td className="px-4 py-3.5">
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-500/15 text-teal-900 border border-teal-300/70 tabular-nums">
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-cyan-500/15 text-cyan-900 dark:text-cyan-200 border border-cyan-400/60 tabular-nums">
                           {job.applications_count || 0} applicants
                         </span>
                       </td>

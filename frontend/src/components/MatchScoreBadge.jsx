@@ -6,25 +6,25 @@ export const MatchScoreBadge = ({ score, showBar = false }) => {
   const getColorClasses = (val) => {
     if (val >= 75) {
       return {
-        badge: 'bg-emerald-500/15 text-emerald-900 dark:text-emerald-200 border-emerald-300/70 dark:border-emerald-500/40',
-        bar: 'bg-gradient-to-r from-emerald-500 to-teal-500',
+        badge: 'bg-emerald-500/15 text-emerald-900 dark:text-emerald-200 border-emerald-400/60 dark:border-emerald-400/40',
+        bar: 'bg-gradient-to-r from-emerald-500 to-cyan-400',
       };
     }
     if (val >= 50) {
       return {
-        badge: 'bg-sky-500/15 text-sky-900 dark:text-sky-200 border-sky-300/70 dark:border-sky-500/40',
-        bar: 'bg-gradient-to-r from-sky-500 to-indigo-500',
+        badge: 'bg-cyan-500/15 text-cyan-900 dark:text-cyan-200 border-cyan-400/60 dark:border-cyan-400/40',
+        bar: 'bg-gradient-to-r from-blue-600 to-cyan-400',
       };
     }
     if (val >= 25) {
       return {
-        badge: 'bg-amber-500/15 text-amber-900 dark:text-amber-200 border-amber-300/70 dark:border-amber-500/40',
+        badge: 'bg-amber-500/15 text-amber-900 dark:text-amber-200 border-amber-400/60 dark:border-amber-400/40',
         bar: 'bg-gradient-to-r from-amber-500 to-orange-500',
       };
     }
     return {
-      badge: 'bg-white/75 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border-white/80 dark:border-slate-700',
-      bar: 'bg-slate-400',
+      badge: 'bg-blue-900/10 dark:bg-blue-500/15 text-blue-950 dark:text-sky-200 border-blue-300/60 dark:border-sky-500/30',
+      bar: 'bg-sky-400',
     };
   };
 
@@ -41,7 +41,7 @@ export const MatchScoreBadge = ({ score, showBar = false }) => {
       </div>
 
       {showBar && (
-        <div className="w-full bg-white/70 rounded-full h-2 overflow-hidden border border-white/80">
+        <div className="w-full bg-sky-100/80 dark:bg-slate-800/80 rounded-full h-2 overflow-hidden border border-sky-200/80 dark:border-cyan-500/20">
           <div
             className={`h-full rounded-full transition-all duration-500 ${colors.bar}`}
             style={{ width: `${Math.min(100, Math.max(0, numScore))}%` }}

@@ -63,20 +63,20 @@ export const Sidebar = ({ mobileOpen = false, onClose }) => {
   const navContent = (
     <div className="flex flex-col justify-between h-full">
       <div className="space-y-6">
-        <div className="flex items-center justify-between lg:hidden pb-3 border-b border-white/60">
-          <span className="text-sm font-bold text-slate-900">Workspace</span>
+        <div className="flex items-center justify-between lg:hidden pb-3 border-b border-sky-200/60 dark:border-cyan-500/20">
+          <span className="text-sm font-bold text-[#0b1938] dark:text-white">Workspace</span>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close navigation"
-            className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white/75"
+            className="p-1.5 rounded-lg text-slate-600 dark:text-cyan-200 hover:text-slate-900 dark:hover:text-white hover:bg-white/75 dark:hover:bg-blue-950/60"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <div>
-          <p className="px-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">
+          <p className="px-3 text-[11px] font-semibold text-slate-400 dark:text-cyan-400/70 uppercase tracking-wider mb-2">
             Navigation
           </p>
           <nav className="space-y-1">
@@ -88,15 +88,16 @@ export const Sidebar = ({ mobileOpen = false, onClose }) => {
                   to={link.to}
                   onClick={onClose}
                   className={({ isActive }) =>
-                    `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${isActive
-                      ? 'bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 text-white font-semibold shadow-[0_8px_20px_rgba(37,99,235,0.25)]'
-                      : 'text-slate-600 hover:text-slate-950 hover:bg-white/75'
+                    `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                      isActive
+                        ? 'bg-gradient-to-r from-[#0b2250] via-[#0e4a80] to-cyan-600 text-white font-semibold shadow-[0_8px_22px_rgba(6,182,212,0.28)] border border-cyan-400/35'
+                        : 'text-slate-700 dark:text-sky-100/80 hover:text-[#0b1938] dark:hover:text-white hover:bg-white/75 dark:hover:bg-[#0e204b]/80'
                     }`
                   }
                 >
                   {({ isActive }) => (
                     <>
-                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-sky-100' : 'text-sky-600/70'}`} />
+                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-cyan-200' : 'text-cyan-600 dark:text-cyan-400/80'}`} />
                       <span className="truncate">{link.name}</span>
                     </>
                   )}
@@ -108,14 +109,14 @@ export const Sidebar = ({ mobileOpen = false, onClose }) => {
       </div>
 
       {user && (
-        <div className="pt-4 border-t border-white/60">
-          <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-white/60 border border-white/80 shadow-xs">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
+        <div className="pt-4 border-t border-sky-200/60 dark:border-cyan-500/20">
+          <div className="flex items-center gap-2.5 p-2.5 rounded-xl glass-subtle">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#0b2250] to-cyan-500 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs border border-cyan-300/40">
               {displayName.charAt(0).toUpperCase()}
             </div>
             <div className="flex flex-col min-w-0">
-              <span className="text-xs font-semibold text-slate-900 truncate">{displayName}</span>
-              <span className="text-[11px] text-sky-700 font-medium capitalize">{user.role}</span>
+              <span className="text-xs font-semibold text-[#0b1938] dark:text-sky-50 truncate">{displayName}</span>
+              <span className="text-[11px] text-cyan-700 dark:text-cyan-300 font-medium capitalize">{user.role}</span>
             </div>
           </div>
         </div>
@@ -125,18 +126,18 @@ export const Sidebar = ({ mobileOpen = false, onClose }) => {
 
   return (
     <>
-      <aside className="hidden lg:flex w-64 shrink-0 bg-white/52 dark:bg-slate-900/60 backdrop-blur-xl border-r border-white/75 dark:border-slate-800/75 min-h-[calc(100vh-4rem)] p-4 flex-col transition-colors">
+      <aside className="hidden lg:flex w-64 shrink-0 bg-white/52 dark:bg-[#07132f]/70 backdrop-blur-xl border-r border-sky-200/75 dark:border-cyan-500/20 min-h-[calc(100vh-4rem)] p-4 flex-col transition-colors">
         {navContent}
       </aside>
 
       {mobileOpen && (
         <div className="fixed inset-0 z-40 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-slate-900/35 dark:bg-black/60 backdrop-blur-xs"
+            className="fixed inset-0 bg-slate-900/35 dark:bg-black/65 backdrop-blur-xs"
             onClick={onClose}
             aria-hidden="true"
           />
-          <aside className="relative z-50 w-72 max-w-[82vw] bg-white/82 dark:bg-slate-900/90 backdrop-blur-2xl border-r border-white/85 dark:border-slate-700/70 h-full p-4 flex flex-col shadow-2xl">
+          <aside className="relative z-50 w-72 max-w-[82vw] bg-white/88 dark:bg-[#07132f]/95 backdrop-blur-2xl border-r border-sky-200/80 dark:border-cyan-500/25 h-full p-4 flex flex-col shadow-2xl">
             {navContent}
           </aside>
         </div>

@@ -102,9 +102,9 @@ export const StudentDashboard = () => {
   return (
     <div className="max-w-6xl mx-auto space-y-6">
       {/* Header */}
-      <div className="p-6 rounded-2xl glass-panel border-l-4 border-l-blue-600 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="p-6 rounded-2xl glass-panel border-l-4 border-l-cyan-500 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
-          <span className="inline-block text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-sky-500/12 text-sky-800 border border-sky-300/60">
+          <span className="inline-block text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-cyan-500/12 text-cyan-800 dark:text-cyan-300 border border-cyan-400/50">
             Student Workspace
           </span>
           <h1 className="text-2xl font-bold text-slate-900 pt-0.5">
@@ -126,9 +126,9 @@ export const StudentDashboard = () => {
           </Link>
           <Link
             to="/student/recommendations"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl glass-subtle hover:bg-white/90 text-indigo-800 font-semibold text-xs sm:text-sm transition-all"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl glass-subtle hover:bg-white/90 text-cyan-800 dark:text-cyan-200 font-semibold text-xs sm:text-sm transition-all"
           >
-            <Target className="w-4 h-4 text-indigo-600" />
+            <Target className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
             All Matches ({recommendations.length})
           </Link>
         </div>
@@ -144,22 +144,22 @@ export const StudentDashboard = () => {
       {/* Color-Coded KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="p-4 sm:p-5 rounded-2xl glass-card flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-300/60 text-sky-600 flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-xl bg-cyan-500/15 border border-cyan-400/55 text-cyan-600 dark:text-cyan-300 flex items-center justify-center shrink-0">
             <TrendingUp className="w-5 h-5" />
           </div>
           <div>
             <p className="text-xs font-medium text-slate-500">Verified Skills</p>
-            <p className="text-2xl font-bold text-sky-700 mt-0.5 tabular-nums">{studentSkills.length}</p>
+            <p className="text-2xl font-bold text-cyan-700 dark:text-cyan-300 mt-0.5 tabular-nums">{studentSkills.length}</p>
           </div>
         </div>
 
         <div className="p-4 sm:p-5 rounded-2xl glass-card flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-indigo-500/15 border border-indigo-300/60 text-indigo-600 flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-xl bg-blue-900/12 dark:bg-blue-500/18 border border-blue-400/50 text-blue-700 dark:text-sky-300 flex items-center justify-center shrink-0">
             <Target className="w-5 h-5" />
           </div>
           <div>
             <p className="text-xs font-medium text-slate-500">Matched Roles</p>
-            <p className="text-2xl font-bold text-indigo-700 mt-0.5 tabular-nums">{recommendations.length}</p>
+            <p className="text-2xl font-bold text-blue-800 dark:text-sky-300 mt-0.5 tabular-nums">{recommendations.length}</p>
           </div>
         </div>
 
@@ -174,12 +174,12 @@ export const StudentDashboard = () => {
         </div>
 
         <div className="p-4 sm:p-5 rounded-2xl glass-card flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-300/60 text-amber-600 flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-400/55 text-sky-600 dark:text-cyan-300 flex items-center justify-center shrink-0">
             <FileText className="w-5 h-5" />
           </div>
           <div>
             <p className="text-xs font-medium text-slate-500">Resumes Parsed</p>
-            <p className="text-2xl font-bold text-amber-700 mt-0.5 tabular-nums">{profile?.resumes_count || 0}</p>
+            <p className="text-2xl font-bold text-sky-700 dark:text-cyan-300 mt-0.5 tabular-nums">{profile?.resumes_count || 0}</p>
           </div>
         </div>
       </div>
@@ -204,7 +204,7 @@ export const StudentDashboard = () => {
 
           {topRecommendations.length === 0 ? (
             <div className="p-8 rounded-2xl glass-panel text-center space-y-3">
-              <Briefcase className="w-9 h-9 text-sky-400 mx-auto" />
+              <Briefcase className="w-9 h-9 text-cyan-400 mx-auto" />
               <p className="text-sm font-semibold text-slate-900">No job matches yet</p>
               <p className="text-xs text-slate-500 max-w-sm mx-auto">
                 Upload your PDF resume or add skills to your profile to rank matching roles.
@@ -227,20 +227,20 @@ export const StudentDashboard = () => {
                   >
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                       <div className="space-y-1">
-                        <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/12 text-sky-800 border border-sky-300/60">
+                        <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-500/14 text-cyan-900 dark:text-cyan-200 border border-cyan-400/55">
                           {job.job_type}
                         </span>
                         <h3 className="text-base font-bold text-slate-900 pt-0.5">
-                          <Link to={`/jobs/${job.id}`} className="hover:text-blue-700 transition-colors">
+                          <Link to={`/jobs/${job.id}`} className="hover:text-cyan-700 dark:hover:text-cyan-300 transition-colors">
                             {job.title}
                           </Link>
                         </h3>
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
                           <span className="flex items-center gap-1 text-slate-700 font-medium">
-                            <Building className="w-3.5 h-3.5 text-sky-600/80" /> {job.company_name}
+                            <Building className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" /> {job.company_name}
                           </span>
                           <span className="flex items-center gap-1">
-                            <MapPin className="w-3.5 h-3.5 text-teal-600/80" /> {job.location}
+                            <MapPin className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" /> {job.location}
                           </span>
                         </div>
                       </div>
@@ -300,15 +300,15 @@ export const StudentDashboard = () => {
         {/* Right Column */}
         <div className="lg:col-span-4 space-y-5">
           {/* Technical Skills */}
-          <div className="p-5 rounded-2xl glass-panel space-y-4 border-t-2 border-t-sky-400/70">
+          <div className="p-5 rounded-2xl glass-panel space-y-4 border-t-2 border-t-cyan-400/80">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">Technical Skills</h3>
-                <p className="text-xs text-sky-700 font-medium">{studentSkills.length} on profile</p>
+                <p className="text-xs text-cyan-700 dark:text-cyan-300 font-medium">{studentSkills.length} on profile</p>
               </div>
               <Link
                 to="/student/profile"
-                className="text-xs font-semibold text-blue-700 hover:underline flex items-center gap-1"
+                className="text-xs font-semibold text-cyan-700 dark:text-cyan-300 hover:underline flex items-center gap-1"
               >
                 Manage <ArrowRight className="w-3 h-3" />
               </Link>
@@ -319,7 +319,7 @@ export const StudentDashboard = () => {
                 <p className="text-xs text-slate-500">No skills added yet.</p>
                 <Link
                   to="/student/resume-upload"
-                  className="inline-block text-xs font-semibold text-blue-700 underline"
+                  className="inline-block text-xs font-semibold text-cyan-700 dark:text-cyan-300 underline"
                 >
                   Upload your resume
                 </Link>
@@ -332,10 +332,10 @@ export const StudentDashboard = () => {
               </div>
             )}
 
-            <div className="pt-3 border-t border-white/70 flex justify-between items-center text-xs">
+            <div className="pt-3 border-t border-white/70 dark:border-cyan-500/20 flex justify-between items-center text-xs">
               <Link
                 to="/student/resume-upload"
-                className="text-blue-700 font-medium hover:underline flex items-center gap-1"
+                className="text-cyan-700 dark:text-cyan-300 font-medium hover:underline flex items-center gap-1"
               >
                 <FileText className="w-3.5 h-3.5" /> Parse PDF
               </Link>
@@ -349,11 +349,11 @@ export const StudentDashboard = () => {
           </div>
 
           {/* Projects from Your CV */}
-          <div className="p-5 rounded-2xl glass-panel space-y-4 border-t-2 border-t-blue-400/70">
+          <div className="p-5 rounded-2xl glass-panel space-y-4 border-t-2 border-t-blue-500/75">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">Projects from Your CV</h3>
-                <p className="text-xs text-blue-700 font-medium">
+                <p className="text-xs text-blue-700 dark:text-sky-300 font-medium">
                   {profile?.projects?.length || 0} descriptive project entries
                 </p>
               </div>
@@ -361,12 +361,12 @@ export const StudentDashboard = () => {
                 type="button"
                 onClick={handleExtractProjects}
                 disabled={extractingProjects || !profile?.resumes_count}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500/12 border border-sky-300/60 text-sky-900 hover:bg-sky-500/20 text-xs font-semibold disabled:opacity-50 disabled:pointer-events-none transition-colors shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-500/12 border border-cyan-400/55 text-cyan-900 dark:text-cyan-200 hover:bg-cyan-500/20 text-xs font-semibold disabled:opacity-50 disabled:pointer-events-none transition-colors shrink-0"
               >
                 {extractingProjects ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 ) : (
-                  <FolderKanban className="w-3.5 h-3.5 text-sky-700" />
+                  <FolderKanban className="w-3.5 h-3.5 text-cyan-700 dark:text-cyan-300" />
                 )}
                 {extractingProjects ? 'Extracting...' : 'Extract Projects'}
               </button>
@@ -397,15 +397,15 @@ export const StudentDashboard = () => {
           </div>
 
           {/* Resume-extracted Soft Skills */}
-          <div className="p-5 rounded-2xl glass-panel space-y-3 border-t-2 border-t-violet-400/70">
+          <div className="p-5 rounded-2xl glass-panel space-y-3 border-t-2 border-t-cyan-400/80">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">Soft Skills</h3>
-                <p className="text-xs text-indigo-700 font-medium">
+                <p className="text-xs text-cyan-700 dark:text-cyan-300 font-medium">
                   {softSkills.length} extracted from resume
                 </p>
               </div>
-              <Award className="w-4 h-4 text-indigo-600" />
+              <Award className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
             </div>
 
             {softSkills.length === 0 ? (
@@ -415,7 +415,7 @@ export const StudentDashboard = () => {
                 </p>
                 <Link
                   to="/student/resume-upload"
-                  className="inline-block text-xs font-semibold text-indigo-700 underline"
+                  className="inline-block text-xs font-semibold text-cyan-700 dark:text-cyan-300 underline"
                 >
                   Parse your resume
                 </Link>
@@ -430,12 +430,12 @@ export const StudentDashboard = () => {
           </div>
 
           {/* Recent Applications */}
-          <div className="p-5 rounded-2xl glass-panel space-y-4 border-t-2 border-t-emerald-400/70">
+          <div className="p-5 rounded-2xl glass-panel space-y-4 border-t-2 border-t-sky-400/80">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-900">Recent Applications</h3>
               <Link
                 to="/student/applications"
-                className="text-xs font-semibold text-teal-700 hover:underline"
+                className="text-xs font-semibold text-cyan-700 dark:text-cyan-300 hover:underline"
               >
                 View all ({applications.length})
               </Link>

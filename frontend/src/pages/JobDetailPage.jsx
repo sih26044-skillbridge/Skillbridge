@@ -154,13 +154,13 @@ export const JobDetailPage = () => {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-8 glass-panel p-6 sm:p-8 rounded-2xl space-y-6 border-t-2 border-t-sky-400/70">
+        <div className="lg:col-span-8 glass-panel p-6 sm:p-8 rounded-2xl space-y-6 border-t-2 border-t-cyan-400/80">
           <div className="space-y-3 pb-6 border-b border-white/75">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/14 text-sky-900 border border-sky-300/65">
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-cyan-500/14 text-cyan-900 dark:text-cyan-200 border border-cyan-400/55">
                 {job.job_type}
               </span>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-500/10 text-indigo-800 border border-indigo-300/55">
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-900/10 dark:bg-blue-500/16 text-blue-900 dark:text-sky-200 border border-blue-400/45">
                 {job.experience_level}
               </span>
             </div>
@@ -169,11 +169,11 @@ export const JobDetailPage = () => {
 
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-600">
               <span className="flex items-center gap-1.5 font-semibold text-slate-900">
-                <Building className="w-4 h-4 text-sky-600" />
+                <Building className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
                 {job.company_name}
               </span>
               <span className="flex items-center gap-1.5">
-                <MapPin className="w-4 h-4 text-teal-600" />
+                <MapPin className="w-4 h-4 text-sky-600 dark:text-sky-400" />
                 {job.location}
               </span>
               {job.salary_range && (
@@ -314,8 +314,8 @@ export const JobDetailPage = () => {
       </div>
 
       {showApplyModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/35 dark:bg-black/65 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-white/90 dark:bg-slate-900/95 backdrop-blur-2xl rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl border border-white/85 dark:border-slate-700/80">
+        <div className="fixed inset-0 z-50 bg-slate-900/40 dark:bg-black/70 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-white/92 dark:bg-[#07132f]/95 backdrop-blur-2xl rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl border border-sky-200/80 dark:border-cyan-500/30">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h3 className="text-lg font-bold text-slate-900">

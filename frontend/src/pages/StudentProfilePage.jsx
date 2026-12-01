@@ -127,7 +127,7 @@ export const StudentProfilePage = () => {
             : notification.type === 'error'
               ? 'bg-rose-500/12 text-rose-900 border-rose-300/70'
               : 'bg-sky-500/12 text-sky-900 border-sky-300/70'
-          }`}
+            }`}
         >
           {notification.type === 'success' ? (
             <CheckCircle className="w-5 h-5 text-emerald-600 shrink-0" />
@@ -138,9 +138,9 @@ export const StudentProfilePage = () => {
         </div>
       )}
 
-      <div className="glass-panel p-6 sm:p-8 rounded-2xl space-y-6 border-t-2 border-t-sky-400/70">
-        <div className="flex items-center gap-2 pb-4 border-b border-white/70">
-          <div className="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-300/60 text-sky-700 flex items-center justify-center">
+      <div className="glass-panel p-6 sm:p-8 rounded-2xl space-y-6 border-t-2 border-t-cyan-400/80">
+        <div className="flex items-center gap-2 pb-4 border-b border-white/70 dark:border-cyan-500/20">
+          <div className="w-8 h-8 rounded-lg bg-cyan-500/15 border border-cyan-400/55 text-cyan-700 dark:text-cyan-300 flex items-center justify-center">
             <User className="w-4 h-4" />
           </div>
           <h2 className="text-base font-bold text-slate-900">Academic &amp; Personal Details</h2>
@@ -261,15 +261,15 @@ export const StudentProfilePage = () => {
         </form>
       </div>
 
-      <div className="glass-panel p-6 sm:p-8 rounded-2xl space-y-6 border-t-2 border-t-indigo-400/70">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-white/70">
+      <div className="glass-panel p-6 sm:p-8 rounded-2xl space-y-6 border-t-2 border-t-blue-500/75">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-white/70 dark:border-cyan-500/20">
           <div>
             <h2 className="text-base font-bold text-slate-900">Technical Skills</h2>
             <p className="text-xs text-slate-500">
               Skills extracted from your resume or added manually
             </p>
           </div>
-          <span className="self-start sm:self-auto text-xs font-semibold px-2.5 py-1 rounded-full bg-sky-500/14 text-sky-900 border border-sky-300/65 tabular-nums">
+          <span className="self-start sm:self-auto text-xs font-semibold px-2.5 py-1 rounded-full bg-cyan-500/14 text-cyan-900 dark:text-cyan-200 border border-cyan-400/55 tabular-nums">
             {profile?.skills?.length || 0} skills
           </span>
         </div>
@@ -335,9 +335,9 @@ export const StudentProfilePage = () => {
                   key={suggested}
                   type="button"
                   onClick={() => handleAddSkill(suggested)}
-                  className="px-2.5 py-1 rounded-full text-xs bg-indigo-500/8 border border-indigo-300/50 hover:bg-indigo-500/18 text-indigo-900 transition-colors inline-flex items-center gap-1"
+                  className="px-2.5 py-1 rounded-full text-xs bg-cyan-500/10 border border-cyan-400/45 hover:bg-cyan-500/20 text-cyan-900 dark:text-cyan-200 transition-colors inline-flex items-center gap-1"
                 >
-                  <Plus className="w-3 h-3 text-indigo-600" />
+                  <Plus className="w-3 h-3 text-cyan-700 dark:text-cyan-300" />
                   {suggested}
                 </button>
               ))}

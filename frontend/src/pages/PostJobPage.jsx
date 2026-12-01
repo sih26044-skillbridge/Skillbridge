@@ -94,7 +94,7 @@ export const PostJobPage = () => {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="glass-panel p-6 sm:p-8 rounded-2xl space-y-6 border-t-2 border-t-teal-400/75">
+      <form onSubmit={handleSubmit} className="glass-panel p-6 sm:p-8 rounded-2xl space-y-6 border-t-2 border-t-cyan-400/80">
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -248,7 +248,7 @@ export const PostJobPage = () => {
                   Used to score candidate match percentages
                 </p>
               </div>
-              <span className="self-start sm:self-auto text-xs font-semibold text-sky-900 bg-sky-500/14 border border-sky-300/65 px-2.5 py-0.5 rounded-full tabular-nums">
+              <span className="self-start sm:self-auto text-xs font-semibold text-cyan-900 dark:text-cyan-200 bg-cyan-500/14 border border-cyan-400/55 px-2.5 py-0.5 rounded-full tabular-nums">
                 {skills.length} selected
               </span>
             </div>
@@ -303,7 +303,7 @@ export const PostJobPage = () => {
                     key={cs}
                     type="button"
                     onClick={() => handleAddSkill(cs)}
-                    className="px-2.5 py-1 rounded-full text-xs bg-indigo-500/8 border border-indigo-300/50 hover:bg-indigo-500/18 text-indigo-900 transition-colors"
+                    className="px-2.5 py-1 rounded-full text-xs bg-cyan-500/10 border border-cyan-400/45 hover:bg-cyan-500/20 text-cyan-900 dark:text-cyan-200 transition-colors"
                   >
                     + {cs}
                   </button>

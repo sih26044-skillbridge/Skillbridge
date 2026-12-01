@@ -90,7 +90,7 @@ export const ManageJobsPage = () => {
 
       {jobs.length === 0 ? (
         <div className="p-12 text-center rounded-2xl glass-panel space-y-3">
-          <Briefcase className="w-10 h-10 text-sky-400 mx-auto" />
+          <Briefcase className="w-10 h-10 text-cyan-400 mx-auto" />
           <h3 className="text-base font-bold text-slate-900">No jobs posted yet</h3>
           <p className="text-xs text-slate-500 max-w-sm mx-auto">
             Create an internship or full-time posting to begin receiving applications.
@@ -111,7 +111,7 @@ export const ManageJobsPage = () => {
                   <div>
                     <h3 className="text-sm font-bold text-slate-900">{job.title}</h3>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      <span className="text-sky-700 font-semibold">{job.job_type}</span> &bull; {job.location}
+                      <span className="text-cyan-700 dark:text-cyan-300 font-semibold">{job.job_type}</span> &bull; {job.location}
                     </p>
                   </div>
                   <span className="text-[11px] text-slate-400 tabular-nums shrink-0">
@@ -127,10 +127,10 @@ export const ManageJobsPage = () => {
                   </div>
                 )}
 
-                <div className="flex items-center justify-between pt-2 border-t border-white/70 gap-2">
+                <div className="flex items-center justify-between pt-2 border-t border-white/70 dark:border-cyan-500/20 gap-2">
                   <Link
                     to={`/recruiter/jobs/${job.id}/applicants`}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-teal-500/15 text-teal-900 border border-teal-300/70"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-500/15 text-cyan-900 dark:text-cyan-200 border border-cyan-400/60"
                   >
                     <Users className="w-3.5 h-3.5" />
                     {job.applications_count || 0} Candidates
@@ -141,7 +141,7 @@ export const ManageJobsPage = () => {
                       to={`/jobs/${job.id}`}
                       target="_blank"
                       title="View Public Listing"
-                      className="p-2 text-sky-700 hover:bg-sky-500/10 rounded-xl"
+                      className="p-2 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/12 rounded-xl"
                     >
                       <ExternalLink className="w-4 h-4" />
                     </Link>
@@ -177,7 +177,7 @@ export const ManageJobsPage = () => {
                     <tr key={job.id} className="hover:bg-white/55 transition-colors">
                       <td className="px-6 py-4">
                         <div className="font-semibold text-slate-900">{job.title}</div>
-                        <span className="text-[11px] font-semibold text-sky-700 uppercase">
+                        <span className="text-[11px] font-semibold text-cyan-700 dark:text-cyan-300 uppercase">
                           {job.job_type}
                         </span>
                       </td>
@@ -192,7 +192,7 @@ export const ManageJobsPage = () => {
                       <td className="px-6 py-4">
                         <Link
                           to={`/recruiter/jobs/${job.id}/applicants`}
-                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-teal-500/15 text-teal-900 hover:bg-teal-500/25 border border-teal-300/70 transition-colors tabular-nums"
+                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-cyan-500/15 text-cyan-900 dark:text-cyan-200 hover:bg-cyan-500/25 border border-cyan-400/60 transition-colors tabular-nums"
                         >
                           <Users className="w-3.5 h-3.5" />
                           {job.applications_count || 0} Candidates
@@ -206,7 +206,7 @@ export const ManageJobsPage = () => {
                           to={`/jobs/${job.id}`}
                           target="_blank"
                           title="View Public Listing"
-                          className="p-1.5 inline-block text-sky-600 hover:text-sky-800 rounded-xl hover:bg-sky-500/10"
+                          className="p-1.5 inline-block text-cyan-700 dark:text-cyan-300 hover:text-cyan-800 rounded-xl hover:bg-cyan-500/12"
                         >
                           <ExternalLink className="w-4 h-4" />
                         </Link>

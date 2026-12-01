@@ -27,10 +27,10 @@ export const MyApplicationsPage = () => {
 
   const getStatusBadge = (status) => {
     const styles = {
-      Applied: 'bg-sky-500/12 text-sky-800 border-sky-300/65 dark:border-sky-500/40',
+      Applied: 'bg-cyan-500/14 text-cyan-800 dark:text-cyan-200 border-cyan-400/60 dark:border-cyan-500/40',
       'Under Review': 'bg-amber-500/15 text-amber-900 border-amber-300/70 dark:border-amber-500/40',
-      Shortlisted: 'bg-indigo-500/15 text-indigo-800 border-indigo-300/70 dark:border-indigo-500/40 font-semibold',
-      'Interview Scheduled': 'bg-violet-500/15 text-violet-900 border-violet-300/70 dark:border-violet-500/40 font-semibold',
+      Shortlisted: 'bg-blue-500/15 text-blue-800 dark:text-sky-200 border-blue-400/65 dark:border-blue-500/40 font-semibold',
+      'Interview Scheduled': 'bg-sky-500/18 text-sky-900 dark:text-cyan-200 border-sky-400/70 dark:border-cyan-400/50 font-semibold',
       Selected: 'bg-emerald-500/15 text-emerald-900 border-emerald-300/70 dark:border-emerald-500/40 font-semibold',
       Rejected: 'bg-rose-500/12 text-rose-800 border-rose-300/70 dark:border-rose-500/40',
     };
@@ -70,7 +70,7 @@ export const MyApplicationsPage = () => {
 
       {applications.length === 0 ? (
         <div className="p-12 text-center rounded-2xl glass-panel space-y-3">
-          <Send className="w-10 h-10 text-sky-400 mx-auto" />
+          <Send className="w-10 h-10 text-cyan-400 mx-auto" />
           <h3 className="text-base font-bold text-slate-900">No applications submitted yet</h3>
           <p className="text-xs text-slate-500 max-w-sm mx-auto">
             Explore recommended roles tailored to your skills and submit your first application.
@@ -118,7 +118,7 @@ export const MyApplicationsPage = () => {
                   </div>
                   <Link
                     to={`/jobs/${app.job_details?.id}`}
-                    className="inline-flex items-center gap-1 font-semibold text-blue-700 hover:underline"
+                    className="inline-flex items-center gap-1 font-semibold text-cyan-700 dark:text-cyan-300 hover:underline"
                   >
                     View <ExternalLink className="w-3 h-3" />
                   </Link>
@@ -131,7 +131,7 @@ export const MyApplicationsPage = () => {
           <div className="hidden md:block glass-panel rounded-2xl overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="bg-white/55 border-b border-white/75 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <thead className="bg-white/55 dark:bg-[#07132f]/80 border-b border-white/75 dark:border-cyan-500/20 text-xs font-semibold uppercase tracking-wider text-slate-500">
                   <tr>
                     <th className="px-6 py-3.5">Role</th>
                     <th className="px-6 py-3.5">Company &amp; Location</th>
@@ -141,22 +141,22 @@ export const MyApplicationsPage = () => {
                     <th className="px-6 py-3.5 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/60">
+                <tbody className="divide-y divide-white/60 dark:divide-cyan-500/15">
                   {applications.map((app) => (
-                    <tr key={app.id} className="hover:bg-white/55 transition-colors align-top">
+                    <tr key={app.id} className="hover:bg-white/55 dark:hover:bg-cyan-500/10 transition-colors align-top">
                       <td className="px-6 py-4">
                         <div className="font-semibold text-slate-900">{app.job_details?.title}</div>
-                        <span className="text-[11px] font-semibold text-sky-700 uppercase">
+                        <span className="text-[11px] font-semibold text-cyan-700 dark:text-cyan-300 uppercase">
                           {app.job_details?.job_type}
                         </span>
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-1.5 font-medium text-slate-800">
-                          <Building className="w-3.5 h-3.5 text-sky-600/80" />
+                          <Building className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
                           {app.job_details?.company_name}
                         </div>
                         <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-0.5">
-                          <MapPin className="w-3.5 h-3.5 text-teal-600/80" />
+                          <MapPin className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
                           {app.job_details?.location}
                         </div>
                       </td>

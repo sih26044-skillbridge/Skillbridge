@@ -36,10 +36,10 @@ const STATUS_OPTIONS = [
 ];
 
 const STATUS_BADGE_STYLES = {
-  Applied: 'bg-sky-500/12 text-sky-800 dark:text-sky-200 border-sky-300/65 dark:border-sky-500/40',
+  Applied: 'bg-cyan-500/14 text-cyan-800 dark:text-cyan-200 border-cyan-400/60 dark:border-cyan-500/40',
   'Under Review': 'bg-amber-500/15 text-amber-900 dark:text-amber-200 border-amber-300/70 dark:border-amber-500/40',
-  Shortlisted: 'bg-indigo-500/15 text-indigo-800 dark:text-indigo-200 border-indigo-300/70 dark:border-indigo-500/40',
-  'Interview Scheduled': 'bg-violet-500/15 text-violet-900 dark:text-violet-200 border-violet-300/70 dark:border-violet-500/40',
+  Shortlisted: 'bg-blue-500/15 text-blue-800 dark:text-sky-200 border-blue-400/65 dark:border-blue-500/40',
+  'Interview Scheduled': 'bg-sky-500/18 text-sky-900 dark:text-cyan-200 border-sky-400/70 dark:border-cyan-400/50',
   Selected: 'bg-emerald-500/15 text-emerald-900 dark:text-emerald-200 border-emerald-300/70 dark:border-emerald-500/40',
   Rejected: 'bg-rose-500/12 text-rose-800 dark:text-rose-200 border-rose-300/70 dark:border-rose-500/40',
 };
@@ -202,15 +202,15 @@ export const ApplicantsPage = () => {
     <div className="max-w-6xl mx-auto space-y-6">
       <Link
         to="/recruiter/jobs"
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-blue-700 transition-colors"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-cyan-700 dark:hover:text-cyan-300 transition-colors"
       >
         <ArrowLeft className="w-3.5 h-3.5" /> Back to listings
       </Link>
 
-      <div className="p-5 sm:p-6 rounded-2xl glass-panel border-l-4 border-l-teal-600 space-y-4">
+      <div className="p-5 sm:p-6 rounded-2xl glass-panel border-l-4 border-l-cyan-500 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <span className="inline-block text-[11px] font-semibold text-teal-800 bg-teal-500/12 border border-teal-300/60 dark:border-teal-500/40 px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+            <span className="inline-block text-[11px] font-semibold text-cyan-800 dark:text-cyan-300 bg-cyan-500/12 border border-cyan-400/50 px-2.5 py-0.5 rounded-full uppercase tracking-wider">
               Candidate Pipeline
             </span>
             <h1 className="text-2xl font-bold text-slate-900 mt-1">
@@ -222,15 +222,15 @@ export const ApplicantsPage = () => {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <span className="px-3.5 py-2 rounded-full bg-teal-500/15 text-teal-900 border border-teal-300/70 dark:border-teal-500/40 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 tabular-nums">
-              <Users className="w-4 h-4 text-teal-700" /> {applicants.length} Total{' '}
+            <span className="px-3.5 py-2 rounded-full bg-cyan-500/15 text-cyan-900 dark:text-cyan-200 border border-cyan-400/60 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 tabular-nums">
+              <Users className="w-4 h-4 text-cyan-700 dark:text-cyan-300" /> {applicants.length} Total{' '}
               {applicants.length === 1 ? 'Applicant' : 'Applicants'}
             </span>
           </div>
         </div>
 
         {(job?.required_skills || []).length > 0 && (
-          <div className="pt-3 border-t border-white/70 flex flex-wrap items-center gap-2">
+          <div className="pt-3 border-t border-white/70 dark:border-cyan-500/20 flex flex-wrap items-center gap-2">
             <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
               Required Skills:
             </span>
@@ -286,7 +286,7 @@ export const ApplicantsPage = () => {
 
       {applicants.length === 0 ? (
         <div className="p-12 text-center rounded-2xl glass-panel space-y-3">
-          <Users className="w-10 h-10 text-teal-400 mx-auto" />
+          <Users className="w-10 h-10 text-cyan-400 mx-auto" />
           <h3 className="text-base font-bold text-slate-900">No applications received yet</h3>
           <p className="text-xs text-slate-500 max-w-sm mx-auto">
             Candidates who apply for this role will appear here with their full profile, skills, and resume.
@@ -300,7 +300,7 @@ export const ApplicantsPage = () => {
           <button
             type="button"
             onClick={() => setStatusFilter('All')}
-            className="text-xs font-semibold text-blue-700 hover:underline"
+            className="text-xs font-semibold text-cyan-700 dark:text-cyan-300 hover:underline"
           >
             Show all {applicants.length} applicants
           </button>
@@ -343,7 +343,7 @@ export const ApplicantsPage = () => {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-xs text-slate-600">
                       <span className="flex items-center gap-1.5">
-                        <GraduationCap className="w-4 h-4 text-sky-600 shrink-0" />
+                        <GraduationCap className="w-4 h-4 text-cyan-600 dark:text-cyan-400 shrink-0" />
                         <span>
                           {student?.college || 'College not specified'}
                           {student?.degree ? ` • ${student.degree}` : ''}
@@ -354,7 +354,7 @@ export const ApplicantsPage = () => {
                       {student?.email ? (
                         <a
                           href={`mailto:${student.email}`}
-                          className="flex items-center gap-1.5 text-blue-700 hover:underline font-medium"
+                          className="flex items-center gap-1.5 text-cyan-700 dark:text-cyan-300 hover:underline font-medium"
                         >
                           <Mail className="w-3.5 h-3.5 shrink-0" />
                           <span>{student.email}</span>
@@ -367,12 +367,12 @@ export const ApplicantsPage = () => {
                       )}
 
                       <span className="flex items-center gap-1.5">
-                        <MapPin className="w-3.5 h-3.5 text-teal-600 shrink-0" />
+                        <MapPin className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
                         <span>{student?.location || 'Location not specified'}</span>
                       </span>
 
                       <span className="flex items-center gap-1.5">
-                        <Briefcase className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                        <Briefcase className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400 shrink-0" />
                         <span>
                           Preferred Role: {student?.preferred_role || 'Not specified'}
                         </span>
@@ -402,10 +402,10 @@ export const ApplicantsPage = () => {
                     <button
                       type="button"
                       onClick={() => openStatusModal(app, app.status)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl glass-subtle hover:bg-white/85 text-xs font-semibold text-sky-800 transition-colors"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl glass-subtle hover:bg-white/85 text-xs font-semibold text-cyan-800 dark:text-cyan-200 transition-colors"
                       title="Update status & message candidate"
                     >
-                      <MessageSquare className="w-3.5 h-3.5 text-sky-600" />
+                      <MessageSquare className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
                       Note
                     </button>
                   </div>
@@ -424,15 +424,15 @@ export const ApplicantsPage = () => {
                 {student?.bio && (
                   <div className="p-3.5 glass-subtle rounded-xl space-y-1">
                     <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1">
-                      <User className="w-3.5 h-3.5 text-sky-600" /> Candidate Bio
+                      <User className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" /> Candidate Bio
                     </p>
                     <p className="text-xs text-slate-700 leading-relaxed">{student.bio}</p>
                   </div>
                 )}
 
                 {app.cover_letter && (
-                  <div className="p-3.5 bg-sky-500/8 border border-sky-300/55 dark:border-sky-500/35 rounded-xl space-y-1">
-                    <p className="text-[11px] font-semibold text-sky-900 uppercase tracking-wider">
+                  <div className="p-3.5 bg-cyan-500/10 border border-cyan-400/45 rounded-xl space-y-1">
+                    <p className="text-[11px] font-semibold text-cyan-900 dark:text-cyan-200 uppercase tracking-wider">
                       Cover Letter for {job?.title || 'this role'}
                     </p>
                     <p className="text-xs text-slate-700 italic leading-relaxed">
@@ -503,9 +503,9 @@ export const ApplicantsPage = () => {
                       href={resumeHref}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 font-semibold px-3 py-1.5 rounded-xl bg-sky-500/12 border border-sky-300/60 dark:border-sky-500/40 text-sky-900 hover:bg-sky-500/20 transition-colors"
+                      className="inline-flex items-center gap-1.5 font-semibold px-3 py-1.5 rounded-xl bg-cyan-500/12 border border-cyan-400/55 text-cyan-900 dark:text-cyan-200 hover:bg-cyan-500/20 transition-colors"
                     >
-                      <FileText className="w-3.5 h-3.5 text-sky-700" />
+                      <FileText className="w-3.5 h-3.5 text-cyan-700 dark:text-cyan-300" />
                       <span>{resume.file_name || 'View uploaded PDF resume'}</span>
                       <ExternalLink className="w-3 h-3 opacity-75" />
                     </a>
@@ -526,8 +526,8 @@ export const ApplicantsPage = () => {
 
       {/* Status Update & Candidate Feedback Modal */}
       {statusModalApp && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 dark:bg-black/65 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-white/92 dark:bg-slate-900/95 backdrop-blur-2xl rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl border border-white/85 dark:border-slate-700/80">
+        <div className="fixed inset-0 z-50 bg-[#030817]/55 dark:bg-[#020614]/75 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-white/92 dark:bg-[#07132f]/95 backdrop-blur-2xl rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl border border-sky-200/80 dark:border-cyan-500/30">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h3 className="text-lg font-bold text-slate-900">
@@ -535,7 +535,7 @@ export const ApplicantsPage = () => {
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
                   {statusModalApp.student_details?.full_name || 'Candidate'} &bull;{' '}
-                  <span className="text-blue-700 font-medium">{job?.title || 'Role'}</span>
+                  <span className="text-cyan-700 dark:text-cyan-300 font-medium">{job?.title || 'Role'}</span>
                 </p>
               </div>
               <button
@@ -590,8 +590,8 @@ export const ApplicantsPage = () => {
                           title={shortcut.text}
                           className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
                             isSelected
-                              ? 'bg-sky-600 text-white border-sky-600 shadow-xs'
-                              : 'bg-sky-500/10 border-sky-300/60 dark:border-sky-500/40 text-sky-900 hover:bg-sky-500/20'
+                              ? 'bg-cyan-600 text-white border-cyan-500 shadow-xs'
+                              : 'bg-cyan-500/12 border-cyan-400/55 text-cyan-900 dark:text-cyan-200 hover:bg-cyan-500/22'
                           }`}
                         >
                           + {shortcut.label}

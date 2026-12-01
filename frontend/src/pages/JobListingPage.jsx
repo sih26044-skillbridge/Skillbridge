@@ -62,10 +62,10 @@ export const JobListingPage = () => {
   };
 
   const typeBadgeStyle = (type) => {
-    if (type === 'Internship') return 'bg-sky-500/14 text-sky-800 border-sky-300/65';
-    if (type === 'Full-time') return 'bg-indigo-500/14 text-indigo-800 border-indigo-300/65';
-    if (type === 'Remote') return 'bg-teal-500/14 text-teal-800 border-teal-300/65';
-    return 'bg-amber-500/14 text-amber-900 border-amber-300/65';
+    if (type === 'Internship') return 'bg-cyan-500/14 text-cyan-900 dark:text-cyan-200 border-cyan-400/55';
+    if (type === 'Full-time') return 'bg-blue-900/12 dark:bg-blue-500/18 text-blue-900 dark:text-sky-200 border-blue-400/50';
+    if (type === 'Remote') return 'bg-sky-500/14 text-sky-900 dark:text-sky-200 border-sky-400/55';
+    return 'bg-amber-500/14 text-amber-900 border-amber-400/55';
   };
 
   return (
@@ -78,17 +78,16 @@ export const JobListingPage = () => {
           </p>
         </div>
         {!loading && (
-          <span className="text-xs font-semibold text-sky-800 px-3 py-1 rounded-full bg-sky-500/12 border border-sky-300/60 tabular-nums self-start sm:self-auto">
+          <span className="text-xs font-semibold text-cyan-800 dark:text-cyan-200 px-3 py-1 rounded-full bg-cyan-500/12 border border-cyan-400/50 tabular-nums self-start sm:self-auto">
             {jobs.length} {jobs.length === 1 ? 'role' : 'roles'} found
           </span>
         )}
       </div>
 
-      {/* Glass Filter Bar */}
       <div className="p-4 rounded-2xl glass-panel">
         <form onSubmit={handleSearchSubmit} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <div className="relative">
-            <Search className="w-4 h-4 text-sky-600/70 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-cyan-600 dark:text-cyan-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={search}
@@ -99,7 +98,7 @@ export const JobListingPage = () => {
           </div>
 
           <div className="relative">
-            <MapPin className="w-4 h-4 text-teal-600/70 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <MapPin className="w-4 h-4 text-cyan-600 dark:text-cyan-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={location}
@@ -110,7 +109,7 @@ export const JobListingPage = () => {
           </div>
 
           <div className="relative">
-            <Tag className="w-4 h-4 text-indigo-600/70 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Tag className="w-4 h-4 text-sky-600 dark:text-sky-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={skill}
@@ -123,7 +122,7 @@ export const JobListingPage = () => {
           <select
             value={jobType}
             onChange={(e) => setJobType(e.target.value)}
-            className="w-full px-3 py-2 glass-input rounded-xl text-sm text-slate-700"
+            className="w-full px-3 py-2 glass-input rounded-xl text-sm"
           >
             <option value="">All types</option>
             <option value="Internship">Internship</option>
@@ -152,12 +151,11 @@ export const JobListingPage = () => {
         </form>
       </div>
 
-      {/* Results */}
       {loading ? (
         <LoadingSpinner text="Loading open roles..." />
       ) : jobs.length === 0 ? (
         <div className="p-12 text-center rounded-2xl glass-panel space-y-3">
-          <Briefcase className="w-10 h-10 text-sky-400 mx-auto" />
+          <Briefcase className="w-10 h-10 text-cyan-400 mx-auto" />
           <h3 className="text-base font-bold text-slate-900">No matching roles found</h3>
           <p className="text-sm text-slate-500 max-w-sm mx-auto">
             Adjust your search filters or reset them to view all open positions.
@@ -189,17 +187,17 @@ export const JobListingPage = () => {
 
                 <div>
                   <h2 className="text-base font-bold text-slate-900 line-clamp-1">
-                    <Link to={`/jobs/${job.id}`} className="hover:text-blue-700 transition-colors">
+                    <Link to={`/jobs/${job.id}`} className="hover:text-cyan-600 dark:hover:text-cyan-300 transition-colors">
                       {job.title}
                     </Link>
                   </h2>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 mt-1.5">
                     <span className="flex items-center gap-1 font-medium text-slate-700">
-                      <Building className="w-3.5 h-3.5 text-sky-600/80" />
+                      <Building className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
                       {job.company_name}
                     </span>
                     <span className="flex items-center gap-1 text-slate-500">
-                      <MapPin className="w-3.5 h-3.5 text-teal-600/80" />
+                      <MapPin className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
                       {job.location}
                     </span>
                   </div>
@@ -224,7 +222,7 @@ export const JobListingPage = () => {
               </div>
 
               <div className="pt-3 border-t border-white/75 flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-emerald-800 bg-emerald-500/10 border border-emerald-300/50 px-2.5 py-0.5 rounded-full truncate">
+                <span className="text-xs font-semibold text-emerald-800 bg-emerald-500/10 border border-emerald-400/45 px-2.5 py-0.5 rounded-full truncate">
                   {job.salary_range || 'Competitive'}
                 </span>
                 <Link

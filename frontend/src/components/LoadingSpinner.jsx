@@ -9,11 +9,11 @@ export const LoadingSpinner = ({ text = 'Loading...', size = 'md' }) => {
   };
 
   return (
-    <div className="flex flex-col items-center justify-center p-10 text-slate-600">
-      <div className="p-3.5 rounded-2xl glass-panel mb-3 shadow-[0_8px_24px_rgba(37,99,235,0.12)]">
-        <Loader2 className={`${sizeClasses[size] || sizeClasses.md} animate-spin text-blue-600`} />
+    <div className="flex flex-col items-center justify-center p-10 text-slate-600 dark:text-sky-200">
+      <div className="p-3.5 rounded-2xl glass-panel mb-3 shadow-[0_8px_24px_rgba(6,182,212,0.18)]">
+        <Loader2 className={`${sizeClasses[size] || sizeClasses.md} animate-spin text-cyan-500`} />
       </div>
-      {text && <p className="text-sm font-medium text-slate-600">{text}</p>}
+      {text && <p className="text-sm font-medium text-slate-600 dark:text-sky-200">{text}</p>}
     </div>
   );
 };

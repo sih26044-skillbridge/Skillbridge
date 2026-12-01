@@ -95,7 +95,7 @@ export const ResumeUploadPage = () => {
         </div>
       )}
 
-      <div className="glass-panel p-6 sm:p-8 rounded-2xl space-y-5 border-t-2 border-t-sky-400/75">
+      <div className="glass-panel p-6 sm:p-8 rounded-2xl space-y-5 border-t-2 border-t-cyan-400/80">
         <div
           onDragEnter={handleDrag}
           onDragLeave={handleDrag}
@@ -103,11 +103,11 @@ export const ResumeUploadPage = () => {
           onDrop={handleDrop}
           className={`border-2 border-dashed rounded-2xl p-8 sm:p-10 text-center transition-all ${
             dragActive
-              ? 'border-blue-500 bg-blue-500/10'
+              ? 'border-cyan-500 bg-cyan-500/12'
               : file
               ? 'border-emerald-400/80 bg-emerald-500/8'
-              : 'border-sky-300/70 hover:border-blue-400 bg-white/45'
-          }`}
+              : 'border-cyan-400/50 hover:border-cyan-400 bg-white/45 dark:bg-[#07132f]/50'
+            }`}
         >
           <input
             id="resume-file-input"
@@ -122,7 +122,7 @@ export const ResumeUploadPage = () => {
               className={`w-14 h-14 rounded-2xl flex items-center justify-center border shadow-sm ${
                 file
                   ? 'bg-emerald-500/15 text-emerald-700 border-emerald-300/70'
-                  : 'bg-gradient-to-br from-sky-500/15 to-indigo-500/15 text-blue-700 border-sky-300/60'
+                  : 'bg-gradient-to-br from-[#0b2250]/15 to-cyan-500/20 text-cyan-700 dark:text-cyan-300 border-cyan-400/55'
               }`}
             >
               {file ? <FileCheck className="w-7 h-7" /> : <UploadCloud className="w-7 h-7" />}
@@ -136,7 +136,7 @@ export const ResumeUploadPage = () => {
                 </p>
                 <label
                   htmlFor="resume-file-input"
-                  className="inline-block text-xs text-blue-700 hover:underline cursor-pointer font-semibold pt-1"
+                  className="inline-block text-xs text-cyan-700 dark:text-cyan-300 hover:underline cursor-pointer font-semibold pt-1"
                 >
                   Choose another file
                 </label>
@@ -149,9 +149,9 @@ export const ResumeUploadPage = () => {
                 <p className="text-xs text-slate-500">PDF documents up to 10 MB</p>
                 <label
                   htmlFor="resume-file-input"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-500/12 border border-sky-300/70 hover:bg-sky-500/20 text-sky-900 text-xs font-semibold cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-cyan-500/14 border border-cyan-400/60 hover:bg-cyan-500/22 text-cyan-900 dark:text-cyan-200 text-xs font-semibold cursor-pointer transition-colors"
                 >
-                  <FileText className="w-3.5 h-3.5 text-sky-700" />
+                  <FileText className="w-3.5 h-3.5 text-cyan-700 dark:text-cyan-300" />
                   Select PDF file
                 </label>
               </div>
@@ -217,7 +217,7 @@ export const ResumeUploadPage = () => {
           </div>
 
           <div className="space-y-2.5">
-            <h3 className="text-xs font-semibold text-indigo-800 uppercase tracking-wider">
+            <h3 className="text-xs font-semibold text-cyan-700 dark:text-cyan-300 uppercase tracking-wider">
               Extracted Soft Skills
             </h3>
             {(result.extracted_soft_skills || []).length === 0 ? (
