@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { AuthBackground } from '../components/AuthBackground';
 import {
   GraduationCap,
@@ -27,6 +28,7 @@ export const RegisterPage = ({ initialRole = 'student' }) => {
   const [loading, setLoading] = useState(false);
 
   const { register } = useAuth();
+  const { notify } = useToast();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -52,6 +54,7 @@ export const RegisterPage = ({ initialRole = 'student' }) => {
 
     try {
       const user = await register(payload);
+      notify('Account created successfully.', 'success');
       if (user.role === 'recruiter') {
         navigate('/recruiter/dashboard');
       } else {

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { jobService } from '../services/job.service';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { SkillBadge } from '../components/SkillBadge';
 import { ArrowRight, AlertCircle, Plus } from 'lucide-react';
 
@@ -15,6 +16,7 @@ const COMMON_SKILLS = [
 
 export const PostJobPage = () => {
   const { user } = useAuth();
+  const { notify } = useToast();
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
@@ -67,6 +69,7 @@ export const PostJobPage = () => {
         ...formData,
         skills,
       });
+      notify('Job posted successfully.', 'success');
       navigate('/recruiter/jobs');
     } catch (err) {
       const msg = err.response?.data?.detail || 'Failed to create job posting. Please check all fields.';

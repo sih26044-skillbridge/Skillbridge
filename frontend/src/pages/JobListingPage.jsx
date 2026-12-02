@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { jobService } from '../services/job.service';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { SkillBadge } from '../components/SkillBadge';
+import { useToast } from '../context/ToastContext';
 import {
   Search,
   MapPin,
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react';
 
 export const JobListingPage = () => {
+  const { notify } = useToast();
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -39,6 +41,7 @@ export const JobListingPage = () => {
       setJobs(data);
     } catch (err) {
       console.error('Error fetching jobs:', err);
+      notify('Failed to load job listings.', 'error');
     } finally {
       setLoading(false);
     }

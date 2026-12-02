@@ -6,13 +6,12 @@ import { useAuth } from '../context/AuthContext';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { SkillBadge } from '../components/SkillBadge';
 import { MatchScoreBadge } from '../components/MatchScoreBadge';
+import { useToast } from '../context/ToastContext';
 import {
   Building,
   MapPin,
   Send,
   ExternalLink,
-  CheckCircle,
-  AlertCircle,
   ArrowLeft,
   Check,
   Banknote,
@@ -23,13 +22,13 @@ import {
 export const JobDetailPage = () => {
   const { id } = useParams();
   const { isAuthenticated, isStudent } = useAuth();
+  const { notify } = useToast();
 
   const [job, setJob] = useState(null);
   const [loading, setLoading] = useState(true);
   const [applying, setApplying] = useState(false);
   const [coverLetter, setCoverLetter] = useState('');
   const [showApplyModal, setShowApplyModal] = useState(false);
-  const [notification, setNotification] = useState(null);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
 
   const fetchJob = async () => {
@@ -39,7 +38,7 @@ export const JobDetailPage = () => {
       setJob(data);
     } catch (err) {
       console.error(err);
-      setNotification({ type: 'error', message: 'Failed to load job details.' });
+      notify('Failed to load job details.', 'error');
     } finally {
       setLoading(false);
     }
@@ -51,8 +50,6 @@ export const JobDetailPage = () => {
 
   const handleDownloadPdf = async () => {
     setDownloadingPdf(true);
-    setNotification(null);
-
     try {
       const pdfBlob = await jobService.downloadJobPdf(id);
       const downloadUrl = window.URL.createObjectURL(pdfBlob);
@@ -70,7 +67,7 @@ export const JobDetailPage = () => {
       window.URL.revokeObjectURL(downloadUrl);
     } catch (err) {
       console.error(err);
-      setNotification({ type: 'error', message: 'Failed to download the job profile.' });
+      notify('Failed to download the job profile.', 'error');
     } finally {
       setDownloadingPdf(false);
     }
@@ -79,19 +76,14 @@ export const JobDetailPage = () => {
   const handleApply = async (e) => {
     e.preventDefault();
     setApplying(true);
-    setNotification(null);
-
     try {
       await applicationService.applyJob(job.id, coverLetter);
-      setNotification({
-        type: 'success',
-        message: 'Application submitted. Track status updates in My Applications.',
-      });
+      notify('Application submitted. Track status updates in My Applications.', 'success');
       setShowApplyModal(false);
       await fetchJob();
     } catch (err) {
       const msg = err.response?.data?.detail || 'Failed to submit application.';
-      setNotification({ type: 'error', message: msg });
+      notify(msg, 'error');
     } finally {
       setApplying(false);
     }
@@ -136,22 +128,6 @@ export const JobDetailPage = () => {
           {downloadingPdf ? 'Preparing PDF...' : 'Download job profile'}
         </button>
       </div>
-
-      {notification && (
-        <div
-          className={`p-4 rounded-2xl backdrop-blur-md flex items-center gap-3 text-sm border ${notification.type === 'success'
-            ? 'bg-emerald-500/12 text-emerald-900 border-emerald-300/70'
-            : 'bg-rose-500/12 text-rose-900 border-rose-300/70'
-            }`}
-        >
-          {notification.type === 'success' ? (
-            <CheckCircle className="w-5 h-5 text-emerald-600 shrink-0" />
-          ) : (
-            <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
-          )}
-          <span>{notification.message}</span>
-        </div>
-      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-8 glass-panel p-6 sm:p-8 rounded-2xl space-y-6 border-t-2 border-t-cyan-400/80">

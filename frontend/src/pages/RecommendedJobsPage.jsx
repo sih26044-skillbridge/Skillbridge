@@ -14,11 +14,12 @@ import {
   CheckCircle,
   Target,
 } from 'lucide-react';
+import { useToast } from '../context/ToastContext';
 
 export const RecommendedJobsPage = () => {
+  const { notify } = useToast();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
 
   const fetchRecommendations = async () => {
     try {
@@ -27,7 +28,7 @@ export const RecommendedJobsPage = () => {
       setData(res);
     } catch (err) {
       console.error(err);
-      setError('Failed to compute job recommendations.');
+      notify('Failed to compute job recommendations.', 'error');
     } finally {
       setLoading(false);
     }
@@ -87,12 +88,6 @@ export const RecommendedJobsPage = () => {
           </span>
         </div>
       </div>
-
-      {error && (
-        <div className="p-4 rounded-2xl bg-rose-500/12 border border-rose-300/70 text-rose-800 text-sm flex items-center gap-2 backdrop-blur-md">
-          <AlertCircle className="w-4 h-4 shrink-0" /> {error}
-        </div>
-      )}
 
       {recommendations.length === 0 ? (
         <div className="p-12 text-center rounded-2xl glass-panel space-y-3">

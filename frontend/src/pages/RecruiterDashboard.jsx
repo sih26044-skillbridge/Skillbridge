@@ -4,10 +4,12 @@ import { useAuth } from '../context/AuthContext';
 import { jobService } from '../services/job.service';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { SkillBadge } from '../components/SkillBadge';
+import { useToast } from '../context/ToastContext';
 import { Briefcase, Users, PlusCircle, ArrowRight, TrendingUp } from 'lucide-react';
 
 export const RecruiterDashboard = () => {
   const { user } = useAuth();
+  const { notify } = useToast();
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -19,13 +21,14 @@ export const RecruiterDashboard = () => {
         setJobs(jobsData);
       } catch (err) {
         console.error('Error fetching recruiter jobs:', err);
+        notify('Failed to load recruiter jobs.', 'error');
       } finally {
         setLoading(false);
       }
     };
 
     fetchRecruiterData();
-  }, []);
+  }, [notify]);
 
   if (loading) {
     return <LoadingSpinner text="Loading recruiter workspace..." size="lg" />;

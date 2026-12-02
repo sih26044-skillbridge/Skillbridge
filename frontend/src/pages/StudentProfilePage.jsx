@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { studentService } from '../services/student.service';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { SkillBadge } from '../components/SkillBadge';
-import { User, Save, Plus, CheckCircle, AlertCircle } from 'lucide-react';
+import { User, Save, Plus } from 'lucide-react';
+import { useToast } from '../context/ToastContext';
 
 const SUGGESTED_SKILLS = [
   'Python', 'Java', 'JavaScript', 'React', 'Django', 'Node.js',
@@ -12,10 +13,10 @@ const SUGGESTED_SKILLS = [
 ];
 
 export const StudentProfilePage = () => {
+  const { notify } = useToast();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [notification, setNotification] = useState(null);
   const [newSkillName, setNewSkillName] = useState('');
 
   const [formData, setFormData] = useState({
@@ -43,7 +44,7 @@ export const StudentProfilePage = () => {
       });
     } catch (err) {
       console.error(err);
-      setNotification({ type: 'error', message: 'Failed to load profile details.' });
+      notify('Failed to load profile details.', 'error');
     } finally {
       setLoading(false);
     }
@@ -60,17 +61,15 @@ export const StudentProfilePage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
-    setNotification(null);
-
     try {
       const updated = await studentService.updateProfile({
         ...formData,
         graduation_year: formData.graduation_year ? parseInt(formData.graduation_year, 10) : null,
       });
       setProfile(updated);
-      setNotification({ type: 'success', message: 'Profile updated successfully.' });
+      notify('Profile updated successfully.', 'success');
     } catch {
-      setNotification({ type: 'error', message: 'Failed to save changes. Please try again.' });
+      notify('Failed to save changes. Please try again.', 'error');
     } finally {
       setSaving(false);
     }
@@ -83,20 +82,20 @@ export const StudentProfilePage = () => {
     try {
       await studentService.addSkill(name);
       setNewSkillName('');
-      setNotification({ type: 'success', message: `Added skill: ${name}` });
+      notify(`Added skill: ${name}`, 'success');
       await fetchProfile();
     } catch {
-      setNotification({ type: 'error', message: 'Could not add skill.' });
+      notify('Could not add skill.', 'error');
     }
   };
 
   const handleRemoveSkill = async (skillId, skillName) => {
     try {
       await studentService.deleteSkill(skillId);
-      setNotification({ type: 'info', message: `Removed skill: ${skillName}` });
+      notify(`Removed skill: ${skillName}`, 'info');
       await fetchProfile();
     } catch {
-      setNotification({ type: 'error', message: 'Failed to delete skill.' });
+      notify('Failed to delete skill.', 'error');
     }
   };
 
@@ -119,24 +118,6 @@ export const StudentProfilePage = () => {
           Keep your academic details, preferred role, and technical skills up to date.
         </p>
       </div>
-
-      {notification && (
-        <div
-          className={`p-4 rounded-2xl backdrop-blur-md flex items-center gap-3 text-sm border ${notification.type === 'success'
-            ? 'bg-emerald-500/12 text-emerald-900 border-emerald-300/70'
-            : notification.type === 'error'
-              ? 'bg-rose-500/12 text-rose-900 border-rose-300/70'
-              : 'bg-sky-500/12 text-sky-900 border-sky-300/70'
-            }`}
-        >
-          {notification.type === 'success' ? (
-            <CheckCircle className="w-5 h-5 text-emerald-600 shrink-0" />
-          ) : (
-            <AlertCircle className="w-5 h-5 shrink-0" />
-          )}
-          <span>{notification.message}</span>
-        </div>
-      )}
 
       <div className="glass-panel p-6 sm:p-8 rounded-2xl space-y-6 border-t-2 border-t-cyan-400/80">
         <div className="flex items-center gap-2 pb-4 border-b border-white/70 dark:border-cyan-500/20">

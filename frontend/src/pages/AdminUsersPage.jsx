@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { adminService } from '../services/admin.service';
 import { LoadingSpinner } from '../components/LoadingSpinner';
+import { useToast } from '../context/ToastContext';
 import {
   Users,
   Search,
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react';
 
 export const AdminUsersPage = () => {
+  const { notify } = useToast();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [roleFilter, setRoleFilter] = useState('');
@@ -27,13 +29,14 @@ export const AdminUsersPage = () => {
         setUsers(data || []);
       } catch (err) {
         console.error('Failed to load users:', err);
+        notify('Failed to load platform users.', 'error');
       } finally {
         setLoading(false);
       }
     };
 
     fetchUsers();
-  }, [roleFilter]);
+  }, [roleFilter, notify]);
 
   const filteredUsers = users.filter((u) => {
     const q = searchQuery.toLowerCase();

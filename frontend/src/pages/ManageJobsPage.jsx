@@ -9,14 +9,13 @@ import {
   PlusCircle,
   Trash2,
   ExternalLink,
-  AlertCircle,
-  CheckCircle,
 } from 'lucide-react';
+import { useToast } from '../context/ToastContext';
 
 export const ManageJobsPage = () => {
+  const { notify } = useToast();
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [notification, setNotification] = useState(null);
 
   const fetchJobs = async () => {
     try {
@@ -25,7 +24,7 @@ export const ManageJobsPage = () => {
       setJobs(data);
     } catch (err) {
       console.error(err);
-      setNotification({ type: 'error', message: 'Failed to load recruiter listings.' });
+      notify('Failed to load recruiter listings.', 'error');
     } finally {
       setLoading(false);
     }
@@ -42,10 +41,10 @@ export const ManageJobsPage = () => {
 
     try {
       await jobService.deleteJob(jobId);
-      setNotification({ type: 'success', message: `Job "${title}" deleted.` });
+      notify(`Job "${title}" deleted.`, 'success');
       setJobs(jobs.filter((j) => j.id !== jobId));
     } catch {
-      setNotification({ type: 'error', message: 'Failed to delete job posting.' });
+      notify('Failed to delete job posting.', 'error');
     }
   };
 
@@ -71,22 +70,6 @@ export const ManageJobsPage = () => {
           Post new role
         </Link>
       </div>
-
-      {notification && (
-        <div
-          className={`p-4 rounded-2xl backdrop-blur-md flex items-center gap-3 text-sm border ${notification.type === 'success'
-            ? 'bg-emerald-500/12 text-emerald-900 border-emerald-300/70'
-            : 'bg-rose-500/12 text-rose-900 border-rose-300/70'
-            }`}
-        >
-          {notification.type === 'success' ? (
-            <CheckCircle className="w-5 h-5 text-emerald-600 shrink-0" />
-          ) : (
-            <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
-          )}
-          <span>{notification.message}</span>
-        </div>
-      )}
 
       {jobs.length === 0 ? (
         <div className="p-12 text-center rounded-2xl glass-panel space-y-3">

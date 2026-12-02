@@ -12,8 +12,6 @@ import {
   FileText,
   ExternalLink,
   ArrowLeft,
-  CheckCircle,
-  AlertCircle,
   MapPin,
   Briefcase,
   User,
@@ -22,6 +20,7 @@ import {
   Send,
   X,
 } from 'lucide-react';
+import { useToast } from '../context/ToastContext';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api';
 const BACKEND_ORIGIN = API_BASE.replace(/\/api\/?$/, '');
@@ -100,10 +99,10 @@ const SHORTCUT_MESSAGES = {
 };
 
 export const ApplicantsPage = () => {
+  const { notify } = useToast();
   const { id } = useParams();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [notification, setNotification] = useState(null);
   const [updatingId, setUpdatingId] = useState(null);
   const [statusFilter, setStatusFilter] = useState('All');
 
@@ -120,14 +119,14 @@ export const ApplicantsPage = () => {
         setData(Array.isArray(res) ? { job: null, applicants: res } : res);
       } catch (err) {
         console.error(err);
-        setNotification({ type: 'error', message: 'Failed to load applicant list.' });
+        notify('Failed to load applicant list.', 'error');
       } finally {
         setLoading(false);
       }
     };
 
     fetchApplicants();
-  }, [id]);
+  }, [id, notify]);
 
   const openStatusModal = (app, targetStatus) => {
     setStatusModalApp(app);
@@ -146,16 +145,14 @@ export const ApplicantsPage = () => {
 
     const appId = statusModalApp.id;
     setUpdatingId(appId);
-    setNotification(null);
-
     try {
       const updated = await applicationService.updateStatus(appId, pendingStatus, statusNote.trim());
-      setNotification({
-        type: 'success',
-        message: `Updated ${statusModalApp.student_details?.full_name || 'candidate'} to "${pendingStatus}"${
+      notify(
+        `Updated ${statusModalApp.student_details?.full_name || 'candidate'} to "${pendingStatus}"${
           statusNote.trim() ? ' and sent your message.' : '.'
         }`,
-      });
+        'success'
+      );
       setData((prev) => ({
         ...prev,
         applicants: (prev?.applicants || []).map((a) =>
@@ -171,7 +168,7 @@ export const ApplicantsPage = () => {
       }));
       closeStatusModal();
     } catch {
-      setNotification({ type: 'error', message: 'Failed to update application status.' });
+      notify('Failed to update application status.', 'error');
     } finally {
       setUpdatingId(null);
     }
@@ -240,23 +237,6 @@ export const ApplicantsPage = () => {
           </div>
         )}
       </div>
-
-      {notification && (
-        <div
-          className={`p-4 rounded-2xl backdrop-blur-md flex items-center gap-3 text-sm border ${
-            notification.type === 'success'
-              ? 'bg-emerald-500/12 text-emerald-900 border-emerald-300/70'
-              : 'bg-rose-500/12 text-rose-900 border-rose-300/70'
-          }`}
-        >
-          {notification.type === 'success' ? (
-            <CheckCircle className="w-5 h-5 text-emerald-600 shrink-0" />
-          ) : (
-            <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
-          )}
-          <span>{notification.message}</span>
-        </div>
-      )}
 
       {applicants.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">

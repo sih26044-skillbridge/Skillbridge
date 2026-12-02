@@ -4,18 +4,17 @@ import { adminService } from '../services/admin.service';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import {
   Users,
-  CheckCircle,
-  AlertCircle,
   ArrowRight,
   ToggleLeft,
   ToggleRight,
 } from 'lucide-react';
+import { useToast } from '../context/ToastContext';
 
 export const AdminDashboardPage = () => {
+  const { notify } = useToast();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [togglingJobId, setTogglingJobId] = useState(null);
-  const [notification, setNotification] = useState(null);
 
   useEffect(() => {
     const fetchAdminData = async () => {
@@ -25,19 +24,20 @@ export const AdminDashboardPage = () => {
         setData(dashData);
       } catch (err) {
         console.error('Failed to load admin telemetry:', err);
+        notify('Failed to load admin dashboard data.', 'error');
       } finally {
         setLoading(false);
       }
     };
 
     fetchAdminData();
-  }, []);
+  }, [notify]);
 
   const handleToggleJob = async (jobId) => {
     try {
       setTogglingJobId(jobId);
       const res = await adminService.toggleJobActive(jobId);
-      setNotification({ type: 'success', message: res.message });
+      notify(res.message, 'success');
       setData((prev) => {
         if (!prev) return prev;
         const updatedRecentJobs = (prev.recent_jobs || []).map((j) =>
@@ -53,9 +53,8 @@ export const AdminDashboardPage = () => {
           },
         };
       });
-      setTimeout(() => setNotification(null), 4000);
     } catch {
-      setNotification({ type: 'error', message: 'Failed to update job status.' });
+      notify('Failed to update job status.', 'error');
     } finally {
       setTogglingJobId(null);
     }
@@ -95,22 +94,6 @@ export const AdminDashboardPage = () => {
           Manage Users
         </Link>
       </div>
-
-      {notification && (
-        <div
-          className={`p-4 rounded-2xl backdrop-blur-md text-sm border flex items-center gap-2 ${notification.type === 'success'
-            ? 'bg-emerald-500/12 border-emerald-300/70 text-emerald-900'
-            : 'bg-rose-500/12 border-rose-300/70 text-rose-900'
-            }`}
-        >
-          {notification.type === 'success' ? (
-            <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
-          ) : (
-            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-          )}
-          <span>{notification.message}</span>
-        </div>
-      )}
 
       {/* Color-Coded Statistics Grid */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">

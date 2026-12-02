@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { studentService } from '../services/student.service';
+import { useToast } from '../context/ToastContext';
 import { SkillBadge } from '../components/SkillBadge';
 import {
   UploadCloud,
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react';
 
 export const ResumeUploadPage = () => {
+  const { notify } = useToast();
   const [file, setFile] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [result, setResult] = useState(null);
@@ -71,6 +73,7 @@ export const ResumeUploadPage = () => {
     try {
       const response = await studentService.uploadResume(file);
       setResult(response);
+      notify('Resume uploaded and parsed successfully.', 'success');
     } catch (err) {
       const msg = err.response?.data?.detail || 'Failed to parse resume. Please ensure it is a valid PDF.';
       setError(msg);

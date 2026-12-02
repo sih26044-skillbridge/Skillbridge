@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { AuthBackground } from '../components/AuthBackground';
 import { Lock, User, AlertCircle, ArrowRight } from 'lucide-react';
 
@@ -11,6 +12,7 @@ export const LoginPage = () => {
   const [loading, setLoading] = useState(false);
 
   const { login } = useAuth();
+  const { notify } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -21,6 +23,7 @@ export const LoginPage = () => {
 
     try {
       const user = await login(username, password);
+      notify('Signed in successfully.', 'success');
       const from = location.state?.from?.pathname;
       if (from) {
         navigate(from, { replace: true });

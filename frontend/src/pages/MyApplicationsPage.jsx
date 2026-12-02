@@ -3,9 +3,11 @@ import { Link } from 'react-router-dom';
 import { applicationService } from '../services/application.service';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { MatchScoreBadge } from '../components/MatchScoreBadge';
+import { useToast } from '../context/ToastContext';
 import { Send, Building, MapPin, ExternalLink, Briefcase, MessageSquare } from 'lucide-react';
 
 export const MyApplicationsPage = () => {
+  const { notify } = useToast();
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -17,13 +19,14 @@ export const MyApplicationsPage = () => {
         setApplications(data);
       } catch (err) {
         console.error(err);
+        notify('Failed to load your applications.', 'error');
       } finally {
         setLoading(false);
       }
     };
 
     fetchApplications();
-  }, []);
+  }, [notify]);
 
   const getStatusBadge = (status) => {
     const styles = {

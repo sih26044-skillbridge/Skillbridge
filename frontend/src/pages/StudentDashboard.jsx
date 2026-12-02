@@ -7,6 +7,7 @@ import { applicationService } from '../services/application.service';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { SkillBadge } from '../components/SkillBadge';
 import { MatchScoreBadge } from '../components/MatchScoreBadge';
+import { useToast } from '../context/ToastContext';
 import {
   FileText,
   Briefcase,
@@ -15,7 +16,6 @@ import {
   MapPin,
   Plus,
   Target,
-  AlertCircle,
   TrendingUp,
   Send,
   Award,
@@ -26,13 +26,12 @@ import {
 
 export const StudentDashboard = () => {
   const { user } = useAuth();
+  const { notify } = useToast();
   const [profile, setProfile] = useState(null);
   const [recommendations, setRecommendations] = useState([]);
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [extractingProjects, setExtractingProjects] = useState(false);
-  const [projectMessage, setProjectMessage] = useState('');
 
   useEffect(() => {
     const fetchDashboardData = async () => {
@@ -47,7 +46,7 @@ export const StudentDashboard = () => {
         setRecommendations(recData.recommendations || []);
         setApplications(appData || []);
       } catch (err) {
-        setError('Failed to load dashboard metrics.');
+        notify('Failed to load dashboard metrics.', 'error');
         console.error(err);
       } finally {
         setLoading(false);
@@ -55,7 +54,7 @@ export const StudentDashboard = () => {
     };
 
     fetchDashboardData();
-  }, []);
+  }, [notify]);
 
   if (loading) {
     return <LoadingSpinner text="Loading your workspace..." size="lg" />;
@@ -71,13 +70,12 @@ export const StudentDashboard = () => {
 
   const handleExtractProjects = async () => {
     setExtractingProjects(true);
-    setProjectMessage('');
     try {
       const result = await studentService.extractProjects();
       setProfile((current) => ({ ...current, projects: result.projects || [] }));
-      setProjectMessage(result.message);
+      notify(result.message || 'Projects extracted successfully.', 'success');
     } catch (err) {
-      setProjectMessage(err.response?.data?.detail || 'Could not extract projects from your resume.');
+      notify(err.response?.data?.detail || 'Could not extract projects from your resume.', 'error');
     } finally {
       setExtractingProjects(false);
     }
@@ -133,13 +131,6 @@ export const StudentDashboard = () => {
           </Link>
         </div>
       </div>
-
-      {error && (
-        <div className="p-4 rounded-2xl bg-rose-500/12 border border-rose-300/70 text-rose-800 text-sm flex items-center gap-2 backdrop-blur-md">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
 
       {/* Color-Coded KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -371,10 +362,6 @@ export const StudentDashboard = () => {
                 {extractingProjects ? 'Extracting...' : 'Extract Projects'}
               </button>
             </div>
-
-            {projectMessage && (
-              <p className="text-xs text-slate-600" role="status">{projectMessage}</p>
-            )}
 
             {profile?.projects?.length > 0 ? (
               <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">

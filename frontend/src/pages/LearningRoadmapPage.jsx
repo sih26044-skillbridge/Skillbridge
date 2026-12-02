@@ -18,6 +18,7 @@ import { jobService } from '../services/job.service';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { SkillBadge } from '../components/SkillBadge';
 import { MatchScoreBadge } from '../components/MatchScoreBadge';
+import { useToast } from '../context/ToastContext';
 
 const getErrorMessage = (err, fallback) =>
   err.response?.data?.message ||
@@ -34,21 +35,18 @@ const getJobId = (roadmap) => {
 };
 
 export const LearningRoadmapPage = () => {
+  const { notify } = useToast();
   const [jobs, setJobs] = useState([]);
   const [roadmaps, setRoadmaps] = useState([]);
   const [selectedJobId, setSelectedJobId] = useState('');
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [updatingMilestoneId, setUpdatingMilestoneId] = useState('');
-  const [error, setError] = useState('');
-  const [notification, setNotification] = useState('');
   const [milestoneFilter, setMilestoneFilter] = useState('all');
 
   const fetchData = async (showLoader = true) => {
     try {
       if (showLoader) setLoading(true);
-      setError('');
-
       const [jobsResponse, roadmapsResponse] = await Promise.all([
         jobService.getJobs(),
         roadmapService.getRoadmaps(),
@@ -86,11 +84,12 @@ export const LearningRoadmapPage = () => {
     } catch (err) {
       console.error('Failed to load roadmap data:', err);
 
-      setError(
+      notify(
         getErrorMessage(
           err,
           'Unable to load jobs and learning roadmaps. Please try again.'
-        )
+        ),
+        'error'
       );
     } finally {
       if (showLoader) setLoading(false);
@@ -152,9 +151,6 @@ export const LearningRoadmapPage = () => {
 
     try {
       setGenerating(true);
-      setError('');
-      setNotification('');
-
       const response = await roadmapService.createRoadmap(selectedJobId);
       const updatedRoadmap = response.roadmap;
 
@@ -172,17 +168,16 @@ export const LearningRoadmapPage = () => {
         return [updatedRoadmap, ...current];
       });
 
-      setNotification(
-        response.message || 'Your learning roadmap is ready.'
-      );
+      notify(response.message || 'Your learning roadmap is ready.', 'success');
     } catch (err) {
       console.error('Failed to generate roadmap:', err);
 
-      setError(
+      notify(
         getErrorMessage(
           err,
           'Could not generate the learning roadmap. Please try again.'
-        )
+        ),
+        'error'
       );
     } finally {
       setGenerating(false);
@@ -197,9 +192,6 @@ export const LearningRoadmapPage = () => {
 
     try {
       setUpdatingMilestoneId(milestone._id);
-      setError('');
-      setNotification('');
-
       const response = await roadmapService.updateMilestone(
         currentRoadmap._id,
         milestone._id,
@@ -214,19 +206,21 @@ export const LearningRoadmapPage = () => {
         )
       );
 
-      setNotification(
+      notify(
         nextStatus === 'completed'
           ? `${milestone.skillName} marked as completed.`
-          : `${milestone.skillName} marked as pending.`
+          : `${milestone.skillName} marked as pending.`,
+        'success'
       );
     } catch (err) {
       console.error('Failed to update milestone:', err);
 
-      setError(
+      notify(
         getErrorMessage(
           err,
           'Unable to update milestone status. Please try again.'
-        )
+        ),
+        'error'
       );
     } finally {
       setUpdatingMilestoneId('');
@@ -288,8 +282,6 @@ export const LearningRoadmapPage = () => {
               onChange={(e) => {
                 setSelectedJobId(e.target.value);
                 setMilestoneFilter('all');
-                setNotification('');
-                setError('');
               }}
               className="w-full px-3.5 py-3 glass-input rounded-xl text-sm"
               disabled={jobs.length === 0}
@@ -336,20 +328,6 @@ export const LearningRoadmapPage = () => {
           </div>
         )}
       </div>
-
-      {error && (
-        <div className="p-4 rounded-2xl bg-rose-500/12 border border-rose-300/70 text-rose-800 text-sm flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          {error}
-        </div>
-      )}
-
-      {notification && (
-        <div className="p-4 rounded-2xl bg-emerald-500/12 border border-emerald-300/70 text-emerald-900 text-sm flex items-center gap-2">
-          <CheckCircle className="w-4 h-4 shrink-0" />
-          {notification}
-        </div>
-      )}
 
       {!currentRoadmap ? (
         <div className="p-10 sm:p-14 text-center rounded-2xl glass-panel space-y-4">
