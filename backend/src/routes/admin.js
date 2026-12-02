@@ -7,15 +7,10 @@ const {
   listUsers,
   toggleJobActive,
   toggleUserActive,
-  updateUserRole,
   deleteUser,
   listAdminJobs,
   deleteAdminJob,
   listAdminApplications,
-  listAdminSkills,
-  createAdminSkill,
-  updateAdminSkill,
-  deleteAdminSkill,
   sendAnnouncement,
   downloadPlatformReport,
 } = require('../controllers/adminController');
@@ -25,7 +20,6 @@ const {
   closeExpiredJobs,
   dismissJobFlags,
   bulkJobAction,
-  mergeAdminSkills,
   bulkDeleteFeedback,
   listAuditLogs,
   getAdminSettings,
@@ -39,7 +33,6 @@ router.get('/report', verifyToken, requireAdmin, downloadPlatformReport);
 router.get('/users', verifyToken, requireAdmin, listUsers);
 router.post('/users/bulk', verifyToken, requireAdmin, bulkUserAction);
 router.patch('/users/:id/toggle-active', verifyToken, requireAdmin, toggleUserActive);
-router.patch('/users/:id/role', verifyToken, requireAdmin, updateUserRole);
 router.delete('/users/:id', verifyToken, requireAdmin, deleteUser);
 
 router.patch('/recruiters/:id/verify', verifyToken, requireAdmin, verifyRecruiter);
@@ -52,12 +45,6 @@ router.patch('/jobs/:id/dismiss-flags', verifyToken, requireAdmin, dismissJobFla
 router.delete('/jobs/:id', verifyToken, requireAdmin, deleteAdminJob);
 
 router.get('/applications', verifyToken, requireAdmin, listAdminApplications);
-
-router.get('/skills', verifyToken, requireAdmin, listAdminSkills);
-router.post('/skills', verifyToken, requireAdmin, createAdminSkill);
-router.post('/skills/merge', verifyToken, requireAdmin, mergeAdminSkills);
-router.put('/skills/:id', verifyToken, requireAdmin, updateAdminSkill);
-router.delete('/skills/:id', verifyToken, requireAdmin, deleteAdminSkill);
 
 router.post('/announcements', verifyToken, requireAdmin, sendAnnouncement);
 

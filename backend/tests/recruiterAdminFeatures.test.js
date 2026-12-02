@@ -18,8 +18,6 @@ const { formatJob } = require('../src/controllers/jobController');
 const { getRecruiterAnalytics } = require('../src/controllers/recruiterController');
 const {
   toggleUserActive,
-  updateUserRole,
-  createAdminSkill,
   sendAnnouncement,
   downloadPlatformReport,
 } = require('../src/controllers/adminController');
@@ -45,7 +43,7 @@ const createResponse = () => ({
   },
 });
 
-test('admin cannot suspend or demote their own account', async () => {
+test('admin cannot suspend their own account', async () => {
   const adminId = new mongoose.Types.ObjectId();
 
   const toggleRes = createResponse();
@@ -55,14 +53,6 @@ test('admin cannot suspend or demote their own account', async () => {
     assert.fail
   );
   assert.equal(toggleRes.statusCode, 400);
-
-  const roleRes = createResponse();
-  await updateUserRole(
-    { user: { _id: adminId }, params: { id: adminId.toString() }, body: { role: 'student' } },
-    roleRes,
-    assert.fail
-  );
-  assert.equal(roleRes.statusCode, 400);
 });
 
 test('admin can toggle user active state for another user', async (t) => {
@@ -94,33 +84,6 @@ test('admin can toggle user active state for another user', async (t) => {
   assert.equal(targetUser.isActive, false);
   assert.equal(targetUser.saveCalled, true);
   assert.equal(res.body.is_active, false);
-});
-
-test('admin skill creation rejects case-insensitive duplicates and saves new skill', async (t) => {
-  const origFindOne = Skill.findOne;
-  const origCreate = Skill.create;
-  t.after(() => {
-    Skill.findOne = origFindOne;
-    Skill.create = origCreate;
-  });
-
-  Skill.findOne = async () => ({ _id: new mongoose.Types.ObjectId(), name: 'Python' });
-  Skill.create = assert.fail;
-  const dupRes = createResponse();
-  await createAdminSkill({ body: { name: 'python', category: 'General' } }, dupRes, assert.fail);
-  assert.equal(dupRes.statusCode, 400);
-
-  Skill.findOne = async () => null;
-  Skill.create = async (data) => ({
-    _id: new mongoose.Types.ObjectId(),
-    ...data,
-    createdAt: new Date(),
-  });
-  const okRes = createResponse();
-  await createAdminSkill({ body: { name: 'FastAPI', category: 'Backend' } }, okRes, assert.fail);
-  assert.equal(okRes.statusCode, 201);
-  assert.equal(okRes.body.name, 'FastAPI');
-  assert.equal(okRes.body.category, 'Backend');
 });
 
 test('admin announcement sends notifications to targeted active accounts', async (t) => {

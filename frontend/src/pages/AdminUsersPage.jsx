@@ -136,27 +136,6 @@ export const AdminUsersPage = () => {
     }
   };
 
-  const handleRoleChange = async (targetUser, newRole) => {
-    if (newRole === targetUser.role) return;
-    setBusyUserId(targetUser.id);
-    try {
-      const res = await adminService.updateUserRole(targetUser.id, newRole);
-      setUsers((prev) =>
-        prev.map((u) =>
-          u.id === targetUser.id ? { ...u, role: res.role, is_staff: res.is_staff } : u
-        )
-      );
-      if (selectedUser?.id === targetUser.id) {
-        setSelectedUser((prev) => ({ ...prev, role: res.role, is_staff: res.is_staff }));
-      }
-      notify(res.message, 'success');
-    } catch (err) {
-      notify(err.response?.data?.detail || 'Failed to update user role.', 'error');
-    } finally {
-      setBusyUserId(null);
-    }
-  };
-
   const handleVerifyRecruiter = async (targetUser, nextStatus) => {
     const profileId = targetUser.recruiter_profile?.id || targetUser.id;
     setBusyUserId(targetUser.id);
@@ -661,23 +640,19 @@ export const AdminUsersPage = () => {
                         </td>
 
                         <td className="px-4 py-4">
-                          {isSelf ? (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border capitalize bg-blue-900/15 text-blue-900 dark:text-cyan-200 border-blue-400/60">
-                              <Shield className="w-3 h-3 mr-1" /> {u.role} (You)
-                            </span>
-                          ) : (
-                            <select
-                              aria-label={`Role for ${u.username}`}
-                              value={u.role}
-                              disabled={busyUserId === u.id}
-                              onChange={(e) => handleRoleChange(u, e.target.value)}
-                              className="px-2.5 py-1 glass-input rounded-lg text-xs font-semibold capitalize"
-                            >
-                              <option value="student">student</option>
-                              <option value="recruiter">recruiter</option>
-                              <option value="admin">admin</option>
-                            </select>
-                          )}
+                          <span
+                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border capitalize ${
+                              u.role === 'admin'
+                                ? 'bg-blue-900/15 text-blue-900 dark:text-cyan-200 border-blue-400/60'
+                                : u.role === 'recruiter'
+                                  ? 'bg-sky-500/14 text-sky-900 dark:text-sky-200 border-sky-400/55'
+                                  : 'bg-cyan-500/14 text-cyan-900 dark:text-cyan-200 border-cyan-400/55'
+                            }`}
+                          >
+                            {u.role === 'admin' && <Shield className="w-3 h-3 mr-1" />}
+                            {u.role}
+                            {isSelf ? ' (You)' : ''}
+                          </span>
                         </td>
 
                         <td className="px-4 py-4 text-xs">

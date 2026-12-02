@@ -13,7 +13,6 @@ import {
   Send,
   X,
   Briefcase,
-  Tags,
   ClipboardList,
   ShieldCheck,
   Settings,
@@ -46,7 +45,7 @@ export const AdminDashboardPage = () => {
   const { notify } = useToast();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [range, setRange] = useState('30d');
+  const [range, setRange] = useState('7d');
   const [togglingJobId, setTogglingJobId] = useState(null);
   const [downloadingReport, setDownloadingReport] = useState(false);
 
@@ -249,7 +248,7 @@ export const AdminDashboardPage = () => {
       )}
 
       {/* Color-Coded Statistics Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
         <Link to="/admin/users" className="p-4 rounded-2xl glass-card glass-card-interactive group">
           <div className="flex items-center justify-between">
             <p className="text-[11px] font-semibold text-slate-500 uppercase">Students</p>
@@ -296,16 +295,6 @@ export const AdminDashboardPage = () => {
             {stats.total_resumes || 0}
           </p>
         </div>
-
-        <Link to="/admin/skills" className="p-4 rounded-2xl glass-card glass-card-interactive group">
-          <div className="flex items-center justify-between">
-            <p className="text-[11px] font-semibold text-slate-500 uppercase">Skill Catalog</p>
-            <ArrowRight className="w-3 h-3 text-blue-500 group-hover:translate-x-0.5 transition-transform" />
-          </div>
-          <p className="text-2xl font-bold text-blue-700 dark:text-sky-300 mt-1 tabular-nums">
-            {stats.total_skills || 0}
-          </p>
-        </Link>
       </div>
 
       {/* Time-Series Growth & Conversion Analytics */}
@@ -642,19 +631,6 @@ export const AdminDashboardPage = () => {
             <div>
               <h3 className="text-sm font-bold text-slate-900">Job Moderation</h3>
               <p className="text-xs text-slate-500">{stats.active_jobs || 0} active &bull; {rangeSummary.flagged_jobs || 0} flagged</p>
-            </div>
-          </div>
-          <ArrowRight className="w-4 h-4 text-cyan-600 dark:text-cyan-400 shrink-0" />
-        </Link>
-
-        <Link to="/admin/skills" className="glass-panel rounded-2xl p-5 flex items-center justify-between gap-3 hover:border-cyan-400/60 transition-colors">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-400/55 text-cyan-700 dark:text-cyan-300 flex items-center justify-center shrink-0">
-              <Tags className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-slate-900">Skill Catalog</h3>
-              <p className="text-xs text-slate-500">{stats.total_skills || 0} canonical skills</p>
             </div>
           </div>
           <ArrowRight className="w-4 h-4 text-cyan-600 dark:text-cyan-400 shrink-0" />

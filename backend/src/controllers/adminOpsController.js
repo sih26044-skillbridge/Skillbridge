@@ -303,79 +303,6 @@ const bulkJobAction = async (req, res, next) => {
   }
 };
 
-// POST /api/admin/skills/merge
-const mergeAdminSkills = async (req, res, next) => {
-  try {
-    const { source_skill_id: sourceId, target_skill_id: targetId } = req.body || {};
-    if (!sourceId || !targetId) {
-      return res.status(400).json({ detail: 'Both source_skill_id and target_skill_id are required.' });
-    }
-    if (String(sourceId) === String(targetId)) {
-      return res.status(400).json({ detail: 'Source and target skills must be different.' });
-    }
-
-    const [sourceSkill, targetSkill] = await Promise.all([
-      Skill.findById(sourceId),
-      Skill.findById(targetId),
-    ]);
-
-    if (!sourceSkill || !targetSkill) {
-      return res.status(404).json({ detail: 'Source or target skill not found.' });
-    }
-
-    // Reassign StudentSkill records cleanly without violating unique (studentProfile, skill) pairs
-    const sourceLinks = await StudentSkill.find({ skill: sourceSkill._id });
-    for (const link of sourceLinks) {
-      const existingTarget = await StudentSkill.findOne({
-        studentProfile: link.studentProfile,
-        skill: targetSkill._id,
-      });
-      if (existingTarget) {
-        await StudentSkill.deleteOne({ _id: link._id });
-      } else {
-        link.skill = targetSkill._id;
-        await link.save();
-      }
-    }
-
-    // Reassign Job.requiredSkills arrays while preserving uniqueness
-    const jobsWithSource = await Job.find({ requiredSkills: sourceSkill._id });
-    for (const job of jobsWithSource) {
-      const nextIds = [];
-      const seen = new Set();
-      for (const id of job.requiredSkills || []) {
-        const mapped = id.toString() === sourceSkill._id.toString() ? targetSkill._id : id;
-        const key = mapped.toString();
-        if (!seen.has(key)) {
-          seen.add(key);
-          nextIds.push(mapped);
-        }
-      }
-      job.requiredSkills = nextIds;
-      await job.save();
-    }
-
-    await Skill.deleteOne({ _id: sourceSkill._id });
-
-    await recordAdminAction({
-      req,
-      action: 'skill_merge',
-      targetType: 'skill',
-      targetId: targetSkill._id.toString(),
-      targetLabel: `${sourceSkill.name} -> ${targetSkill.name}`,
-      details: `Merged "${sourceSkill.name}" into "${targetSkill.name}" (${sourceLinks.length} student links, ${jobsWithSource.length} jobs updated)`,
-    });
-
-    return res.status(200).json({
-      message: `Merged "${sourceSkill.name}" into "${targetSkill.name}".`,
-      merged_student_links: sourceLinks.length,
-      updated_jobs: jobsWithSource.length,
-    });
-  } catch (err) {
-    next(err);
-  }
-};
-
 // POST /api/admin/feedback/bulk-delete
 const bulkDeleteFeedback = async (req, res, next) => {
   try {
@@ -539,7 +466,6 @@ module.exports = {
   closeExpiredJobs,
   dismissJobFlags,
   bulkJobAction,
-  mergeAdminSkills,
   bulkDeleteFeedback,
   listAuditLogs,
   getAdminSettings,

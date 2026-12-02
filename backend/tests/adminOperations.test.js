@@ -8,8 +8,6 @@ const {
   Notification,
   PlatformSettings,
   RecruiterProfile,
-  Skill,
-  StudentSkill,
   User,
 } = require('../src/models');
 const { createJob, reportJob } = require('../src/controllers/jobController');
@@ -18,7 +16,6 @@ const {
   bulkUserAction,
   closeExpiredJobs,
   dismissJobFlags,
-  mergeAdminSkills,
   bulkDeleteFeedback,
   listAuditLogs,
   updateAdminSettings,
@@ -211,73 +208,6 @@ test('closeExpiredJobs closes expired active jobs and records audit entry', asyn
   assert.equal(res.body.modified_count, 3);
   assert.equal(capturedFilter.isActive, true);
   assert.ok(capturedFilter.applicationDeadline.$lt instanceof Date);
-});
-
-test('mergeAdminSkills deduplicates student links and job skills cleanly', async (t) => {
-  const sourceId = new mongoose.Types.ObjectId();
-  const targetId = new mongoose.Types.ObjectId();
-  const studentA = new mongoose.Types.ObjectId();
-  const studentB = new mongoose.Types.ObjectId();
-
-  const linkB = { _id: new mongoose.Types.ObjectId(), studentProfile: studentB, skill: sourceId, saved: false, async save() { this.saved = true; } };
-  const linkA = { _id: new mongoose.Types.ObjectId(), studentProfile: studentA, skill: sourceId };
-  const jobDoc = { requiredSkills: [sourceId, targetId], saved: false, async save() { this.saved = true; } };
-
-  let deletedLinkId = null;
-  let deletedSkillId = null;
-
-  const orig = {
-    skillFindById: Skill.findById,
-    skillDeleteOne: Skill.deleteOne,
-    ssFind: StudentSkill.find,
-    ssFindOne: StudentSkill.findOne,
-    ssDeleteOne: StudentSkill.deleteOne,
-    jobFind: Job.find,
-    auditCreate: AuditLog.create,
-  };
-  t.after(() => {
-    Skill.findById = orig.skillFindById;
-    Skill.deleteOne = orig.skillDeleteOne;
-    StudentSkill.find = orig.ssFind;
-    StudentSkill.findOne = orig.ssFindOne;
-    StudentSkill.deleteOne = orig.ssDeleteOne;
-    Job.find = orig.jobFind;
-    AuditLog.create = orig.auditCreate;
-  });
-
-  Skill.findById = async (id) =>
-    id.toString() === sourceId.toString()
-      ? { _id: sourceId, name: 'ReactJS' }
-      : { _id: targetId, name: 'React' };
-  StudentSkill.find = async () => [linkA, linkB];
-  StudentSkill.findOne = async ({ studentProfile }) =>
-    studentProfile.toString() === studentA.toString() ? { _id: new mongoose.Types.ObjectId() } : null;
-  StudentSkill.deleteOne = async ({ _id }) => {
-    deletedLinkId = _id;
-  };
-  Job.find = async () => [jobDoc];
-  Skill.deleteOne = async ({ _id }) => {
-    deletedSkillId = _id;
-  };
-  AuditLog.create = async (d) => d;
-
-  const res = createResponse();
-  await mergeAdminSkills(
-    {
-      user: { _id: new mongoose.Types.ObjectId(), username: 'admin' },
-      body: { source_skill_id: sourceId.toString(), target_skill_id: targetId.toString() },
-    },
-    res,
-    assert.fail
-  );
-
-  assert.equal(res.statusCode, 200);
-  assert.equal(deletedLinkId.toString(), linkA._id.toString());
-  assert.equal(linkB.skill.toString(), targetId.toString());
-  assert.equal(linkB.saved, true);
-  assert.equal(jobDoc.requiredSkills.length, 1);
-  assert.equal(jobDoc.requiredSkills[0].toString(), targetId.toString());
-  assert.equal(deletedSkillId.toString(), sourceId.toString());
 });
 
 test('bulkUserAction excludes current admin and bulkDeleteFeedback deletes selected items', async (t) => {

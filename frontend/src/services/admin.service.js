@@ -29,11 +29,6 @@ export const adminService = {
     return response.data;
   },
 
-  async updateUserRole(userId, role) {
-    const response = await api.patch(`/admin/users/${userId}/role/`, { role });
-    return response.data;
-  },
-
   async deleteUser(userId) {
     const response = await api.delete(`/admin/users/${userId}/`);
     return response.data;
@@ -81,34 +76,6 @@ export const adminService = {
 
   async getApplications(params = {}) {
     const response = await api.get('/admin/applications/', { params });
-    return response.data;
-  },
-
-  async getSkills(params = {}) {
-    const response = await api.get('/admin/skills/', { params });
-    return response.data;
-  },
-
-  async createSkill(skillData) {
-    const response = await api.post('/admin/skills/', skillData);
-    return response.data;
-  },
-
-  async updateSkill(skillId, skillData) {
-    const response = await api.put(`/admin/skills/${skillId}/`, skillData);
-    return response.data;
-  },
-
-  async deleteSkill(skillId) {
-    const response = await api.delete(`/admin/skills/${skillId}/`);
-    return response.data;
-  },
-
-  async mergeSkills(sourceSkillId, targetSkillId) {
-    const response = await api.post('/admin/skills/merge/', {
-      source_skill_id: sourceSkillId,
-      target_skill_id: targetSkillId,
-    });
     return response.data;
   },
 

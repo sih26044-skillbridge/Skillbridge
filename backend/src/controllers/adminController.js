@@ -183,11 +183,11 @@ async function computeDashboardAnalytics(rangeKey, statusBreakdown, totalJobs, t
         ]),
         canQueryModel(StudentProfile, 'aggregate')
           ? StudentProfile.aggregate([
-              { $match: { college: { $nin: ['', null] } } },
-              { $group: { _id: '$college', students: { $sum: 1 } } },
-              { $sort: { students: -1 } },
-              { $limit: 5 },
-            ])
+            { $match: { college: { $nin: ['', null] } } },
+            { $group: { _id: '$college', students: { $sum: 1 } } },
+            { $sort: { students: -1 } },
+            { $limit: 5 },
+          ])
           : [],
       ]);
 
@@ -398,30 +398,30 @@ const listUsers = async (req, res, next) => {
         date_joined: u.dateJoined,
         student_profile: sp
           ? {
-              id: sp._id.toString(),
-              full_name: sp.fullName,
-              college: sp.college,
-              degree: sp.degree,
-              graduation_year: sp.graduationYear,
-              location: sp.location,
-            }
+            id: sp._id.toString(),
+            full_name: sp.fullName,
+            college: sp.college,
+            degree: sp.degree,
+            graduation_year: sp.graduationYear,
+            location: sp.location,
+          }
           : null,
         recruiter_profile: rp
           ? {
-              id: rp._id.toString(),
-              company_name: rp.companyName,
-              company_logo_url: rp.companyLogo
-                ? `/media/company-logos/${encodeURIComponent(rp.companyLogo)}`
-                : null,
-              company_description: rp.companyDescription || '',
-              location: rp.location,
-              company_website: rp.companyWebsite,
-              contact_email: rp.contactEmail || '',
-              contact_phone: rp.contactPhone || '',
-              verification_status: rp.verificationStatus || 'pending',
-              verification_note: rp.verificationNote || '',
-              verified_at: rp.verifiedAt || null,
-            }
+            id: rp._id.toString(),
+            company_name: rp.companyName,
+            company_logo_url: rp.companyLogo
+              ? `/media/company-logos/${encodeURIComponent(rp.companyLogo)}`
+              : null,
+            company_description: rp.companyDescription || '',
+            location: rp.location,
+            company_website: rp.companyWebsite,
+            contact_email: rp.contactEmail || '',
+            contact_phone: rp.contactPhone || '',
+            verification_status: rp.verificationStatus || 'pending',
+            verification_note: rp.verificationNote || '',
+            verified_at: rp.verifiedAt || null,
+          }
           : null,
       };
     });
@@ -522,63 +522,6 @@ const toggleUserActive = async (req, res, next) => {
     return res.status(200).json({
       message: `User '${user.username}' is now ${user.isActive ? 'active' : 'suspended'}.`,
       is_active: user.isActive,
-    });
-  } catch (err) {
-    next(err);
-  }
-};
-
-// PATCH /api/admin/users/:id/role
-const updateUserRole = async (req, res, next) => {
-  try {
-    const userId = req.params.id;
-    const { role } = req.body;
-    const allowedRoles = ['student', 'recruiter', 'admin'];
-    if (!allowedRoles.includes(role)) {
-      return res.status(400).json({ detail: `Invalid role. Allowed: ${allowedRoles.join(', ')}.` });
-    }
-
-    if (req.user._id.toString() === userId && role !== 'admin') {
-      return res.status(400).json({ detail: 'You cannot demote your own admin role.' });
-    }
-
-    const user = await User.findById(userId);
-    if (!user) return res.status(404).json({ detail: 'User not found.' });
-
-    const prevRole = user.role;
-    user.role = role;
-    user.isStaff = role === 'admin';
-    await user.save();
-
-    if (role === 'student') {
-      const existingStudent = await StudentProfile.findOne({ user: user._id });
-      if (!existingStudent) {
-        await StudentProfile.create({ user: user._id, fullName: user.username });
-      }
-    } else if (role === 'recruiter') {
-      const existingRecruiter = await RecruiterProfile.findOne({ user: user._id });
-      if (!existingRecruiter) {
-        await RecruiterProfile.create({
-          user: user._id,
-          companyName: `${user.username} Organization`,
-          contactEmail: user.email,
-        });
-      }
-    }
-
-    await recordAdminAction({
-      req,
-      action: 'user_role_change',
-      targetType: 'user',
-      targetId: user._id.toString(),
-      targetLabel: user.username,
-      details: `Role updated: ${prevRole} -> ${role}`,
-    });
-
-    return res.status(200).json({
-      message: `Updated '${user.username}' role to ${role}.`,
-      role: user.role,
-      is_staff: user.isStaff,
     });
   } catch (err) {
     next(err);
@@ -799,204 +742,6 @@ const listAdminApplications = async (req, res, next) => {
   }
 };
 
-// GET /api/admin/skills — skill catalog with supply-vs-demand & gap insights
-const listAdminSkills = async (req, res, next) => {
-  try {
-    const query = req.query || {};
-    const { hasPagination, page, limit } = parseListQuery(query);
-    const { category, search, sort } = query;
-
-    const [skills, studentUsage, jobUsage] = await Promise.all([
-      Skill.find().sort({ name: 1 }),
-      StudentSkill.aggregate([{ $group: { _id: '$skill', count: { $sum: 1 } } }]),
-      Job.aggregate([
-        { $unwind: '$requiredSkills' },
-        { $group: { _id: '$requiredSkills', count: { $sum: 1 } } },
-      ]),
-    ]);
-
-    const studentMap = new Map(studentUsage.map((s) => [s._id?.toString(), s.count]));
-    const jobMap = new Map(jobUsage.map((j) => [j._id?.toString(), j.count]));
-
-    let mapped = skills.map((s) => {
-      const idStr = s._id.toString();
-      const studentsCount = studentMap.get(idStr) || 0;
-      const jobsCount = jobMap.get(idStr) || 0;
-      return {
-        id: idStr,
-        name: s.name,
-        category: s.category || 'General',
-        students_count: studentsCount,
-        jobs_count: jobsCount,
-        gap_score: jobsCount - studentsCount,
-        created_at: s.createdAt,
-      };
-    });
-
-    const analytics = {
-      total_skills: mapped.length,
-      unused_skills_count: mapped.filter((s) => s.students_count === 0 && s.jobs_count === 0).length,
-      top_demanded: [...mapped].sort((a, b) => b.jobs_count - a.jobs_count).slice(0, 5),
-      top_gaps: [...mapped]
-        .filter((s) => s.jobs_count > 0)
-        .sort((a, b) => b.gap_score - a.gap_score || b.jobs_count - a.jobs_count)
-        .slice(0, 5),
-    };
-
-    if (category && category !== 'All') {
-      mapped = mapped.filter((s) => s.category === category);
-    }
-    const q = (search || '').trim().toLowerCase();
-    if (q) {
-      mapped = mapped.filter(
-        (s) => s.name.toLowerCase().includes(q) || s.category.toLowerCase().includes(q)
-      );
-    }
-
-    if (sort === 'most_demanded') {
-      mapped.sort((a, b) => b.jobs_count - a.jobs_count || a.name.localeCompare(b.name));
-    } else if (sort === 'biggest_gap') {
-      mapped.sort((a, b) => b.gap_score - a.gap_score || b.jobs_count - a.jobs_count);
-    } else if (sort === 'most_students') {
-      mapped.sort((a, b) => b.students_count - a.students_count || a.name.localeCompare(b.name));
-    }
-
-    if (!hasPagination) {
-      return res.status(200).json(mapped);
-    }
-
-    return res
-      .status(200)
-      .json(buildPaginatedResponse(mapped, { hasPagination, page, limit }, { analytics }));
-  } catch (err) {
-    next(err);
-  }
-};
-
-// POST /api/admin/skills
-const createAdminSkill = async (req, res, next) => {
-  try {
-    const rawName = (req.body.name || '').trim();
-    const rawCategory = (req.body.category || 'General').trim() || 'General';
-    if (!rawName) {
-      return res.status(400).json({ detail: 'Skill name is required.' });
-    }
-
-    const escaped = rawName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const existing = await Skill.findOne({ name: new RegExp(`^${escaped}$`, 'i') });
-    if (existing) {
-      return res.status(400).json({ detail: `Skill '${existing.name}' already exists.` });
-    }
-
-    const skill = await Skill.create({ name: rawName, category: rawCategory });
-
-    await recordAdminAction({
-      req,
-      action: 'skill_create',
-      targetType: 'skill',
-      targetId: skill._id.toString(),
-      targetLabel: skill.name,
-      details: `Category: ${skill.category}`,
-    });
-
-    return res.status(201).json({
-      id: skill._id.toString(),
-      name: skill.name,
-      category: skill.category,
-      students_count: 0,
-      jobs_count: 0,
-      gap_score: 0,
-      created_at: skill.createdAt,
-    });
-  } catch (err) {
-    next(err);
-  }
-};
-
-// PUT /api/admin/skills/:id
-const updateAdminSkill = async (req, res, next) => {
-  try {
-    const skill = await Skill.findById(req.params.id);
-    if (!skill) return res.status(404).json({ detail: 'Skill not found.' });
-
-    const rawName = req.body.name !== undefined ? String(req.body.name).trim() : skill.name;
-    const rawCategory =
-      req.body.category !== undefined ? String(req.body.category).trim() || 'General' : skill.category;
-
-    if (!rawName) {
-      return res.status(400).json({ detail: 'Skill name cannot be empty.' });
-    }
-
-    if (rawName.toLowerCase() !== skill.name.toLowerCase()) {
-      const escaped = rawName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const duplicate = await Skill.findOne({
-        _id: { $ne: skill._id },
-        name: new RegExp(`^${escaped}$`, 'i'),
-      });
-      if (duplicate) {
-        return res.status(400).json({ detail: `Skill '${duplicate.name}' already exists.` });
-      }
-    }
-
-    const oldName = skill.name;
-    skill.name = rawName;
-    skill.category = rawCategory;
-    await skill.save();
-
-    const [studentsCount, jobsCount] = await Promise.all([
-      StudentSkill.countDocuments({ skill: skill._id }),
-      Job.countDocuments({ requiredSkills: skill._id }),
-    ]);
-
-    await recordAdminAction({
-      req,
-      action: 'skill_update',
-      targetType: 'skill',
-      targetId: skill._id.toString(),
-      targetLabel: skill.name,
-      details: `${oldName} -> ${skill.name} (${skill.category})`,
-    });
-
-    return res.status(200).json({
-      id: skill._id.toString(),
-      name: skill.name,
-      category: skill.category,
-      students_count: studentsCount,
-      jobs_count: jobsCount,
-      gap_score: jobsCount - studentsCount,
-      created_at: skill.createdAt,
-    });
-  } catch (err) {
-    next(err);
-  }
-};
-
-// DELETE /api/admin/skills/:id
-const deleteAdminSkill = async (req, res, next) => {
-  try {
-    const skill = await Skill.findByIdAndDelete(req.params.id);
-    if (!skill) return res.status(404).json({ detail: 'Skill not found.' });
-
-    await Promise.all([
-      StudentSkill.deleteMany({ skill: skill._id }),
-      Job.updateMany({ requiredSkills: skill._id }, { $pull: { requiredSkills: skill._id } }),
-    ]);
-
-    await recordAdminAction({
-      req,
-      action: 'skill_delete',
-      targetType: 'skill',
-      targetId: skill._id.toString(),
-      targetLabel: skill.name,
-      details: `Removed skill "${skill.name}" from catalog`,
-    });
-
-    return res.status(200).json({ message: `Deleted skill '${skill.name}'.` });
-  } catch (err) {
-    next(err);
-  }
-};
-
 // POST /api/admin/announcements — broadcast notification to platform users
 const sendAnnouncement = async (req, res, next) => {
   try {
@@ -1118,15 +863,10 @@ module.exports = {
   listUsers,
   toggleJobActive,
   toggleUserActive,
-  updateUserRole,
   deleteUser,
   listAdminJobs,
   deleteAdminJob,
   listAdminApplications,
-  listAdminSkills,
-  createAdminSkill,
-  updateAdminSkill,
-  deleteAdminSkill,
   sendAnnouncement,
   downloadPlatformReport,
 };

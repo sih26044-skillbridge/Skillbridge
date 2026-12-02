@@ -36,7 +36,6 @@ import { RecruiterApplicantsPage } from './pages/RecruiterApplicantsPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { AdminUsersPage } from './pages/AdminUsersPage';
 import { AdminJobsPage } from './pages/AdminJobsPage';
-import { AdminSkillsPage } from './pages/AdminSkillsPage';
 import { AdminApplicationsPage } from './pages/AdminApplicationsPage';
 import { AdminAuditLogsPage } from './pages/AdminAuditLogsPage';
 import { AdminSettingsPage } from './pages/AdminSettingsPage';
@@ -259,14 +258,6 @@ export default function App() {
                   element={
                     <ProtectedRoute allowedRoles={['admin']}>
                       <AdminApplicationsPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="admin/skills"
-                  element={
-                    <ProtectedRoute allowedRoles={['admin']}>
-                      <AdminSkillsPage />
                     </ProtectedRoute>
                   }
                 />
