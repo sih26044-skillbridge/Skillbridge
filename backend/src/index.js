@@ -58,6 +58,7 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 // ─── STATIC FILES ────────────────────────────────────────────────────────────
 app.use('/media/resumes', express.static(path.join(__dirname, '../uploads')));
 app.use('/media/profile-pictures', express.static(path.join(__dirname, '../uploads/profile-pictures')));
+app.use('/media/company-logos', express.static(path.join(__dirname, '../uploads/company-logos')));
 
 // ─── HEALTH CHECK ───────────────────────────────────────────────────────────
 app.get('/api/health', (req, res) =>

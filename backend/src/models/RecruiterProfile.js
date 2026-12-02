@@ -4,6 +4,7 @@ const recruiterProfileSchema = new mongoose.Schema(
   {
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, unique: true },
     companyName: { type: String, required: true },
+    companyLogo: { type: String, default: '' },
     companyWebsite: { type: String, default: '' },
     companyDescription: { type: String, default: '' },
     location: { type: String, default: '' },
