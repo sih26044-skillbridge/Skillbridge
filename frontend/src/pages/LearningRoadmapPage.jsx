@@ -1,4 +1,3 @@
-
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -43,6 +42,7 @@ export const LearningRoadmapPage = () => {
   const [updatingMilestoneId, setUpdatingMilestoneId] = useState('');
   const [error, setError] = useState('');
   const [notification, setNotification] = useState('');
+  const [milestoneFilter, setMilestoneFilter] = useState('all');
 
   const fetchData = async (showLoader = true) => {
     try {
@@ -120,7 +120,32 @@ export const LearningRoadmapPage = () => {
     (milestone) => milestone.status === 'completed'
   ).length;
 
+  const pendingCount = milestones.filter(
+    (milestone) => milestone.status === 'pending'
+  ).length;
+
   const progress = currentRoadmap?.progress ?? 0;
+
+  const sortedMilestones = useMemo(
+    () => [...milestones].sort((a, b) => a.order - b.order),
+    [milestones]
+  );
+
+  const filteredMilestones = useMemo(() => {
+    if (milestoneFilter === 'completed') {
+      return sortedMilestones.filter(
+        (milestone) => milestone.status === 'completed'
+      );
+    }
+
+    if (milestoneFilter === 'pending') {
+      return sortedMilestones.filter(
+        (milestone) => milestone.status === 'pending'
+      );
+    }
+
+    return sortedMilestones;
+  }, [sortedMilestones, milestoneFilter]);
 
   const handleGenerate = async () => {
     if (!selectedJobId || generating) return;
@@ -262,6 +287,7 @@ export const LearningRoadmapPage = () => {
               value={selectedJobId}
               onChange={(e) => {
                 setSelectedJobId(e.target.value);
+                setMilestoneFilter('all');
                 setNotification('');
                 setError('');
               }}
@@ -464,7 +490,7 @@ export const LearningRoadmapPage = () => {
           </div>
 
           <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="text-lg font-bold text-slate-900">
                   Learning Milestones
@@ -475,9 +501,31 @@ export const LearningRoadmapPage = () => {
                 </p>
               </div>
 
-              <span className="text-xs font-semibold text-slate-600">
-                {milestones.length} total milestones
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                {[
+                  { label: 'All', value: 'all', count: milestones.length },
+                  { label: 'Pending', value: 'pending', count: pendingCount },
+                  {
+                    label: 'Completed',
+                    value: 'completed',
+                    count: completedCount,
+                  },
+                ].map((filter) => (
+                  <button
+                    key={filter.value}
+                    type="button"
+                    onClick={() => setMilestoneFilter(filter.value)}
+                    aria-pressed={milestoneFilter === filter.value}
+                    className={`px-3 py-2 rounded-lg text-xs font-semibold border transition-colors ${
+                      milestoneFilter === filter.value
+                        ? 'bg-cyan-500/15 border-cyan-500 text-cyan-800 dark:text-cyan-300'
+                        : 'glass-subtle border-white/50 text-slate-600 hover:border-cyan-400'
+                    }`}
+                  >
+                    {filter.label} ({filter.count})
+                  </button>
+                ))}
+              </div>
             </div>
 
             {milestones.length === 0 ? (
@@ -492,110 +540,119 @@ export const LearningRoadmapPage = () => {
                   There are no missing skills to add to your learning plan.
                 </p>
               </div>
+            ) : filteredMilestones.length === 0 ? (
+              <div className="p-8 text-center rounded-2xl glass-panel space-y-2">
+                <CheckCircle className="w-8 h-8 mx-auto text-emerald-500" />
+
+                <h3 className="font-bold text-slate-900">
+                  No {milestoneFilter} milestones
+                </h3>
+
+                <p className="text-xs text-slate-500">
+                  Try selecting another filter to view your learning milestones.
+                </p>
+              </div>
             ) : (
               <div className="space-y-3">
-                {milestones
-                  .slice()
-                  .sort((a, b) => a.order - b.order)
-                  .map((milestone) => {
-                    const completed = milestone.status === 'completed';
-                    const updating =
-                      updatingMilestoneId === milestone._id;
+                {filteredMilestones.map((milestone) => {
+                  const completed = milestone.status === 'completed';
+                  const updating =
+                    updatingMilestoneId === milestone._id;
 
-                    return (
-                      <div
-                        key={milestone._id}
-                        className={`p-4 sm:p-5 rounded-2xl glass-card border transition-colors ${
-                          completed
-                            ? 'border-emerald-300/60'
-                            : 'border-white/60 dark:border-cyan-500/15'
-                        }`}
-                      >
-                        <div className="flex items-start gap-3">
-                          <button
-                            type="button"
-                            onClick={() => handleMilestoneToggle(milestone)}
-                            disabled={Boolean(updatingMilestoneId)}
-                            aria-label={
-                              completed
-                                ? `Mark ${milestone.skillName} as pending`
-                                : `Mark ${milestone.skillName} as completed`
-                            }
-                            className="mt-0.5 shrink-0 disabled:opacity-50"
-                          >
-                            {completed ? (
-                              <CheckCircle className="w-6 h-6 text-emerald-600" />
-                            ) : (
-                              <Circle className="w-6 h-6 text-slate-400 hover:text-cyan-600 transition-colors" />
-                            )}
-                          </button>
+                  return (
+                    <div
+                      key={milestone._id}
+                      className={`p-4 sm:p-5 rounded-2xl glass-card border transition-colors ${
+                        completed
+                          ? 'border-emerald-300/60'
+                          : 'border-white/60 dark:border-cyan-500/15'
+                      }`}
+                    >
+                      <div className="flex items-start gap-3">
+                        <button
+                          type="button"
+                          onClick={() => handleMilestoneToggle(milestone)}
+                          disabled={Boolean(updatingMilestoneId)}
+                          aria-label={
+                            completed
+                              ? `Mark ${milestone.skillName} as pending`
+                              : `Mark ${milestone.skillName} as completed`
+                          }
+                          className="mt-0.5 shrink-0 disabled:opacity-50"
+                        >
+                          {completed ? (
+                            <CheckCircle className="w-6 h-6 text-emerald-600" />
+                          ) : (
+                            <Circle className="w-6 h-6 text-slate-400 hover:text-cyan-600 transition-colors" />
+                          )}
+                        </button>
 
-                          <div className="flex-1 min-w-0 space-y-2">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-800 dark:text-cyan-300">
-                                Step {milestone.order}
-                              </span>
+                        <div className="flex-1 min-w-0 space-y-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-800 dark:text-cyan-300">
+                              Step {milestone.order}
+                            </span>
 
-                              <span
-                                className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
-                                  completed
-                                    ? 'bg-emerald-500/10 text-emerald-800 border-emerald-300/70'
-                                    : 'bg-amber-500/10 text-amber-800 border-amber-300/70'
-                                }`}
-                              >
-                                {completed ? 'Completed' : 'Pending'}
-                              </span>
-                            </div>
-
-                            <h3
-                              className={`text-base font-bold ${
+                            <span
+                              className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
                                 completed
-                                  ? 'text-emerald-800 dark:text-emerald-300'
-                                  : 'text-slate-900'
+                                  ? 'bg-emerald-500/10 text-emerald-800 border-emerald-300/70'
+                                  : 'bg-amber-500/10 text-amber-800 border-amber-300/70'
                               }`}
                             >
-                              {milestone.title}
-                            </h3>
+                              {completed ? 'Completed' : 'Pending'}
+                            </span>
+                          </div>
 
-                            <p className="text-xs text-slate-600 leading-relaxed">
-                              {milestone.description}
-                            </p>
+                          <h3
+                            className={`text-base font-bold ${
+                              completed
+                                ? 'text-emerald-800 dark:text-emerald-300'
+                                : 'text-slate-900'
+                            }`}
+                          >
+                            {milestone.title}
+                          </h3>
 
-                            <div className="flex flex-wrap items-center gap-3 pt-1">
-                              {milestone.resourceUrl && (
-                                <a
-                                  href={milestone.resourceUrl}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-800 dark:text-cyan-300 hover:underline"
-                                >
-                                  <BookOpen className="w-3.5 h-3.5" />
-                                  Learning resource
-                                  <ArrowUpRight className="w-3 h-3" />
-                                </a>
-                              )}
+                          <p className="text-xs text-slate-600 leading-relaxed">
+                            {milestone.description}
+                          </p>
 
-                              {completed && milestone.completedAt && (
-                                <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
-                                  <Clock className="w-3 h-3" />
-                                  Completed{' '}
-                                  {new Date(
-                                    milestone.completedAt
-                                  ).toLocaleDateString()}
-                                </span>
-                              )}
+                          <div className="flex flex-wrap items-center gap-3 pt-1">
+                            {milestone.resourceUrl && (
+                              <a
+                                href={milestone.resourceUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-800 dark:text-cyan-300 hover:underline"
+                              >
+                                <BookOpen className="w-3.5 h-3.5" />
+                                Learning resource
+                                <ArrowUpRight className="w-3 h-3" />
+                              </a>
+                            )}
 
-                              {updating && (
-                                <span className="text-[11px] text-cyan-700">
-                                  Updating...
-                                </span>
-                              )}
-                            </div>
+                            {completed && milestone.completedAt && (
+                              <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                                <Clock className="w-3 h-3" />
+                                Completed{' '}
+                                {new Date(
+                                  milestone.completedAt
+                                ).toLocaleDateString()}
+                              </span>
+                            )}
+
+                            {updating && (
+                              <span className="text-[11px] text-cyan-700">
+                                Updating...
+                              </span>
+                            )}
                           </div>
                         </div>
                       </div>
-                    );
-                  })}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
