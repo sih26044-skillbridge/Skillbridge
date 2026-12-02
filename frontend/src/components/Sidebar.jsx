@@ -17,6 +17,9 @@ import {
   GraduationCap,
   MessageSquare,
   BarChart3,
+  Building,
+  Tags,
+  ClipboardList,
 } from 'lucide-react';
 
 export const Sidebar = ({ mobileOpen = false, onClose }) => {
@@ -49,6 +52,8 @@ export const Sidebar = ({ mobileOpen = false, onClose }) => {
     { name: 'Overview', to: '/recruiter/dashboard', icon: LayoutDashboard },
     { name: 'Post a Role', to: '/recruiter/post-job', icon: PlusCircle },
     { name: 'Manage Listings', to: '/recruiter/jobs', icon: Briefcase },
+    { name: 'All Applicants', to: '/recruiter/applicants', icon: Users },
+    { name: 'Company Profile', to: '/recruiter/profile', icon: Building },
     { name: 'Browse All Jobs', to: '/jobs', icon: Search },
     { name: 'Feedback', to: '/recruiter/feedback', icon: MessageSquare },
   ];
@@ -56,7 +61,9 @@ export const Sidebar = ({ mobileOpen = false, onClose }) => {
   const adminLinks = [
     { name: 'Overview', to: '/admin/dashboard', icon: LayoutDashboard },
     { name: 'Users Directory', to: '/admin/users', icon: Users },
-    { name: 'All Job Postings', to: '/jobs', icon: Briefcase },
+    { name: 'Job Moderation', to: '/admin/jobs', icon: Briefcase },
+    { name: 'All Applications', to: '/admin/applications', icon: ClipboardList },
+    { name: 'Skill Catalog', to: '/admin/skills', icon: Tags },
     { name: 'Manage Feedback', to: '/admin/feedback', icon: MessageSquare },
   ];
 
@@ -106,21 +113,19 @@ export const Sidebar = ({ mobileOpen = false, onClose }) => {
                   to={link.to}
                   onClick={onClose}
                   className={({ isActive }) =>
-                    `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                      isActive
-                        ? 'bg-gradient-to-r from-[#0b2250] via-[#0e4a80] to-cyan-600 text-white font-semibold shadow-[0_8px_22px_rgba(6,182,212,0.28)] border border-cyan-400/35'
-                        : 'text-slate-700 dark:text-sky-100/80 hover:text-[#0b1938] dark:hover:text-white hover:bg-white/75 dark:hover:bg-[#0e204b]/80'
+                    `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${isActive
+                      ? 'bg-gradient-to-r from-[#0b2250] via-[#0e4a80] to-cyan-600 text-white font-semibold shadow-[0_8px_22px_rgba(6,182,212,0.28)] border border-cyan-400/35'
+                      : 'text-slate-700 dark:text-sky-100/80 hover:text-[#0b1938] dark:hover:text-white hover:bg-white/75 dark:hover:bg-[#0e204b]/80'
                     }`
                   }
                 >
                   {({ isActive }) => (
                     <>
                       <Icon
-                        className={`w-4 h-4 shrink-0 ${
-                          isActive
-                            ? 'text-cyan-200'
-                            : 'text-cyan-600 dark:text-cyan-400/80'
-                        }`}
+                        className={`w-4 h-4 shrink-0 ${isActive
+                          ? 'text-cyan-200'
+                          : 'text-cyan-600 dark:text-cyan-400/80'
+                          }`}
                       />
                       <span className="truncate">{link.name}</span>
                     </>

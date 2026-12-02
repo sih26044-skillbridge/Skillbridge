@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { adminService } from '../services/admin.service';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { useToast } from '../context/ToastContext';
+import { useAuth } from '../context/AuthContext';
 import {
   Users,
   Search,
@@ -10,16 +11,23 @@ import {
   Shield,
   Filter,
   CheckCircle,
+  Ban,
+  Trash2,
+  Eye,
+  X,
   Calendar,
   Mail,
 } from 'lucide-react';
 
 export const AdminUsersPage = () => {
+  const { user: currentUser } = useAuth();
   const { notify } = useToast();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [roleFilter, setRoleFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [busyUserId, setBusyUserId] = useState(null);
+  const [selectedUser, setSelectedUser] = useState(null);
 
   useEffect(() => {
     const fetchUsers = async () => {
@@ -37,6 +45,66 @@ export const AdminUsersPage = () => {
 
     fetchUsers();
   }, [roleFilter, notify]);
+
+  const handleToggleUserActive = async (targetUser) => {
+    setBusyUserId(targetUser.id);
+    try {
+      const res = await adminService.toggleUserActive(targetUser.id);
+      setUsers((prev) =>
+        prev.map((u) => (u.id === targetUser.id ? { ...u, is_active: res.is_active } : u))
+      );
+      if (selectedUser?.id === targetUser.id) {
+        setSelectedUser((prev) => ({ ...prev, is_active: res.is_active }));
+      }
+      notify(res.message, 'success');
+    } catch (err) {
+      notify(err.response?.data?.detail || 'Failed to update user status.', 'error');
+    } finally {
+      setBusyUserId(null);
+    }
+  };
+
+  const handleRoleChange = async (targetUser, newRole) => {
+    if (newRole === targetUser.role) return;
+    setBusyUserId(targetUser.id);
+    try {
+      const res = await adminService.updateUserRole(targetUser.id, newRole);
+      setUsers((prev) =>
+        prev.map((u) =>
+          u.id === targetUser.id ? { ...u, role: res.role, is_staff: res.is_staff } : u
+        )
+      );
+      if (selectedUser?.id === targetUser.id) {
+        setSelectedUser((prev) => ({ ...prev, role: res.role, is_staff: res.is_staff }));
+      }
+      notify(res.message, 'success');
+    } catch (err) {
+      notify(err.response?.data?.detail || 'Failed to update user role.', 'error');
+    } finally {
+      setBusyUserId(null);
+    }
+  };
+
+  const handleDeleteUser = async (targetUser) => {
+    if (
+      !window.confirm(
+        `Delete account "${targetUser.username}" (${targetUser.email})? All associated profiles, applications, and postings will be removed.`
+      )
+    ) {
+      return;
+    }
+    setBusyUserId(targetUser.id);
+    try {
+      const res = await adminService.deleteUser(targetUser.id);
+      setUsers((prev) => prev.filter((u) => u.id !== targetUser.id));
+      if (selectedUser?.id === targetUser.id) setSelectedUser(null);
+      notify(res.message, 'success');
+    } catch (err) {
+      notify(err.response?.data?.detail || 'Failed to delete user.', 'error');
+    } finally {
+      setBusyUserId(null);
+    }
+  };
 
   const filteredUsers = users.filter((u) => {
     const q = searchQuery.toLowerCase();
@@ -196,12 +264,48 @@ export const AdminUsersPage = () => {
                       {u.role}
                     </span>
                   </div>
-                  <div className="text-xs text-slate-600 pt-2 border-t border-white/70">
-                    {u.student_profile
-                      ? `${u.student_profile.full_name}${u.student_profile.college ? ` • ${u.student_profile.college}` : ''}`
-                      : u.recruiter_profile
-                        ? u.recruiter_profile.company_name
-                        : 'No profile details'}
+                  <div className="text-xs text-slate-600 pt-2 border-t border-white/70 dark:border-cyan-500/20 flex items-center justify-between gap-2">
+                    <span className="truncate">
+                      {u.student_profile
+                        ? `${u.student_profile.full_name}${u.student_profile.college ? ` • ${u.student_profile.college}` : ''}`
+                        : u.recruiter_profile
+                          ? u.recruiter_profile.company_name
+                          : 'No profile details'}
+                    </span>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedUser(u)}
+                        className="p-1.5 rounded-lg text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/12"
+                        title="Inspect User"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                      </button>
+                      {u.id !== currentUser?.id && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleUserActive(u)}
+                            disabled={busyUserId === u.id}
+                            className={`p-1.5 rounded-lg ${
+                              u.is_active === false ? 'text-emerald-600' : 'text-amber-600'
+                            }`}
+                            title={u.is_active === false ? 'Activate' : 'Suspend'}
+                          >
+                            {u.is_active === false ? <CheckCircle className="w-3.5 h-3.5" /> : <Ban className="w-3.5 h-3.5" />}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteUser(u)}
+                            disabled={busyUserId === u.id}
+                            className="p-1.5 rounded-lg text-rose-500"
+                            title="Delete Account"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </div>
                 </div>
               );
@@ -218,10 +322,13 @@ export const AdminUsersPage = () => {
                     <th className="px-6 py-3.5">Profile Details</th>
                     <th className="px-6 py-3.5">Joined</th>
                     <th className="px-6 py-3.5">Status</th>
+                    <th className="px-6 py-3.5 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/60 dark:divide-cyan-500/15">
                   {filteredUsers.map((u) => {
+                    const isSelf = u.id === currentUser?.id;
+                    const isUserActive = u.is_active !== false;
                     const initials = (u.username || 'U').slice(0, 2).toUpperCase();
                     const roleBadge =
                       u.role === 'admin'
@@ -263,14 +370,25 @@ export const AdminUsersPage = () => {
                         </td>
 
                         <td className="px-6 py-4">
-                          <span
-                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border capitalize ${roleBadge}`}
-                          >
-                            {u.role === 'student' && <GraduationCap className="w-3 h-3 mr-1" />}
-                            {u.role === 'recruiter' && <Building className="w-3 h-3 mr-1" />}
-                            {u.role === 'admin' && <Shield className="w-3 h-3 mr-1" />}
-                            {u.role}
-                          </span>
+                          {isSelf ? (
+                            <span
+                              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border capitalize ${roleBadge}`}
+                            >
+                              <Shield className="w-3 h-3 mr-1" /> {u.role} (You)
+                            </span>
+                          ) : (
+                            <select
+                              aria-label={`Role for ${u.username}`}
+                              value={u.role}
+                              disabled={busyUserId === u.id}
+                              onChange={(e) => handleRoleChange(u, e.target.value)}
+                              className="px-2.5 py-1 glass-input rounded-lg text-xs font-semibold capitalize"
+                            >
+                              <option value="student">student</option>
+                              <option value="recruiter">recruiter</option>
+                              <option value="admin">admin</option>
+                            </select>
+                          )}
                         </td>
 
                         <td className="px-6 py-4 text-xs">
@@ -307,15 +425,58 @@ export const AdminUsersPage = () => {
 
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-2">
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/12 text-emerald-900 border border-emerald-300/70">
-                              <CheckCircle className="w-3 h-3" /> Active
-                            </span>
+                            {isUserActive ? (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/12 text-emerald-900 border border-emerald-300/70">
+                                <CheckCircle className="w-3 h-3" /> Active
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/12 text-rose-800 border border-rose-300/70">
+                                <Ban className="w-3 h-3" /> Suspended
+                              </span>
+                            )}
                             {u.is_staff && (
                               <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-cyan-500/14 text-cyan-800 dark:text-cyan-200 border border-cyan-400/55">
                                 Staff
                               </span>
                             )}
                           </div>
+                        </td>
+
+                        <td className="px-6 py-4 text-right space-x-1 whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedUser(u)}
+                            title="Inspect Profile Details"
+                            className="p-1.5 inline-block text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/12 rounded-xl"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </button>
+                          {!isSelf && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleToggleUserActive(u)}
+                                disabled={busyUserId === u.id}
+                                title={isUserActive ? 'Suspend Account' : 'Activate Account'}
+                                className={`p-1.5 inline-block rounded-xl ${
+                                  isUserActive
+                                    ? 'text-amber-600 hover:bg-amber-500/12'
+                                    : 'text-emerald-600 hover:bg-emerald-500/12'
+                                }`}
+                              >
+                                {isUserActive ? <Ban className="w-4 h-4" /> : <CheckCircle className="w-4 h-4" />}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteUser(u)}
+                                disabled={busyUserId === u.id}
+                                title="Delete User"
+                                className="p-1.5 inline-block text-rose-500 hover:text-rose-700 hover:bg-rose-500/10 rounded-xl"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </>
+                          )}
                         </td>
                       </tr>
                     );
@@ -325,6 +486,86 @@ export const AdminUsersPage = () => {
             </div>
           </div>
         </>
+      )}
+
+      {/* User Inspection Modal */}
+      {selectedUser && (
+        <div className="fixed inset-0 z-50 bg-[#030817]/55 dark:bg-[#020614]/75 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-white/92 dark:bg-[#07132f]/95 backdrop-blur-2xl rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-sky-200/80 dark:border-cyan-500/30">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-bold text-slate-900">{selectedUser.username}</h3>
+                <p className="text-xs text-slate-500">{selectedUser.email}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedUser(null)}
+                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-4 rounded-xl glass-subtle text-xs space-y-2">
+              <div className="flex justify-between">
+                <span className="text-slate-500">Role</span>
+                <span className="font-semibold capitalize">{selectedUser.role}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Account Status</span>
+                <span className="font-semibold">
+                  {selectedUser.is_active !== false ? 'Active' : 'Suspended'}
+                </span>
+              </div>
+              {selectedUser.student_profile && (
+                <>
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Full Name</span>
+                    <span className="font-semibold">{selectedUser.student_profile.full_name}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">College</span>
+                    <span className="font-semibold">{selectedUser.student_profile.college || '—'}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Degree</span>
+                    <span className="font-semibold">{selectedUser.student_profile.degree || '—'}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Location</span>
+                    <span className="font-semibold">{selectedUser.student_profile.location || '—'}</span>
+                  </div>
+                </>
+              )}
+              {selectedUser.recruiter_profile && (
+                <>
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Company</span>
+                    <span className="font-semibold">{selectedUser.recruiter_profile.company_name}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Location</span>
+                    <span className="font-semibold">{selectedUser.recruiter_profile.location || '—'}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Website</span>
+                    <span className="font-semibold">{selectedUser.recruiter_profile.company_website || '—'}</span>
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setSelectedUser(null)}
+                className="px-4 py-2 rounded-xl btn-gradient text-xs font-semibold"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

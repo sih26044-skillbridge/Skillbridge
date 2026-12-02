@@ -8,14 +8,42 @@ import {
   ToggleLeft,
   ToggleRight,
   MessageSquare,
+  Download,
+  Megaphone,
+  Send,
+  X,
+  Briefcase,
+  Tags,
+  ClipboardList,
 } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
+
+const FUNNEL_STAGES = [
+  'Applied',
+  'Under Review',
+  'Shortlisted',
+  'Interview Scheduled',
+  'Selected',
+  'Rejected',
+  'Withdrawn',
+];
 
 export const AdminDashboardPage = () => {
   const { notify } = useToast();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [togglingJobId, setTogglingJobId] = useState(null);
+  const [downloadingReport, setDownloadingReport] = useState(false);
+
+  // Announcement modal state
+  const [announcementOpen, setAnnouncementOpen] = useState(false);
+  const [announcementForm, setAnnouncementForm] = useState({
+    target_role: 'all',
+    title: '',
+    message: '',
+    link_url: '',
+  });
+  const [sendingAnnouncement, setSendingAnnouncement] = useState(false);
 
   useEffect(() => {
     const fetchAdminData = async () => {
@@ -61,6 +89,40 @@ export const AdminDashboardPage = () => {
     }
   };
 
+  const handleDownloadReport = async () => {
+    setDownloadingReport(true);
+    try {
+      const blob = await adminService.downloadReport();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'SkillBridge_Platform_Report.pdf';
+      link.click();
+      URL.revokeObjectURL(url);
+      notify('Platform summary report downloaded.', 'success');
+    } catch {
+      notify('Failed to download platform report.', 'error');
+    } finally {
+      setDownloadingReport(false);
+    }
+  };
+
+  const handleSendAnnouncement = async (e) => {
+    e.preventDefault();
+    if (!announcementForm.title.trim() || !announcementForm.message.trim()) return;
+    setSendingAnnouncement(true);
+    try {
+      const res = await adminService.sendAnnouncement(announcementForm);
+      notify(res.message || 'Announcement dispatched.', 'success');
+      setAnnouncementOpen(false);
+      setAnnouncementForm({ target_role: 'all', title: '', message: '', link_url: '' });
+    } catch (err) {
+      notify(err.response?.data?.detail || 'Failed to send announcement.', 'error');
+    } finally {
+      setSendingAnnouncement(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
@@ -87,13 +149,32 @@ export const AdminDashboardPage = () => {
           </p>
         </div>
 
-        <Link
-          to="/admin/users"
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl btn-gradient text-xs sm:text-sm font-semibold shrink-0"
-        >
-          <Users className="w-4 h-4" />
-          Manage Users
-        </Link>
+        <div className="flex flex-wrap gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setAnnouncementOpen(true)}
+            className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl glass-subtle hover:bg-white/85 text-cyan-800 dark:text-cyan-200 text-xs sm:text-sm font-semibold transition-colors"
+          >
+            <Megaphone className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
+            Announce
+          </button>
+          <button
+            type="button"
+            onClick={handleDownloadReport}
+            disabled={downloadingReport}
+            className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl glass-subtle hover:bg-white/85 text-cyan-800 dark:text-cyan-200 text-xs sm:text-sm font-semibold disabled:opacity-50 transition-colors"
+          >
+            <Download className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
+            {downloadingReport ? 'Preparing...' : 'PDF Report'}
+          </button>
+          <Link
+            to="/admin/users"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl btn-gradient text-xs sm:text-sm font-semibold"
+          >
+            <Users className="w-4 h-4" />
+            Manage Users
+          </Link>
+        </div>
       </div>
 
       {/* Color-Coded Statistics Grid */}
@@ -125,7 +206,7 @@ export const AdminDashboardPage = () => {
         </Link>
 
         <Link
-          to="/jobs"
+          to="/admin/jobs"
           className="p-4 rounded-2xl glass-card glass-card-interactive group"
         >
           <div className="flex items-center justify-between">
@@ -137,12 +218,18 @@ export const AdminDashboardPage = () => {
           </p>
         </Link>
 
-        <div className="p-4 rounded-2xl glass-card">
-          <p className="text-[11px] font-semibold text-slate-500 uppercase">Applications</p>
+        <Link
+          to="/admin/applications"
+          className="p-4 rounded-2xl glass-card glass-card-interactive group"
+        >
+          <div className="flex items-center justify-between">
+            <p className="text-[11px] font-semibold text-slate-500 uppercase">Applications</p>
+            <ArrowRight className="w-3 h-3 text-emerald-500 group-hover:translate-x-0.5 transition-transform" />
+          </div>
           <p className="text-2xl font-bold text-emerald-700 mt-1 tabular-nums">
             {stats.total_applications || 0}
           </p>
-        </div>
+        </Link>
 
         <div className="p-4 rounded-2xl glass-card">
           <p className="text-[11px] font-semibold text-slate-500 uppercase">Resumes</p>
@@ -151,38 +238,48 @@ export const AdminDashboardPage = () => {
           </p>
         </div>
 
-        <div className="p-4 rounded-2xl glass-card">
-          <p className="text-[11px] font-semibold text-slate-500 uppercase">Skill Catalog</p>
+        <Link
+          to="/admin/skills"
+          className="p-4 rounded-2xl glass-card glass-card-interactive group"
+        >
+          <div className="flex items-center justify-between">
+            <p className="text-[11px] font-semibold text-slate-500 uppercase">Skill Catalog</p>
+            <ArrowRight className="w-3 h-3 text-blue-500 group-hover:translate-x-0.5 transition-transform" />
+          </div>
           <p className="text-2xl font-bold text-blue-700 dark:text-sky-300 mt-1 tabular-nums">
             {stats.total_skills || 0}
           </p>
-        </div>
+        </Link>
       </div>
 
       {/* Application Funnel */}
       <div className="p-5 sm:p-6 rounded-2xl glass-panel space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
           <h2 className="text-base font-bold text-slate-900">Application Distribution</h2>
-          <span className="text-xs text-slate-500">5-Stage Recruitment Funnel</span>
+          <span className="text-xs text-slate-500">Full 7-Stage Recruitment Funnel</span>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-          {['Applied', 'Under Review', 'Shortlisted', 'Rejected', 'Selected'].map((statusKey) => {
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+          {FUNNEL_STAGES.map((statusKey) => {
             const found = statusBreakdown.find((s) => s.status === statusKey);
             const count = found ? found.count : 0;
             const badgeColor =
               statusKey === 'Selected'
                 ? 'bg-emerald-500/14 border-emerald-300/75 text-emerald-900'
+                : statusKey === 'Interview Scheduled'
+                ? 'bg-sky-500/16 border-sky-400/70 text-sky-900 dark:text-cyan-200'
                 : statusKey === 'Shortlisted'
                 ? 'bg-blue-500/15 border-blue-400/65 text-blue-900 dark:text-sky-200'
                 : statusKey === 'Under Review'
                 ? 'bg-amber-500/14 border-amber-300/75 text-amber-900'
                 : statusKey === 'Rejected'
                 ? 'bg-rose-500/12 border-rose-300/75 text-rose-900'
+                : statusKey === 'Withdrawn'
+                ? 'bg-slate-500/12 border-slate-300/70 text-slate-700 dark:text-slate-200'
                 : 'bg-cyan-500/14 border-cyan-400/65 text-cyan-900 dark:text-cyan-200';
 
             return (
-              <div key={statusKey} className={`p-4 rounded-xl border text-center ${badgeColor}`}>
-                <p className="text-[11px] font-semibold uppercase tracking-wider">{statusKey}</p>
+              <div key={statusKey} className={`p-3.5 rounded-xl border text-center ${badgeColor}`}>
+                <p className="text-[10px] font-semibold uppercase tracking-wider truncate">{statusKey}</p>
                 <p className="text-2xl font-bold mt-1 tabular-nums">{count}</p>
               </div>
             );
@@ -199,10 +296,10 @@ export const AdminDashboardPage = () => {
               <p className="text-xs text-slate-500">Toggle active listing status</p>
             </div>
             <Link
-              to="/jobs"
+              to="/admin/jobs"
               className="text-xs font-semibold text-cyan-700 dark:text-cyan-300 hover:underline flex items-center gap-1 shrink-0"
             >
-              Browse all <ArrowRight className="w-3.5 h-3.5" />
+              Moderate all <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
@@ -311,8 +408,50 @@ export const AdminDashboardPage = () => {
           to="/admin/users"
           className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl btn-gradient text-xs font-semibold shrink-0 tabular-nums"
         >
-          Open directory ({(stats.total_students || 0) + (stats.total_recruiters || 0) + 1})
+          Open directory ({stats.total_users ?? (stats.total_students || 0) + (stats.total_recruiters || 0) + (stats.total_admins || 0)})
           <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
+      </div>
+
+      {/* Quick Admin Workspaces */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Link to="/admin/jobs" className="glass-panel rounded-2xl p-5 flex items-center justify-between gap-3 hover:border-cyan-400/60 transition-colors">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-400/55 text-cyan-700 dark:text-cyan-300 flex items-center justify-center shrink-0">
+              <Briefcase className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Job Moderation</h3>
+              <p className="text-xs text-slate-500">{stats.active_jobs || 0} active &bull; {stats.inactive_jobs || 0} inactive</p>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-cyan-600 dark:text-cyan-400 shrink-0" />
+        </Link>
+
+        <Link to="/admin/applications" className="glass-panel rounded-2xl p-5 flex items-center justify-between gap-3 hover:border-cyan-400/60 transition-colors">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-400/55 text-cyan-700 dark:text-cyan-300 flex items-center justify-center shrink-0">
+              <ClipboardList className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">All Applications</h3>
+              <p className="text-xs text-slate-500">{stats.total_applications || 0} submitted across roles</p>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-cyan-600 dark:text-cyan-400 shrink-0" />
+        </Link>
+
+        <Link to="/admin/skills" className="glass-panel rounded-2xl p-5 flex items-center justify-between gap-3 hover:border-cyan-400/60 transition-colors">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-400/55 text-cyan-700 dark:text-cyan-300 flex items-center justify-center shrink-0">
+              <Tags className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Skill Catalog</h3>
+              <p className="text-xs text-slate-500">{stats.total_skills || 0} canonical skills</p>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-cyan-600 dark:text-cyan-400 shrink-0" />
         </Link>
       </div>
 
@@ -331,9 +470,112 @@ export const AdminDashboardPage = () => {
           className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl btn-gradient text-xs font-semibold shrink-0"
         >
           <MessageSquare className="w-4 h-4" />
-          Manage Feedback
+          Manage Feedback ({stats.total_feedback ?? 0})
         </Link>
       </div>
+
+      {/* Broadcast Announcement Modal */}
+      {announcementOpen && (
+        <div className="fixed inset-0 z-50 bg-[#030817]/55 dark:bg-[#020614]/75 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-white/92 dark:bg-[#07132f]/95 backdrop-blur-2xl rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl border border-sky-200/80 dark:border-cyan-500/30">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h3 className="text-lg font-bold text-slate-900">Broadcast Platform Announcement</h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Send an in-app notification to students, recruiters, or all active accounts.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAnnouncementOpen(false)}
+                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-white/70"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSendAnnouncement} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Target Audience
+                </label>
+                <select
+                  value={announcementForm.target_role}
+                  onChange={(e) =>
+                    setAnnouncementForm((prev) => ({ ...prev, target_role: e.target.value }))
+                  }
+                  className="w-full px-3.5 py-2.5 glass-input rounded-xl text-sm font-semibold"
+                >
+                  <option value="all">All Active Students &amp; Recruiters</option>
+                  <option value="student">Students Only</option>
+                  <option value="recruiter">Recruiters Only</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Title *</label>
+                <input
+                  type="text"
+                  required
+                  value={announcementForm.title}
+                  onChange={(e) =>
+                    setAnnouncementForm((prev) => ({ ...prev, title: e.target.value }))
+                  }
+                  placeholder="e.g. Campus Placement Drive Starts Friday"
+                  className="w-full px-3.5 py-2.5 glass-input rounded-xl text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Message *</label>
+                <textarea
+                  rows={4}
+                  required
+                  value={announcementForm.message}
+                  onChange={(e) =>
+                    setAnnouncementForm((prev) => ({ ...prev, message: e.target.value }))
+                  }
+                  placeholder="Write your announcement message..."
+                  className="w-full px-3.5 py-2.5 glass-input rounded-xl text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Optional Action Link (e.g. /jobs)
+                </label>
+                <input
+                  type="text"
+                  value={announcementForm.link_url}
+                  onChange={(e) =>
+                    setAnnouncementForm((prev) => ({ ...prev, link_url: e.target.value }))
+                  }
+                  placeholder="/jobs"
+                  className="w-full px-3.5 py-2.5 glass-input rounded-xl text-sm"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setAnnouncementOpen(false)}
+                  className="px-4 py-2 rounded-xl glass-subtle text-slate-700 font-semibold text-sm hover:bg-white/80"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={sendingAnnouncement}
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl btn-gradient font-semibold text-sm disabled:opacity-50"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  {sendingAnnouncement ? 'Sending...' : 'Send announcement'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

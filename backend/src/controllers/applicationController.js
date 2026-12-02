@@ -55,6 +55,18 @@ function formatJob(job, applicationsCount = 0) {
   };
 }
 
+function formatInterviewDetails(details) {
+  if (!details) return null;
+  const hasAny = details.scheduledAt || details.mode || details.meetingLink || details.location;
+  if (!hasAny) return null;
+  return {
+    scheduled_at: details.scheduledAt || null,
+    mode: details.mode || '',
+    meeting_link: details.meetingLink || '',
+    location: details.location || '',
+  };
+}
+
 function formatApplication(app, jobAppCount = 0, matchScore = null, studentSkills = [], latestResume = null) {
   const student = app.studentProfile;
   return {
@@ -63,32 +75,33 @@ function formatApplication(app, jobAppCount = 0, matchScore = null, studentSkill
     job_details: app.job && app.job.title ? formatJob(app.job, jobAppCount) : null,
     student_details: student
       ? {
-          id: student._id.toString(),
-          username: student.user?.username || null,
-          full_name: student.fullName,
-          email: student.user?.email,
-          college: student.college,
-          degree: student.degree,
-          graduation_year: student.graduationYear,
-          location: student.location,
-          preferred_role: student.preferredRole,
-          bio: student.bio,
-          skills: studentSkills.map((ss) => ss.skill?.name || ss.name).filter(Boolean),
-          latest_resume: latestResume
-            ? {
-                id: latestResume._id.toString(),
-                file_name: latestResume.fileName,
-                file_url: latestResume.filePath
-                  ? `/media/resumes/${path.basename(latestResume.filePath)}`
-                  : null,
-                uploaded_at: latestResume.uploadedAt,
-              }
-            : null,
-        }
+        id: student._id.toString(),
+        username: student.user?.username || null,
+        full_name: student.fullName,
+        email: student.user?.email,
+        college: student.college,
+        degree: student.degree,
+        graduation_year: student.graduationYear,
+        location: student.location,
+        preferred_role: student.preferredRole,
+        bio: student.bio,
+        skills: studentSkills.map((ss) => ss.skill?.name || ss.name).filter(Boolean),
+        latest_resume: latestResume
+          ? {
+            id: latestResume._id.toString(),
+            file_name: latestResume.fileName,
+            file_url: latestResume.filePath
+              ? `/media/resumes/${path.basename(latestResume.filePath)}`
+              : null,
+            uploaded_at: latestResume.uploadedAt,
+          }
+          : null,
+      }
       : null,
     status: app.status,
     status_note: app.statusNote || '',
     status_updated_at: app.statusUpdatedAt || null,
+    interview_details: formatInterviewDetails(app.interviewDetails),
     withdrawal_reason: app.withdrawalReason || null,
     withdrawal_details: app.withdrawalDetails || '',
     withdrawn_at: app.withdrawnAt || null,
@@ -385,12 +398,41 @@ const updateStatus = async (req, res, next) => {
     const hasNoteInBody = typeof rawNote === 'string';
     const trimmedNote = hasNoteInBody ? rawNote.trim() : application.statusNote || '';
 
+    const rawInterview = req.body.interview_details;
+    const hasInterviewInBody = rawInterview && typeof rawInterview === 'object';
+    let parsedInterview = null;
+    if (hasInterviewInBody) {
+      const validModes = new Set(['', 'Online', 'In-person', 'Phone']);
+      const mode = typeof rawInterview.mode === 'string' ? rawInterview.mode.trim() : '';
+      if (!validModes.has(mode)) {
+        return res.status(400).json({ detail: 'Invalid interview mode. Allowed: Online, In-person, Phone.' });
+      }
+      let scheduledAt = null;
+      if (rawInterview.scheduled_at) {
+        const d = new Date(rawInterview.scheduled_at);
+        if (Number.isNaN(d.getTime())) {
+          return res.status(400).json({ detail: 'Invalid interview date/time.' });
+        }
+        scheduledAt = d;
+      }
+      parsedInterview = {
+        scheduledAt,
+        mode,
+        meetingLink: typeof rawInterview.meeting_link === 'string' ? rawInterview.meeting_link.trim() : '',
+        location: typeof rawInterview.location === 'string' ? rawInterview.location.trim() : '',
+      };
+    }
+
     const previousStatus = application.status;
     const previousNote = application.statusNote || '';
     const statusChanged = previousStatus !== normalizedStatus;
     const noteChanged = hasNoteInBody && trimmedNote !== previousNote;
+    const prevInterview = formatInterviewDetails(application.interviewDetails);
+    const nextInterview = hasInterviewInBody ? formatInterviewDetails(parsedInterview) : prevInterview;
+    const interviewChanged =
+      hasInterviewInBody && JSON.stringify(prevInterview) !== JSON.stringify(nextInterview);
 
-    if (statusChanged || noteChanged) {
+    if (statusChanged || noteChanged || interviewChanged) {
       const now = new Date();
       const updatePayload = {
         status: normalizedStatus,
@@ -398,6 +440,9 @@ const updateStatus = async (req, res, next) => {
       };
       if (hasNoteInBody) {
         updatePayload.statusNote = trimmedNote;
+      }
+      if (hasInterviewInBody) {
+        updatePayload.interviewDetails = parsedInterview;
       }
 
       const updatedApplication = await Application.findOneAndUpdate(
@@ -423,19 +468,33 @@ const updateStatus = async (req, res, next) => {
         application.status = updatedApplication.status;
         application.statusNote = updatedApplication.statusNote;
         application.statusUpdatedAt = updatedApplication.statusUpdatedAt;
+        if (hasInterviewInBody) {
+          application.interviewDetails = updatedApplication.interviewDetails;
+        }
         application.updatedAt = updatedApplication.updatedAt;
 
         const messageBuilder = STATUS_NOTIFICATION_MESSAGES[normalizedStatus];
         const baseMessage = messageBuilder
           ? messageBuilder({
-              jobTitle: application.job.title,
-              companyName: application.job.companyName,
-            })
+            jobTitle: application.job.title,
+            companyName: application.job.companyName,
+          })
           : `Your application status for ${application.job.title} at ${application.job.companyName} is now ${normalizedStatus}.`;
 
+        const interviewParts = [];
+        if (normalizedStatus === 'Interview Scheduled' && nextInterview) {
+          if (nextInterview.scheduled_at) {
+            interviewParts.push(`When: ${new Date(nextInterview.scheduled_at).toLocaleString()}`);
+          }
+          if (nextInterview.mode) interviewParts.push(`Mode: ${nextInterview.mode}`);
+          if (nextInterview.location) interviewParts.push(`Location: ${nextInterview.location}`);
+          if (nextInterview.meeting_link) interviewParts.push(`Link: ${nextInterview.meeting_link}`);
+        }
+        const interviewSummary = interviewParts.length ? ` (${interviewParts.join(' | ')})` : '';
+
         const finalMessage = trimmedNote
-          ? `${baseMessage} Message from recruiter: "${trimmedNote}"`
-          : baseMessage;
+          ? `${baseMessage}${interviewSummary} Message from recruiter: "${trimmedNote}"`
+          : `${baseMessage}${interviewSummary}`;
 
         const studentUserId = application.studentProfile.user?._id;
         if (!studentUserId) {

@@ -28,9 +28,14 @@ import { RecruiterDashboard } from './pages/RecruiterDashboard';
 import { PostJobPage } from './pages/PostJobPage';
 import { ManageJobsPage } from './pages/ManageJobsPage';
 import { ApplicantsPage } from './pages/ApplicantsPage';
+import { RecruiterProfilePage } from './pages/RecruiterProfilePage';
+import { RecruiterApplicantsPage } from './pages/RecruiterApplicantsPage';
 
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { AdminUsersPage } from './pages/AdminUsersPage';
+import { AdminJobsPage } from './pages/AdminJobsPage';
+import { AdminSkillsPage } from './pages/AdminSkillsPage';
+import { AdminApplicationsPage } from './pages/AdminApplicationsPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { FeedbackPage } from './pages/FeedbackPage';
 import { AdminFeedbackPage } from './pages/AdminFeedbackPage';
@@ -44,100 +49,100 @@ export default function App() {
       <ThemeProvider>
         <AuthProvider>
           <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<MainLayout />}>
-              {/* Public Routes */}
-              <Route index element={<LandingPage />} />
-              <Route path="login" element={<LoginPage />} />
-              <Route
-                path="register"
-                element={<RegisterPage initialRole="student" />}
-              />
-              <Route
-                path="register/student"
-                element={<RegisterPage initialRole="student" />}
-              />
-              <Route
-                path="register/recruiter"
-                element={<RegisterPage initialRole="recruiter" />}
-              />
+            <Routes>
+              <Route path="/" element={<MainLayout />}>
+                {/* Public Routes */}
+                <Route index element={<LandingPage />} />
+                <Route path="login" element={<LoginPage />} />
+                <Route
+                  path="register"
+                  element={<RegisterPage initialRole="student" />}
+                />
+                <Route
+                  path="register/student"
+                  element={<RegisterPage initialRole="student" />}
+                />
+                <Route
+                  path="register/recruiter"
+                  element={<RegisterPage initialRole="recruiter" />}
+                />
 
-              <Route path="jobs" element={<JobListingPage />} />
-              <Route path="jobs/:id" element={<JobDetailPage />} />
+                <Route path="jobs" element={<JobListingPage />} />
+                <Route path="jobs/:id" element={<JobDetailPage />} />
 
-              {/* Student Routes */}
-              <Route
-                path="student/dashboard"
-                element={
-                  <ProtectedRoute allowedRoles={['student']}>
-                    <StudentDashboard />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="student/profile"
-                element={
-                  <ProtectedRoute allowedRoles={['student']}>
-                    <StudentProfilePage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="student/resume-upload"
-                element={
-                  <ProtectedRoute allowedRoles={['student']}>
-                    <ResumeUploadPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="student/recommendations"
-                element={
-                  <ProtectedRoute allowedRoles={['student']}>
-                    <RecommendedJobsPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="student/roadmap"
-                element={
-                  <ProtectedRoute allowedRoles={['student']}>
-                    <LearningRoadmapPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="student/applications"
-                element={
-                  <ProtectedRoute allowedRoles={['student']}>
-                    <MyApplicationsPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="student/career-insights"
-                element={
-                  <ProtectedRoute allowedRoles={['student']}>
-                    <CareerInsightsPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="student/notifications"
-                element={
-                  <ProtectedRoute allowedRoles={['student']}>
-                    <NotificationsPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="student/feedback"
-                element={
-                  <ProtectedRoute allowedRoles={['student']}>
-                    <FeedbackPage />
-                  </ProtectedRoute>
-                }
-              />
+                {/* Student Routes */}
+                <Route
+                  path="student/dashboard"
+                  element={
+                    <ProtectedRoute allowedRoles={['student']}>
+                      <StudentDashboard />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="student/profile"
+                  element={
+                    <ProtectedRoute allowedRoles={['student']}>
+                      <StudentProfilePage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="student/resume-upload"
+                  element={
+                    <ProtectedRoute allowedRoles={['student']}>
+                      <ResumeUploadPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="student/recommendations"
+                  element={
+                    <ProtectedRoute allowedRoles={['student']}>
+                      <RecommendedJobsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="student/roadmap"
+                  element={
+                    <ProtectedRoute allowedRoles={['student']}>
+                      <LearningRoadmapPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="student/applications"
+                  element={
+                    <ProtectedRoute allowedRoles={['student']}>
+                      <MyApplicationsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="student/career-insights"
+                  element={
+                    <ProtectedRoute allowedRoles={['student']}>
+                      <CareerInsightsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="student/notifications"
+                  element={
+                    <ProtectedRoute allowedRoles={['student']}>
+                      <NotificationsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="student/feedback"
+                  element={
+                    <ProtectedRoute allowedRoles={['student']}>
+                      <FeedbackPage />
+                    </ProtectedRoute>
+                  }
+                />
 
               {/* Recruiter Routes */}
               <Route
@@ -157,6 +162,14 @@ export default function App() {
                 }
               />
               <Route
+                path="recruiter/jobs/:id/edit"
+                element={
+                  <ProtectedRoute allowedRoles={['recruiter']}>
+                    <PostJobPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
                 path="recruiter/jobs"
                 element={
                   <ProtectedRoute allowedRoles={['recruiter']}>
@@ -169,6 +182,22 @@ export default function App() {
                 element={
                   <ProtectedRoute allowedRoles={['recruiter']}>
                     <ApplicantsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="recruiter/applicants"
+                element={
+                  <ProtectedRoute allowedRoles={['recruiter']}>
+                    <RecruiterApplicantsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="recruiter/profile"
+                element={
+                  <ProtectedRoute allowedRoles={['recruiter']}>
+                    <RecruiterProfilePage />
                   </ProtectedRoute>
                 }
               />
@@ -215,6 +244,30 @@ export default function App() {
                 }
               />
               <Route
+                path="admin/jobs"
+                element={
+                  <ProtectedRoute allowedRoles={['admin']}>
+                    <AdminJobsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="admin/applications"
+                element={
+                  <ProtectedRoute allowedRoles={['admin']}>
+                    <AdminApplicationsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="admin/skills"
+                element={
+                  <ProtectedRoute allowedRoles={['admin']}>
+                    <AdminSkillsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
                 path="admin/feedback"
                 element={
                   <ProtectedRoute allowedRoles={['admin']}>
@@ -223,9 +276,9 @@ export default function App() {
                 }
               />
 
-              <Route path="*" element={<NotFoundPage />} />
-            </Route>
-          </Routes>
+                <Route path="*" element={<NotFoundPage />} />
+              </Route>
+            </Routes>
           </BrowserRouter>
         </AuthProvider>
       </ThemeProvider>

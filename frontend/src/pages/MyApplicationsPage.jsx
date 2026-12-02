@@ -116,9 +116,8 @@ export const MyApplicationsPage = () => {
 
     return (
       <span
-        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${
-          styles[status] || 'bg-white/80 text-slate-700 border-white/90'
-        }`}
+        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${styles[status] || 'bg-white/80 text-slate-700 border-white/90'
+          }`}
       >
         {status}
       </span>
@@ -176,6 +175,33 @@ export const MyApplicationsPage = () => {
                   </div>
                   {getStatusBadge(app.status)}
                 </div>
+
+                {app.interview_details && (
+                  <div className="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-400/50 text-xs text-slate-700 space-y-1">
+                    <span className="font-semibold text-cyan-800 dark:text-cyan-300 block text-[11px] uppercase tracking-wider">
+                      Interview Schedule
+                    </span>
+                    {app.interview_details.scheduled_at && (
+                      <p className="font-medium">
+                        {new Date(app.interview_details.scheduled_at).toLocaleString()}
+                      </p>
+                    )}
+                    <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px]">
+                      {app.interview_details.mode && <span>Mode: {app.interview_details.mode}</span>}
+                      {app.interview_details.location && <span>Location: {app.interview_details.location}</span>}
+                    </div>
+                    {app.interview_details.meeting_link && (
+                      <a
+                        href={app.interview_details.meeting_link}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-cyan-700 dark:text-cyan-300 font-semibold hover:underline"
+                      >
+                        Join meeting <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
+                  </div>
+                )}
 
                 {app.status_note && (
                   <div className="p-2.5 rounded-xl glass-subtle text-xs text-slate-700 space-y-0.5">
@@ -275,6 +301,28 @@ export const MyApplicationsPage = () => {
                       </td>
                       <td className="px-6 py-4 max-w-xs space-y-1.5">
                         <div>{getStatusBadge(app.status)}</div>
+                        {app.interview_details && (
+                          <div className="p-2 rounded-lg bg-cyan-500/10 border border-cyan-400/45 text-[11px] text-slate-700 space-y-0.5">
+                            {app.interview_details.scheduled_at && (
+                              <div className="font-semibold text-cyan-800 dark:text-cyan-300">
+                                {new Date(app.interview_details.scheduled_at).toLocaleString()}
+                              </div>
+                            )}
+                            <div>
+                              {[app.interview_details.mode, app.interview_details.location].filter(Boolean).join(' • ')}
+                            </div>
+                            {app.interview_details.meeting_link && (
+                              <a
+                                href={app.interview_details.meeting_link}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 text-cyan-700 dark:text-cyan-300 font-semibold hover:underline"
+                              >
+                                Meeting link <ExternalLink className="w-3 h-3" />
+                              </a>
+                            )}
+                          </div>
+                        )}
                         {app.status_note && (
                           <p className="text-xs text-slate-600 leading-relaxed flex items-start gap-1.5">
                             <MessageSquare className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />

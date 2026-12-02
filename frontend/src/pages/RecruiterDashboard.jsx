@@ -2,23 +2,29 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { jobService } from '../services/job.service';
+import { recruiterService } from '../services/recruiter.service';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { SkillBadge } from '../components/SkillBadge';
 import { useToast } from '../context/ToastContext';
-import { Briefcase, Users, PlusCircle, ArrowRight, TrendingUp } from 'lucide-react';
+import { Briefcase, Users, PlusCircle, ArrowRight, TrendingUp, Building, Award } from 'lucide-react';
 
 export const RecruiterDashboard = () => {
   const { user } = useAuth();
   const { notify } = useToast();
   const [jobs, setJobs] = useState([]);
+  const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchRecruiterData = async () => {
       try {
         setLoading(true);
-        const jobsData = await jobService.getRecruiterJobs();
+        const [jobsData, analyticsData] = await Promise.all([
+          jobService.getRecruiterJobs(),
+          recruiterService.getAnalytics().catch(() => null),
+        ]);
         setJobs(jobsData);
+        setAnalytics(analyticsData);
       } catch (err) {
         console.error('Error fetching recruiter jobs:', err);
         notify('Failed to load recruiter jobs.', 'error');
@@ -35,7 +41,10 @@ export const RecruiterDashboard = () => {
   }
 
   const activeJobs = jobs.filter((j) => j.is_active);
-  const totalApplicants = jobs.reduce((acc, j) => acc + (j.applications_count || 0), 0);
+  const totalApplicants = analytics?.summary?.total_applications ?? jobs.reduce((acc, j) => acc + (j.applications_count || 0), 0);
+  const shortlistedCount = analytics?.summary?.shortlisted_or_further ?? 0;
+  const avgMatchScore = analytics?.summary?.average_match_score;
+  const statusBreakdown = analytics?.status_breakdown || [];
   const companyName = user?.recruiter_profile?.company_name || 'Your Company';
 
   return (
@@ -51,24 +60,42 @@ export const RecruiterDashboard = () => {
           </p>
         </div>
 
-        <Link
-          to="/recruiter/post-job"
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl btn-gradient font-semibold text-sm shrink-0"
-        >
-          <PlusCircle className="w-4 h-4" />
-          Post new role
-        </Link>
+        <div className="flex flex-wrap gap-2.5 shrink-0">
+          <Link
+            to="/recruiter/profile"
+            className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl glass-subtle hover:bg-white/85 text-cyan-800 dark:text-cyan-200 font-semibold text-xs sm:text-sm transition-colors"
+          >
+            <Building className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
+            Company Profile
+          </Link>
+          <Link
+            to="/recruiter/applicants"
+            className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl glass-subtle hover:bg-white/85 text-cyan-800 dark:text-cyan-200 font-semibold text-xs sm:text-sm transition-colors"
+          >
+            <Users className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
+            All Applicants
+          </Link>
+          <Link
+            to="/recruiter/post-job"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl btn-gradient font-semibold text-xs sm:text-sm"
+          >
+            <PlusCircle className="w-4 h-4" />
+            Post new role
+          </Link>
+        </div>
       </div>
 
       {/* Color-Coded Metrics */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="p-5 rounded-2xl glass-card flex items-center gap-3.5">
           <div className="w-11 h-11 rounded-xl bg-cyan-500/15 border border-cyan-400/55 text-cyan-600 dark:text-cyan-300 flex items-center justify-center shrink-0">
             <Briefcase className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-xs font-medium text-slate-500">Active Postings</p>
-            <p className="text-2xl font-bold text-cyan-700 dark:text-cyan-300 mt-0.5 tabular-nums">{activeJobs.length}</p>
+            <p className="text-xs font-medium text-slate-500">Active / Total Roles</p>
+            <p className="text-2xl font-bold text-cyan-700 dark:text-cyan-300 mt-0.5 tabular-nums">
+              {activeJobs.length} <span className="text-sm font-semibold text-slate-400">/ {jobs.length}</span>
+            </p>
           </div>
         </div>
 
@@ -83,15 +110,57 @@ export const RecruiterDashboard = () => {
         </div>
 
         <div className="p-5 rounded-2xl glass-card flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-300/60 text-emerald-600 flex items-center justify-center shrink-0">
+            <Award className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-xs font-medium text-slate-500">Shortlisted / Hired</p>
+            <p className="text-2xl font-bold text-emerald-700 mt-0.5 tabular-nums">{shortlistedCount}</p>
+          </div>
+        </div>
+
+        <div className="p-5 rounded-2xl glass-card flex items-center gap-3.5">
           <div className="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-400/55 text-sky-600 dark:text-cyan-300 flex items-center justify-center shrink-0">
             <TrendingUp className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-xs font-medium text-slate-500">Total Roles Created</p>
-            <p className="text-2xl font-bold text-sky-700 dark:text-cyan-300 mt-0.5 tabular-nums">{jobs.length}</p>
+            <p className="text-xs font-medium text-slate-500">Avg. Match Score</p>
+            <p className="text-2xl font-bold text-sky-700 dark:text-cyan-300 mt-0.5 tabular-nums">
+              {avgMatchScore !== null && avgMatchScore !== undefined ? `${avgMatchScore}%` : '—'}
+            </p>
           </div>
         </div>
       </div>
+
+      {/* Hiring Pipeline Breakdown */}
+      {statusBreakdown.length > 0 && (
+        <div className="p-5 rounded-2xl glass-panel space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+            <h2 className="text-sm font-bold text-slate-900">Hiring Pipeline Breakdown</h2>
+            <Link
+              to="/recruiter/applicants"
+              className="text-xs font-semibold text-cyan-700 dark:text-cyan-300 hover:underline inline-flex items-center gap-1"
+            >
+              Inspect all candidates <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+            {statusBreakdown.map((item) => (
+              <div
+                key={item.status}
+                className="p-3 rounded-xl glass-subtle text-center space-y-0.5"
+              >
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 truncate">
+                  {item.status}
+                </p>
+                <p className="text-lg font-bold text-cyan-700 dark:text-cyan-300 tabular-nums">
+                  {item.count}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="glass-panel rounded-2xl overflow-hidden p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">

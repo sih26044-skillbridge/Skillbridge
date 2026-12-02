@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useParams, Link } from 'react-router-dom';
 import { jobService } from '../services/job.service';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { SkillBadge } from '../components/SkillBadge';
-import { ArrowRight, AlertCircle, Plus } from 'lucide-react';
+import { LoadingSpinner } from '../components/LoadingSpinner';
+import { ArrowRight, ArrowLeft, AlertCircle, Plus } from 'lucide-react';
 
 const COMMON_SKILLS = [
   'Python', 'Java', 'JavaScript', 'TypeScript', 'React', 'Django',
@@ -15,6 +16,8 @@ const COMMON_SKILLS = [
 ];
 
 export const PostJobPage = () => {
+  const { id } = useParams();
+  const isEditMode = Boolean(id);
   const { user } = useAuth();
   const { notify } = useToast();
   const navigate = useNavigate();
@@ -29,15 +32,49 @@ export const PostJobPage = () => {
     salary_range: '',
     application_deadline: '',
     external_url: '',
+    is_active: true,
   });
 
-  const [skills, setSkills] = useState(['Python', 'SQL']);
+  const [skills, setSkills] = useState(isEditMode ? [] : ['Python', 'SQL']);
   const [skillInput, setSkillInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [loadingJob, setLoadingJob] = useState(isEditMode);
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    if (!isEditMode) return;
+    const fetchExistingJob = async () => {
+      try {
+        setLoadingJob(true);
+        const job = await jobService.getJob(id);
+        setFormData({
+          title: job.title || '',
+          company_name: job.company_name || '',
+          description: job.description || '',
+          location: job.location || '',
+          job_type: job.job_type || 'Internship',
+          experience_level: job.experience_level || 'Entry-level',
+          salary_range: job.salary_range || '',
+          application_deadline: job.application_deadline
+            ? new Date(job.application_deadline).toISOString().slice(0, 10)
+            : '',
+          external_url: job.external_url || '',
+          is_active: job.is_active !== false,
+        });
+        setSkills(job.required_skills || []);
+      } catch (err) {
+        setError(err.response?.data?.detail || 'Failed to load job details for editing.');
+      } finally {
+        setLoadingJob(false);
+      }
+    };
+
+    fetchExistingJob();
+  }, [id, isEditMode]);
+
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value, type, checked } = e.target;
+    setFormData({ ...formData, [name]: type === 'checkbox' ? checked : value });
   };
 
   const handleAddSkill = (skillToAdd) => {
@@ -65,29 +102,51 @@ export const PostJobPage = () => {
     setLoading(true);
 
     try {
-      await jobService.createJob({
-        ...formData,
-        skills,
-      });
-      notify('Job posted successfully.', 'success');
+      if (isEditMode) {
+        await jobService.updateJob(id, { ...formData, skills });
+        notify('Job listing updated successfully.', 'success');
+      } else {
+        await jobService.createJob({ ...formData, skills });
+        notify('Job posted successfully.', 'success');
+      }
       navigate('/recruiter/jobs');
     } catch (err) {
-      const msg = err.response?.data?.detail || 'Failed to create job posting. Please check all fields.';
+      const msg =
+        err.response?.data?.detail ||
+        `Failed to ${isEditMode ? 'update' : 'create'} job posting. Please check all fields.`;
       setError(msg);
     } finally {
       setLoading(false);
     }
   };
 
+  if (loadingJob) {
+    return <LoadingSpinner text="Loading role details..." size="lg" />;
+  }
+
   const inputClass = 'w-full px-3.5 py-2.5 glass-input rounded-xl text-sm';
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Post a Role or Internship</h1>
-        <p className="text-sm text-slate-600 mt-1">
-          Define role expectations and required skills for automated candidate matching.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          {isEditMode && (
+            <Link
+              to="/recruiter/jobs"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-700 dark:text-cyan-300 hover:underline mb-1"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" /> Back to listings
+            </Link>
+          )}
+          <h1 className="text-2xl font-bold text-slate-900">
+            {isEditMode ? 'Edit Job Posting' : 'Post a Role or Internship'}
+          </h1>
+          <p className="text-sm text-slate-600 mt-1">
+            {isEditMode
+              ? 'Update role expectations, status, or required skills.'
+              : 'Define role expectations and required skills for automated candidate matching.'}
+          </p>
+        </div>
       </div>
 
       {error && (
@@ -316,13 +375,33 @@ export const PostJobPage = () => {
           </div>
         </div>
 
-        <div className="pt-4 border-t border-white/70 flex justify-end">
+        <div className="pt-4 border-t border-white/70 dark:border-cyan-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          {isEditMode ? (
+            <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                name="is_active"
+                checked={formData.is_active}
+                onChange={handleChange}
+                className="rounded border-cyan-400 text-cyan-600 focus:ring-cyan-500"
+              />
+              Accepting applications (Active listing)
+            </label>
+          ) : (
+            <span />
+          )}
           <button
             type="submit"
             disabled={loading}
             className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl btn-gradient font-semibold text-sm disabled:opacity-50"
           >
-            {loading ? 'Publishing...' : 'Publish role'}
+            {loading
+              ? isEditMode
+                ? 'Saving changes...'
+                : 'Publishing...'
+              : isEditMode
+              ? 'Save changes'
+              : 'Publish role'}
             {!loading && <ArrowRight className="w-4 h-4" />}
           </button>
         </div>

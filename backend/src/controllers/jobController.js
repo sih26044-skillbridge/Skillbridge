@@ -210,11 +210,21 @@ function createSimplePdf(job) {
 /** Format Application for recruiter applicant view */
 function formatApplication(app, studentSkills = [], latestResume = null, matchAnalysis = null) {
   const student = app.studentProfile;
+  const iv = app.interviewDetails;
+  const hasInterview = iv && (iv.scheduledAt || iv.mode || iv.meetingLink || iv.location);
   return {
     id: app._id.toString(),
     status: app.status?.replace('_', ' ') || app.status,
     status_note: app.statusNote || '',
     status_updated_at: app.statusUpdatedAt || null,
+    interview_details: hasInterview
+      ? {
+          scheduled_at: iv.scheduledAt || null,
+          mode: iv.mode || '',
+          meeting_link: iv.meetingLink || '',
+          location: iv.location || '',
+        }
+      : null,
     withdrawal_reason: app.withdrawalReason || null,
     withdrawal_details: app.withdrawalDetails || '',
     withdrawn_at: app.withdrawnAt || null,
@@ -223,28 +233,28 @@ function formatApplication(app, studentSkills = [], latestResume = null, matchAn
     updated_at: app.updatedAt,
     student_details: student
       ? {
-          id: student._id.toString(),
-          username: student.user?.username || null,
-          full_name: student.fullName,
-          email: student.user?.email || null,
-          college: student.college,
-          degree: student.degree,
-          graduation_year: student.graduationYear,
-          location: student.location,
-          preferred_role: student.preferredRole,
-          bio: student.bio,
-          skills: studentSkills.map((ss) => ss.skill?.name || ss.name).filter(Boolean),
-          latest_resume: latestResume
-            ? {
-                id: latestResume._id.toString(),
-                file_name: latestResume.fileName,
-                file_url: latestResume.filePath
-                  ? `/media/resumes/${path.basename(latestResume.filePath)}`
-                  : null,
-                uploaded_at: latestResume.uploadedAt,
-              }
-            : null,
-        }
+        id: student._id.toString(),
+        username: student.user?.username || null,
+        full_name: student.fullName,
+        email: student.user?.email || null,
+        college: student.college,
+        degree: student.degree,
+        graduation_year: student.graduationYear,
+        location: student.location,
+        preferred_role: student.preferredRole,
+        bio: student.bio,
+        skills: studentSkills.map((ss) => ss.skill?.name || ss.name).filter(Boolean),
+        latest_resume: latestResume
+          ? {
+            id: latestResume._id.toString(),
+            file_name: latestResume.fileName,
+            file_url: latestResume.filePath
+              ? `/media/resumes/${path.basename(latestResume.filePath)}`
+              : null,
+            uploaded_at: latestResume.uploadedAt,
+          }
+          : null,
+      }
       : null,
     match_score: matchAnalysis ? matchAnalysis.match_score : null,
     matched_skills: matchAnalysis ? matchAnalysis.matched_skills : [],
@@ -560,11 +570,11 @@ const getJobApplicants = async (req, res, next) => {
             ? calculateMatch(studentSkillNames, jobRequiredSkills)
             : matchResult
               ? {
-                  match_score: matchResult.matchScore,
-                  matched_skills: matchResult.matchedSkills || [],
-                  missing_skills: matchResult.missingSkills || [],
-                  total_required: (matchResult.matchedSkills?.length || 0) + (matchResult.missingSkills?.length || 0),
-                }
+                match_score: matchResult.matchScore,
+                matched_skills: matchResult.matchedSkills || [],
+                missing_skills: matchResult.missingSkills || [],
+                total_required: (matchResult.matchedSkills?.length || 0) + (matchResult.missingSkills?.length || 0),
+              }
               : null;
 
         return formatApplication(app, skills, latestResume, matchAnalysis);

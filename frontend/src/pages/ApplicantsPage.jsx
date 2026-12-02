@@ -19,6 +19,10 @@ import {
   MessageSquare,
   Send,
   X,
+  Search,
+  ArrowUpDown,
+  Download,
+  Video,
 } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 
@@ -99,6 +103,8 @@ const SHORTCUT_MESSAGES = {
   ],
 };
 
+const FILTER_STATUSES = ['All', ...STATUS_OPTIONS, 'Withdrawn'];
+
 export const ApplicantsPage = () => {
   const { notify } = useToast();
   const { id } = useParams();
@@ -106,11 +112,18 @@ export const ApplicantsPage = () => {
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState(null);
   const [statusFilter, setStatusFilter] = useState('All');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState('match_desc');
+  const [minMatch, setMinMatch] = useState('0');
 
-  // Status + message modal state
+  // Status + message + interview modal state
   const [statusModalApp, setStatusModalApp] = useState(null);
   const [pendingStatus, setPendingStatus] = useState('Applied');
   const [statusNote, setStatusNote] = useState('');
+  const [interviewScheduledAt, setInterviewScheduledAt] = useState('');
+  const [interviewMode, setInterviewMode] = useState('Online');
+  const [interviewLink, setInterviewLink] = useState('');
+  const [interviewLocation, setInterviewLocation] = useState('');
 
   useEffect(() => {
     const fetchApplicants = async () => {
@@ -129,15 +142,31 @@ export const ApplicantsPage = () => {
     fetchApplicants();
   }, [id, notify]);
 
+  const toDateTimeLocal = (isoVal) => {
+    if (!isoVal) return '';
+    const d = new Date(isoVal);
+    if (Number.isNaN(d.getTime())) return '';
+    const offsetMs = d.getTimezoneOffset() * 60000;
+    return new Date(d.getTime() - offsetMs).toISOString().slice(0, 16);
+  };
+
   const openStatusModal = (app, targetStatus) => {
     setStatusModalApp(app);
     setPendingStatus(targetStatus || app.status);
     setStatusNote(app.status_note || '');
+    setInterviewScheduledAt(toDateTimeLocal(app.interview_details?.scheduled_at));
+    setInterviewMode(app.interview_details?.mode || 'Online');
+    setInterviewLink(app.interview_details?.meeting_link || '');
+    setInterviewLocation(app.interview_details?.location || '');
   };
 
   const closeStatusModal = () => {
     setStatusModalApp(null);
     setStatusNote('');
+    setInterviewScheduledAt('');
+    setInterviewMode('Online');
+    setInterviewLink('');
+    setInterviewLocation('');
   };
 
   const handleConfirmStatusUpdate = async (e) => {
@@ -145,12 +174,26 @@ export const ApplicantsPage = () => {
     if (!statusModalApp) return;
 
     const appId = statusModalApp.id;
+    const interviewPayload =
+      pendingStatus === 'Interview Scheduled'
+        ? {
+            scheduled_at: interviewScheduledAt ? new Date(interviewScheduledAt).toISOString() : null,
+            mode: interviewMode || 'Online',
+            meeting_link: interviewLink.trim(),
+            location: interviewLocation.trim(),
+          }
+        : null;
+
     setUpdatingId(appId);
     try {
-      const updated = await applicationService.updateStatus(appId, pendingStatus, statusNote.trim());
+      const updated = await applicationService.updateStatus(
+        appId,
+        pendingStatus,
+        statusNote.trim(),
+        interviewPayload
+      );
       notify(
-        `Updated ${statusModalApp.student_details?.full_name || 'candidate'} to "${pendingStatus}"${
-          statusNote.trim() ? ' and sent your message.' : '.'
+        `Updated ${statusModalApp.student_details?.full_name || 'candidate'} to "${pendingStatus}"${statusNote.trim() ? ' and sent your message.' : '.'
         }`,
         'success'
       );
@@ -162,6 +205,10 @@ export const ApplicantsPage = () => {
                 ...a,
                 status: updated?.status || pendingStatus,
                 status_note: updated?.status_note ?? statusNote.trim(),
+                interview_details:
+                  updated?.interview_details !== undefined
+                    ? updated.interview_details
+                    : a.interview_details,
                 status_updated_at: updated?.status_updated_at || new Date().toISOString(),
               }
             : a
@@ -181,10 +228,72 @@ export const ApplicantsPage = () => {
 
   const job = data?.job;
   const applicants = data?.applicants || [];
-  const filteredApplicants =
-    statusFilter === 'All'
-      ? applicants
-      : applicants.filter((a) => a.status === statusFilter);
+  const minMatchNum = Number(minMatch) || 0;
+
+  const filteredApplicants = applicants
+    .filter((a) => {
+      if (statusFilter !== 'All' && a.status !== statusFilter) return false;
+      if (minMatchNum > 0 && (a.match_score ?? 0) < minMatchNum) return false;
+      const q = searchQuery.trim().toLowerCase();
+      if (!q) return true;
+      const s = a.student_details || {};
+      const skillsText = (s.skills || []).join(' ').toLowerCase();
+      return (
+        (s.full_name || '').toLowerCase().includes(q) ||
+        (s.username || '').toLowerCase().includes(q) ||
+        (s.email || '').toLowerCase().includes(q) ||
+        (s.college || '').toLowerCase().includes(q) ||
+        skillsText.includes(q)
+      );
+    })
+    .sort((a, b) => {
+      if (sortBy === 'match_desc') return (b.match_score ?? -1) - (a.match_score ?? -1);
+      if (sortBy === 'match_asc') return (a.match_score ?? 999) - (b.match_score ?? 999);
+      if (sortBy === 'oldest') return new Date(a.applied_at) - new Date(b.applied_at);
+      return new Date(b.applied_at) - new Date(a.applied_at);
+    });
+
+  const handleExportCsv = () => {
+    const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const headers = [
+      'Name',
+      'Email',
+      'College',
+      'Degree',
+      'Location',
+      'Status',
+      'Match Score (%)',
+      'Matched Skills',
+      'Missing Skills',
+      'Applied At',
+    ];
+    const rows = filteredApplicants.map((a) => {
+      const s = a.student_details || {};
+      return [
+        s.full_name || 'Anonymous',
+        s.email || '',
+        s.college || '',
+        s.degree || '',
+        s.location || '',
+        a.status || '',
+        a.match_score ?? '',
+        (a.matched_skills || []).join('; '),
+        (a.missing_skills || []).join('; '),
+        new Date(a.applied_at).toLocaleDateString(),
+      ];
+    });
+    const csv = [
+      headers.map(escapeCsv).join(','),
+      ...rows.map((r) => r.map(escapeCsv).join(',')),
+    ].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${(job?.title || 'Applicants').replace(/[^a-z0-9]+/gi, '_')}_Applicants.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
 
   const jobMetaParts = [
     job?.company_name,
@@ -240,28 +349,82 @@ export const ApplicantsPage = () => {
       </div>
 
       {applicants.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          {['All', ...STATUS_OPTIONS, 'Withdrawn'].map((status) => {
-            const count =
-              status === 'All'
-                ? applicants.length
-                : applicants.filter((a) => a.status === status).length;
-            const active = statusFilter === status;
-            return (
-              <button
-                key={status}
-                type="button"
-                onClick={() => setStatusFilter(status)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all tabular-nums ${
-                  active
-                    ? 'btn-gradient border-transparent'
-                    : 'glass-subtle text-slate-700 hover:bg-white/85'
-                }`}
+        <div className="space-y-3">
+          <div className="glass-panel p-3.5 rounded-2xl grid grid-cols-1 md:grid-cols-12 gap-3">
+            <div className="md:col-span-6 relative">
+              <Search className="w-4 h-4 text-cyan-600/80 dark:text-cyan-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search by candidate name, college, email, or skill..."
+                className="w-full pl-9 pr-3.5 py-2 glass-input rounded-xl text-xs font-medium"
+              />
+            </div>
+
+            <div className="md:col-span-2">
+              <select
+                value={minMatch}
+                onChange={(e) => setMinMatch(e.target.value)}
+                aria-label="Minimum skill match filter"
+                className="w-full px-3 py-2 glass-input rounded-xl text-xs font-semibold"
               >
-                {status} ({count})
+                <option value="0">Any Match %</option>
+                <option value="50">50%+ Match</option>
+                <option value="75">75%+ Match</option>
+              </select>
+            </div>
+
+            <div className="md:col-span-2 relative">
+              <ArrowUpDown className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                aria-label="Sort candidates"
+                className="w-full pl-8 pr-2.5 py-2 glass-input rounded-xl text-xs font-semibold"
+              >
+                <option value="match_desc">Best Match</option>
+                <option value="match_asc">Lowest Match</option>
+                <option value="newest">Newest</option>
+                <option value="oldest">Oldest</option>
+              </select>
+            </div>
+
+            <div className="md:col-span-2 flex justify-end">
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                disabled={filteredApplicants.length === 0}
+                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl glass-subtle hover:bg-white/85 text-xs font-semibold text-cyan-800 dark:text-cyan-200 disabled:opacity-50 transition-colors"
+              >
+                <Download className="w-3.5 h-3.5" /> Export CSV
               </button>
-            );
-          })}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {FILTER_STATUSES.map((status) => {
+              const count =
+                status === 'All'
+                  ? applicants.length
+                  : applicants.filter((a) => a.status === status).length;
+              const active = statusFilter === status;
+              return (
+                <button
+                  key={status}
+                  type="button"
+                  onClick={() => setStatusFilter(status)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all tabular-nums ${
+                    active
+                      ? 'btn-gradient border-transparent'
+                      : 'glass-subtle text-slate-700 hover:bg-white/85'
+                  }`}
+                >
+                  {status} ({count})
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
 
@@ -276,14 +439,18 @@ export const ApplicantsPage = () => {
       ) : filteredApplicants.length === 0 ? (
         <div className="p-10 text-center rounded-2xl glass-panel space-y-2">
           <p className="text-sm font-semibold text-slate-800">
-            No candidates with status "{statusFilter}"
+            No candidates match the active filters
           </p>
           <button
             type="button"
-            onClick={() => setStatusFilter('All')}
+            onClick={() => {
+              setStatusFilter('All');
+              setSearchQuery('');
+              setMinMatch('0');
+            }}
             className="text-xs font-semibold text-cyan-700 dark:text-cyan-300 hover:underline"
           >
-            Show all {applicants.length} applicants
+            Reset filters ({applicants.length} total applicants)
           </button>
         </div>
       ) : (
@@ -314,9 +481,8 @@ export const ApplicantsPage = () => {
                         </span>
                       )}
                       <span
-                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
-                          STATUS_BADGE_STYLES[app.status] || STATUS_BADGE_STYLES.Applied
-                        }`}
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${STATUS_BADGE_STYLES[app.status] || STATUS_BADGE_STYLES.Applied
+                          }`}
                       >
                         {app.status}
                       </span>
@@ -408,6 +574,36 @@ export const ApplicantsPage = () => {
                         ? `${app.withdrawal_reason} ${app.withdrawal_details || ''}`
                         : app.withdrawal_reason}
                     </p>
+                  </div>
+                )}
+
+                {app.interview_details && (
+                  <div className="p-3.5 rounded-xl bg-cyan-500/10 border border-cyan-400/50 space-y-1">
+                    <p className="text-[11px] font-semibold text-cyan-900 dark:text-cyan-200 uppercase tracking-wider flex items-center gap-1.5">
+                      <Video className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
+                      Scheduled Interview Details
+                    </p>
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700">
+                      {app.interview_details.scheduled_at && (
+                        <span className="font-semibold">
+                          {new Date(app.interview_details.scheduled_at).toLocaleString()}
+                        </span>
+                      )}
+                      {app.interview_details.mode && <span>Mode: {app.interview_details.mode}</span>}
+                      {app.interview_details.location && (
+                        <span>Location: {app.interview_details.location}</span>
+                      )}
+                      {app.interview_details.meeting_link && (
+                        <a
+                          href={app.interview_details.meeting_link}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-cyan-700 dark:text-cyan-300 font-semibold hover:underline inline-flex items-center gap-1"
+                        >
+                          Meeting link <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
+                    </div>
                   </div>
                 )}
 
@@ -573,6 +769,68 @@ export const ApplicantsPage = () => {
                 </div>
               )}
 
+              {pendingStatus === 'Interview Scheduled' && (
+                <div className="p-3.5 rounded-xl bg-cyan-500/10 border border-cyan-400/50 space-y-3">
+                  <p className="text-[11px] font-semibold text-cyan-900 dark:text-cyan-200 uppercase tracking-wider flex items-center gap-1.5">
+                    <Video className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
+                    Interview Schedule Details (Optional)
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                        Date &amp; Time
+                      </label>
+                      <input
+                        type="datetime-local"
+                        value={interviewScheduledAt}
+                        onChange={(e) => setInterviewScheduledAt(e.target.value)}
+                        className="w-full px-3 py-2 glass-input rounded-xl text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                        Interview Mode
+                      </label>
+                      <select
+                        value={interviewMode}
+                        onChange={(e) => setInterviewMode(e.target.value)}
+                        className="w-full px-3 py-2 glass-input rounded-xl text-xs font-semibold"
+                      >
+                        <option value="Online">Online (Video Call)</option>
+                        <option value="In-person">In-person</option>
+                        <option value="Phone">Phone Call</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                        Meeting Link
+                      </label>
+                      <input
+                        type="url"
+                        value={interviewLink}
+                        onChange={(e) => setInterviewLink(e.target.value)}
+                        placeholder="https://meet.google.com/..."
+                        className="w-full px-3 py-2 glass-input rounded-xl text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                        Venue / Office Address
+                      </label>
+                      <input
+                        type="text"
+                        value={interviewLocation}
+                        onChange={(e) => setInterviewLocation(e.target.value)}
+                        placeholder="Optional if Online"
+                        className="w-full px-3 py-2 glass-input rounded-xl text-xs"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* One-Click Shortcut Messages */}
               {shortcutsForModal.length > 0 && (
                 <div className="space-y-2">
@@ -588,11 +846,10 @@ export const ApplicantsPage = () => {
                           type="button"
                           onClick={() => setStatusNote(shortcut.text)}
                           title={shortcut.text}
-                          className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
-                            isSelected
-                              ? 'bg-cyan-600 text-white border-cyan-500 shadow-xs'
-                              : 'bg-cyan-500/12 border-cyan-400/55 text-cyan-900 dark:text-cyan-200 hover:bg-cyan-500/22'
-                          }`}
+                          className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${isSelected
+                            ? 'bg-cyan-600 text-white border-cyan-500 shadow-xs'
+                            : 'bg-cyan-500/12 border-cyan-400/55 text-cyan-900 dark:text-cyan-200 hover:bg-cyan-500/22'
+                            }`}
                         >
                           + {shortcut.label}
                         </button>

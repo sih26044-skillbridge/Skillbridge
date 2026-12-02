@@ -14,11 +14,15 @@ export const applicationService = {
     return response.data;
   },
 
-  async updateStatus(applicationId, newStatus, statusNote = '') {
-    const response = await api.patch(`/applications/${applicationId}/status/`, {
+  async updateStatus(applicationId, newStatus, statusNote = '', interviewDetails = null) {
+    const payload = {
       status: newStatus,
       status_note: statusNote,
-    });
+    };
+    if (interviewDetails) {
+      payload.interview_details = interviewDetails;
+    }
+    const response = await api.patch(`/applications/${applicationId}/status/`, payload);
     return response.data;
   },
 

@@ -28,6 +28,12 @@ const applicationSchema = new mongoose.Schema(
     coverLetter: { type: String, default: '' },
     statusNote: { type: String, default: '' },
     statusUpdatedAt: { type: Date, default: null },
+    interviewDetails: {
+      scheduledAt: { type: Date, default: null },
+      mode: { type: String, enum: ['', 'Online', 'In-person', 'Phone'], default: '' },
+      meetingLink: { type: String, default: '' },
+      location: { type: String, default: '' },
+    },
     appliedAt: { type: Date, default: Date.now },
   },
   {
