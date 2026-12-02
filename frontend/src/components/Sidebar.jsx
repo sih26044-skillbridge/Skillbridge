@@ -20,7 +20,6 @@ import {
   Building,
   ClipboardList,
   Settings,
-  Bookmark,
   History,
 } from 'lucide-react';
 
@@ -47,7 +46,6 @@ export const Sidebar = ({ mobileOpen = false, onClose }) => {
     { name: 'Profile & Skills', to: '/student/profile', icon: User },
     { name: 'Explore Jobs', to: '/jobs', icon: Search },
     { name: 'My Applications', to: '/student/applications', icon: Send },
-    { name: 'Saved Jobs', to: '/student/saved-jobs', icon: Bookmark },
     { name: 'Feedback', to: '/student/feedback', icon: MessageSquare },
   ];
 

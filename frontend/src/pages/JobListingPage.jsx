@@ -5,6 +5,7 @@ import { LoadingSpinner } from '../components/LoadingSpinner';
 import { SkillBadge } from '../components/SkillBadge';
 import { CompanyDetailsModal } from '../components/CompanyDetailsModal';
 import { BookmarkButton } from '../components/BookmarkButton';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import {
   Search,
@@ -14,9 +15,11 @@ import {
   ArrowRight,
   RotateCcw,
   Tag,
+  Bookmark,
 } from 'lucide-react';
 
 export const JobListingPage = () => {
+  const { isStudent } = useAuth();
   const { notify } = useToast();
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -83,11 +86,22 @@ export const JobListingPage = () => {
             Browse verified opportunities across engineering, data, and product teams.
           </p>
         </div>
-        {!loading && (
-          <span className="text-xs font-semibold text-cyan-800 dark:text-cyan-200 px-3 py-1 rounded-full bg-cyan-500/12 border border-cyan-400/50 tabular-nums self-start sm:self-auto">
-            {jobs.length} {jobs.length === 1 ? 'role' : 'roles'} found
-          </span>
-        )}
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          {isStudent && (
+            <Link
+              to="/student/saved-jobs"
+              className="inline-flex items-center gap-1.5 rounded-xl glass-subtle px-3 py-2 text-xs font-semibold text-cyan-800 transition-colors hover:bg-white/85 dark:text-cyan-200"
+            >
+              <Bookmark className="h-3.5 w-3.5" />
+              Saved Jobs
+            </Link>
+          )}
+          {!loading && (
+            <span className="text-xs font-semibold text-cyan-800 dark:text-cyan-200 px-3 py-1 rounded-full bg-cyan-500/12 border border-cyan-400/50 tabular-nums">
+              {jobs.length} {jobs.length === 1 ? 'role' : 'roles'} found
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="p-4 rounded-2xl glass-panel">
