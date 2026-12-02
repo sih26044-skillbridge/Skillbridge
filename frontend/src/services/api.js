@@ -2,6 +2,14 @@ import axios from 'axios';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api';
 
+export const getAssetUrl = (assetPath) => {
+  if (!assetPath) return '';
+  if (/^https?:\/\//i.test(assetPath)) return assetPath;
+
+  const serverOrigin = API_BASE_URL.replace(/\/api\/?$/i, '');
+  return `${serverOrigin}${assetPath.startsWith('/') ? assetPath : `/${assetPath}`}`;
+};
+
 const api = axios.create({
   baseURL: API_BASE_URL,
   headers: {

@@ -13,6 +13,9 @@ const errorHandler = (err, req, res, next) => {
   if (err.name === 'CastError') {
     return res.status(404).json({ detail: 'Record not found.' });
   }
+  if (err.code === 'LIMIT_FILE_SIZE') {
+    return res.status(413).json({ detail: 'Uploaded file exceeds the allowed size limit.' });
+  }
 
   const status = err.status || err.statusCode || 500;
   const message = err.message || 'An unexpected error occurred.';

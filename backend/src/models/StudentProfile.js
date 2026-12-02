@@ -10,6 +10,7 @@ const studentProfileSchema = new mongoose.Schema(
     location: { type: String, default: '' },
     preferredRole: { type: String, default: '' },
     bio: { type: String, default: '' },
+    profilePicture: { type: String, default: '' },
     softSkills: { type: [String], default: [] },
     projects: {
       type: [{

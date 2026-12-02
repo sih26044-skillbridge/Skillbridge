@@ -54,8 +54,9 @@ app.use(
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// ─── STATIC FILES (uploaded resumes) ────────────────────────────────────────
+// ─── STATIC FILES ────────────────────────────────────────────────────────────
 app.use('/media/resumes', express.static(path.join(__dirname, '../uploads')));
+app.use('/media/profile-pictures', express.static(path.join(__dirname, '../uploads/profile-pictures')));
 
 // ─── HEALTH CHECK ───────────────────────────────────────────────────────────
 app.get('/api/health', (req, res) =>

@@ -1,10 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { studentService } from '../services/student.service';
+import { getAssetUrl } from '../services/api';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { SkillBadge } from '../components/SkillBadge';
-import { User, Save, Plus, Award } from 'lucide-react';
+import { User, Save, Plus, Award, Camera } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
+import { useAuth } from '../context/AuthContext';
 
 const SUGGESTED_SKILLS = [
   'Python', 'Java', 'JavaScript', 'React', 'Django', 'Node.js',
@@ -15,10 +17,13 @@ const SUGGESTED_SKILLS = [
 
 export const StudentProfilePage = () => {
   const { notify } = useToast();
+  const { refreshUser } = useAuth();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingPicture, setUploadingPicture] = useState(false);
   const [newSkillName, setNewSkillName] = useState('');
+  const pictureInputRef = useRef(null);
 
   const [formData, setFormData] = useState({
     full_name: '',
@@ -57,6 +62,33 @@ export const StudentProfilePage = () => {
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
+
+  const handleProfilePictureChange = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      notify('Choose a JPEG, PNG, or WebP image.', 'error');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      notify('Profile pictures must be 5 MB or smaller.', 'error');
+      return;
+    }
+
+    setUploadingPicture(true);
+    try {
+      const result = await studentService.uploadProfilePicture(file);
+      setProfile((current) => ({ ...current, profile_picture_url: result.profile_picture_url }));
+      await refreshUser();
+      notify('Profile picture updated.', 'success');
+    } catch (err) {
+      notify(err.response?.data?.detail || 'Failed to upload profile picture.', 'error');
+    } finally {
+      setUploadingPicture(false);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -126,6 +158,43 @@ export const StudentProfilePage = () => {
             <User className="w-4 h-4" />
           </div>
           <h2 className="text-base font-bold text-slate-900">Academic &amp; Personal Details</h2>
+        </div>
+
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+          <div className="h-20 w-20 shrink-0 overflow-hidden rounded-full border-2 border-cyan-300/70 bg-cyan-500/10 flex items-center justify-center">
+            {profile?.profile_picture_url ? (
+              <img
+                src={getAssetUrl(profile.profile_picture_url)}
+                alt={`${profile.full_name || 'Student'} profile`}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <User className="h-8 w-8 text-cyan-700 dark:text-cyan-300" />
+            )}
+          </div>
+          <div className="space-y-2">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">Profile picture</h3>
+              <p className="text-xs text-slate-500">JPEG, PNG, or WebP; up to 5 MB.</p>
+            </div>
+            <input
+              ref={pictureInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handleProfilePictureChange}
+              className="hidden"
+              aria-label="Choose a profile picture"
+            />
+            <button
+              type="button"
+              onClick={() => pictureInputRef.current?.click()}
+              disabled={uploadingPicture}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl glass-subtle text-xs font-semibold text-slate-700 hover:text-cyan-700 transition-colors disabled:opacity-50"
+            >
+              <Camera className="h-4 w-4" />
+              {uploadingPicture ? 'Uploading...' : profile?.profile_picture_url ? 'Change picture' : 'Upload picture'}
+            </button>
+          </div>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">

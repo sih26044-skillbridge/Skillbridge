@@ -62,6 +62,9 @@ function formatStudentProfile(p, skills = [], resumesCount = 0, user = null) {
     location: p.location,
     preferred_role: p.preferredRole,
     bio: p.bio,
+    profile_picture_url: p.profilePicture
+      ? `/media/profile-pictures/${encodeURIComponent(p.profilePicture)}`
+      : null,
     soft_skills: p.softSkills || [],
     skills: skills.map((ss) => ({
       id: ss._id.toString(),

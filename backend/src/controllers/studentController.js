@@ -3,6 +3,7 @@
  */
 
 const fs = require('fs');
+const path = require('path');
 const { StudentProfile, StudentSkill, Skill, Resume } = require('../models');
 const {
   extractTextFromPdf,
@@ -25,6 +26,9 @@ function formatProfile(profile, skills = [], resumesCount = 0) {
     location: profile.location,
     preferred_role: profile.preferredRole,
     bio: profile.bio,
+    profile_picture_url: profile.profilePicture
+      ? `/media/profile-pictures/${encodeURIComponent(profile.profilePicture)}`
+      : null,
     soft_skills: profile.softSkills || [],
     projects: profile.projects || [],
     skills: skills.map((ss) => ({
@@ -53,6 +57,54 @@ async function getOrCreateProfile(user) {
   }
   return profile;
 }
+
+// POST /api/students/profile-picture
+const uploadProfilePicture = async (req, res, next) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ detail: 'Select a profile picture to upload.' });
+    }
+
+    const imageBuffer = await fs.promises.readFile(req.file.path);
+    const isValidImage =
+      (req.file.mimetype === 'image/jpeg' &&
+        imageBuffer[0] === 0xff &&
+        imageBuffer[1] === 0xd8 &&
+        imageBuffer[2] === 0xff) ||
+      (req.file.mimetype === 'image/png' &&
+        imageBuffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) ||
+      (req.file.mimetype === 'image/webp' &&
+        imageBuffer.toString('ascii', 0, 4) === 'RIFF' &&
+        imageBuffer.toString('ascii', 8, 12) === 'WEBP');
+
+    if (!isValidImage) {
+      await fs.promises.unlink(req.file.path);
+      return res.status(400).json({ detail: 'The selected file is not a valid JPEG, PNG, or WebP image.' });
+    }
+
+    const profile = await getOrCreateProfile(req.user);
+    const previousPicture = profile.profilePicture;
+    profile.profilePicture = req.file.filename;
+    await profile.save();
+
+    if (previousPicture) {
+      const previousPath = path.join(__dirname, '../../uploads/profile-pictures', path.basename(previousPicture));
+      try {
+        await fs.promises.unlink(previousPath);
+      } catch (err) {
+        if (err.code !== 'ENOENT') {
+          console.error('Failed to remove replaced profile picture:', err);
+        }
+      }
+    }
+
+    return res.status(200).json({
+      profile_picture_url: `/media/profile-pictures/${encodeURIComponent(profile.profilePicture)}`,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
 
 // GET /api/students/profile
 const getProfile = async (req, res, next) => {
@@ -315,6 +367,7 @@ const deleteSkill = async (req, res, next) => {
 module.exports = {
   getProfile,
   updateProfile,
+  uploadProfilePicture,
   uploadResume,
   extractResumeProjects,
   getSkills,
