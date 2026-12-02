@@ -5,7 +5,17 @@ const notificationSchema = new mongoose.Schema(
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     type: {
       type: String,
-      enum: ['application_submitted', 'application_status', 'job_match', 'resume_parsed', 'general'],
+      enum: [
+        'application_submitted',
+        'application_status',
+        'job_match',
+        'resume_parsed',
+        'admin_student_registered',
+        'admin_recruiter_registered',
+        'admin_job_posted',
+        'admin_application_activity',
+        'general',
+      ],
       default: 'general',
     },
     title: { type: String, required: true },

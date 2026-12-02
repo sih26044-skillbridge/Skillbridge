@@ -53,11 +53,11 @@ const formatTime = (isoString) => {
 const POLL_INTERVAL = 5000;
 
 export const NotificationBell = () => {
-  const { isRecruiter } = useAuth();
+  const { isRecruiter, isAdmin } = useAuth();
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
-  const [loading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const dropdownRef = useRef(null);
   const buttonRef = useRef(null);
   const navigate = useNavigate();
@@ -65,11 +65,16 @@ export const NotificationBell = () => {
   // ── Fetch notifications from backend ──
   const fetchNotifications = useCallback(async () => {
     try {
-      const data = await notificationService.getNotifications();
+      const [data, unreadData] = await Promise.all([
+        notificationService.getNotifications(),
+        notificationService.getUnreadCount(),
+      ]);
       setNotifications(data);
-      setUnreadCount(data.filter((n) => !n.is_read).length);
+      setUnreadCount(unreadData.unread_count);
     } catch (err) {
       console.error('[NotificationBell] Failed to fetch notifications:', err);
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -231,7 +236,7 @@ export const NotificationBell = () => {
                   title="Mark all as read"
                 >
                   <CheckCheck className="w-3.5 h-3.5" />
-                  Mark All Read
+                  {isAdmin ? 'Mark All as Read' : 'Mark All Read'}
                 </button>
               )}
               <button
@@ -314,11 +319,11 @@ export const NotificationBell = () => {
                             e.stopPropagation();
                             markAsRead(notif.id);
                           }}
-                          className="opacity-0 group-hover:opacity-100 flex items-center gap-0.5 text-[10px] font-semibold text-cyan-700 dark:text-cyan-300 px-1.5 py-0.5 rounded-md hover:bg-cyan-500/15 transition-all"
+                          className="flex items-center gap-0.5 text-[10px] font-semibold text-cyan-700 dark:text-cyan-300 px-1.5 py-0.5 rounded-md hover:bg-cyan-500/15 transition-all"
                           title="Mark as read"
                         >
                           <Check className="w-3 h-3" />
-                          Read
+                          {isAdmin ? 'Mark as Read' : 'Read'}
                         </button>
                       )}
                     </div>
@@ -333,11 +338,21 @@ export const NotificationBell = () => {
             <button
               onClick={() => {
                 setIsOpen(false);
-                navigate(isRecruiter ? '/recruiter/jobs' : '/student/applications');
+                navigate(
+                  isAdmin
+                    ? '/admin/notifications'
+                    : isRecruiter
+                      ? '/recruiter/jobs'
+                      : '/student/applications'
+                );
               }}
               className="w-full text-center text-xs font-semibold text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/12 py-1.5 rounded-xl transition-colors"
             >
-              {isRecruiter ? 'View All Job Listings' : 'View All Applications'}
+              {isAdmin
+                ? 'View All Notifications'
+                : isRecruiter
+                  ? 'View All Job Listings'
+                  : 'View All Applications'}
             </button>
           </div>
         </div>

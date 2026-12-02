@@ -29,6 +29,7 @@ import { ManageJobsPage } from './pages/ManageJobsPage';
 import { ApplicantsPage } from './pages/ApplicantsPage';
 
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
+import { AdminNotificationsPage } from './pages/AdminNotificationsPage';
 import { AdminUsersPage } from './pages/AdminUsersPage';
 
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -150,6 +151,14 @@ export default function App() {
                 element={
                   <ProtectedRoute allowedRoles={['admin']}>
                     <AdminDashboardPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="admin/notifications"
+                element={
+                  <ProtectedRoute allowedRoles={['admin']}>
+                    <AdminNotificationsPage />
                   </ProtectedRoute>
                 }
               />

@@ -233,6 +233,18 @@ All endpoints use the `/api` base path. Protected endpoints require authenticati
 
 Application statuses include `Applied`, `Under Review`, `Shortlisted`, `Rejected`, and `Selected`.
 
+### Notifications
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/notifications` | List the authenticated user's latest notifications |
+| GET | `/api/notifications?limit=50&cursor=<notification-id>` | Page through older notifications |
+| GET | `/api/notifications/unread-count` | Get the authenticated user's unread count |
+| PATCH | `/api/notifications/:id/read` | Mark one owned notification as read |
+| PATCH | `/api/notifications/mark-all-read` | Mark all owned notifications as read |
+
+Admin notifications are generated for student/recruiter registrations, new job postings, application submissions, and application status changes. The notification bell polls for updates, and admins can view the full paginated feed at `/admin/notifications`. Admin activity messages avoid exposing student/recruiter contact details.
+
 ### Personalized Learning Roadmaps
 
 | Method | Endpoint | Description |

@@ -4,7 +4,7 @@
 
 const path = require('path');
 const { Application, StudentProfile, RecruiterProfile, Job, StudentSkill, Resume, MatchResult } = require('../models');
-const { createNotification } = require('./notificationController');
+const { createNotification, notifyAdmins } = require('./notificationController');
 
 const VALID_STATUSES = ['Applied', 'Under Review', 'Shortlisted', 'Interview Scheduled', 'Rejected', 'Selected'];
 const STATUS_NOTIFICATION_MESSAGES = {
@@ -164,6 +164,15 @@ const createApplication = async (req, res, next) => {
       });
     }
 
+    notifyAdmins({
+      type: 'admin_application_activity',
+      title: 'New Application Activity',
+      message: `A student submitted an application for "${job.title}".`,
+      icon: 'filetext',
+      linkUrl: '/admin/dashboard',
+      eventKey: `application_submitted:${app._id.toString()}`,
+    });
+
     return res.status(201).json(
       formatApplication(app, jobAppCount, matchResult?.matchScore ?? null, skills, latestResume)
     );
@@ -317,6 +326,15 @@ const updateStatus = async (req, res, next) => {
           message: finalMessage,
           icon: 'briefcase',
           linkUrl: `/jobs/${application.job._id.toString()}`,
+          eventKey: `application_status:${application._id}:${previousStatus}:${normalizedStatus}:${updatedApplication.updatedAt.getTime()}`,
+        });
+
+        notifyAdmins({
+          type: 'admin_application_activity',
+          title: 'Application Status Updated',
+          message: `An application for "${application.job.title}" changed to ${normalizedStatus}.`,
+          icon: 'filetext',
+          linkUrl: '/admin/dashboard',
           eventKey: `application_status:${application._id}:${previousStatus}:${normalizedStatus}:${updatedApplication.updatedAt.getTime()}`,
         });
       }

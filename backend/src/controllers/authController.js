@@ -5,6 +5,7 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const { User, StudentProfile, RecruiterProfile, StudentSkill, Resume, Job } = require('../models');
+const { notifyAdmins } = require('./notificationController');
 
 /** Generate JWT access + refresh tokens */
 function generateTokens(userId) {
@@ -142,6 +143,18 @@ const register = async (req, res, next) => {
         contactEmail: email.trim().toLowerCase(),
       });
     }
+
+    notifyAdmins({
+      type: role === 'student' ? 'admin_student_registered' : 'admin_recruiter_registered',
+      title: role === 'student' ? 'New Student Registration' : 'New Recruiter Registration',
+      message:
+        role === 'student'
+          ? 'A new student account has registered.'
+          : 'A new recruiter/company account has registered.',
+      icon: role === 'student' ? 'send' : 'briefcase',
+      linkUrl: '/admin/users',
+      eventKey: `registration:${user._id.toString()}`,
+    });
 
     const { access, refresh } = generateTokens(user._id);
     const userData = await formatUser(user);

@@ -15,7 +15,7 @@ const {
   Notification,
 } = require('../models');
 const { calculateMatch } = require('../services/matcher');
-const { createNotification } = require('./notificationController');
+const { createNotification, notifyAdmins } = require('./notificationController');
 
 /** Format Job for API responses */
 function formatJob(job, applicationsCount = 0) {
@@ -412,6 +412,14 @@ const createJob = async (req, res, next) => {
     await job.populate('recruiter');
 
     await notifyPublishedJob(job);
+    notifyAdmins({
+      type: 'admin_job_posted',
+      title: 'New Job Posted',
+      message: `A new job posting was created: "${job.title}".`,
+      icon: 'briefcase',
+      linkUrl: '/admin/dashboard',
+      eventKey: `job_posted:${job._id.toString()}`,
+    });
 
     return res.status(201).json(formatJob(job, 0));
   } catch (err) {

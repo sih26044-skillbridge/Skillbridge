@@ -19,7 +19,10 @@ export const ProtectedRoute = ({ children, allowedRoles = [] }) => {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  if (allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
+  const hasAllowedRole =
+    allowedRoles.includes(user.role) || (allowedRoles.includes('admin') && user.is_staff);
+
+  if (allowedRoles.length > 0 && !hasAllowedRole) {
     // If user's role is not allowed on this route, redirect to their home dashboard
     if (user.role === 'recruiter') {
       return <Navigate to="/recruiter/dashboard" replace />;

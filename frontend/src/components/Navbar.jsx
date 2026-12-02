@@ -6,7 +6,7 @@ import { LogOut, Menu, X, Sun, Moon } from 'lucide-react';
 import { NotificationBell } from './NotificationBell';
 
 export const Navbar = ({ showSidebarToggle = false, mobileMenuOpen = false, onToggleSidebar }) => {
-  const { user, isAuthenticated, isStudent, isRecruiter, logout } = useAuth();
+  const { user, isAuthenticated, isStudent, isRecruiter, isAdmin, logout } = useAuth();
   const { isDark, toggleTheme } = useTheme();
   const [publicMenuOpen, setPublicMenuOpen] = useState(false);
   const navigate = useNavigate();
@@ -104,7 +104,7 @@ export const Navbar = ({ showSidebarToggle = false, mobileMenuOpen = false, onTo
 
             {isAuthenticated ? (
               <div className="flex items-center gap-2 sm:gap-3">
-                {(isStudent || isRecruiter) && <NotificationBell />}
+                {(isStudent || isRecruiter || isAdmin) && <NotificationBell />}
 
                 <div className="hidden sm:block">{getRoleBadge(user?.role)}</div>
 

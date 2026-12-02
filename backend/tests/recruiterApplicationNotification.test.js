@@ -1,12 +1,22 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const mongoose = require('mongoose');
-const { Application, Job, MatchResult, Notification, Resume, StudentProfile, StudentSkill } = require('../src/models');
+const {
+  Application,
+  Job,
+  MatchResult,
+  Notification,
+  Resume,
+  StudentProfile,
+  StudentSkill,
+  User,
+} = require('../src/models');
 const { createApplication } = require('../src/controllers/applicationController');
 
 test('a student application notifies only the job recruiter with an applicant link', async (t) => {
   const studentUserId = new mongoose.Types.ObjectId();
   const recruiterUserId = new mongoose.Types.ObjectId();
+  const adminUserId = new mongoose.Types.ObjectId();
   const applicationId = new mongoose.Types.ObjectId();
   const jobId = new mongoose.Types.ObjectId();
   const profile = {
@@ -34,6 +44,7 @@ test('a student application notifies only the job recruiter with an applicant li
     matchResultFindOne: MatchResult.findOne,
     notificationFindOne: Notification.findOne,
     notificationCreate: Notification.create,
+    userFind: User.find,
   };
 
   t.after(() => {
@@ -47,6 +58,7 @@ test('a student application notifies only the job recruiter with an applicant li
     MatchResult.findOne = originals.matchResultFindOne;
     Notification.findOne = originals.notificationFindOne;
     Notification.create = originals.notificationCreate;
+    User.find = originals.userFind;
   });
 
   StudentProfile.findOne = async () => profile;
@@ -73,6 +85,7 @@ test('a student application notifies only the job recruiter with an applicant li
     notifications.push(notification);
     return notification;
   };
+  User.find = () => ({ select: async () => [{ _id: adminUserId }] });
 
   const response = {
     statusCode: null,
@@ -100,7 +113,7 @@ test('a student application notifies only the job recruiter with an applicant li
   await new Promise((resolve) => setImmediate(resolve));
 
   assert.equal(response.statusCode, 201);
-  assert.equal(notifications.length, 2);
+  assert.equal(notifications.length, 3);
 
   const recruiterNotification = notifications.find(
     (notification) => String(notification.user) === String(recruiterUserId)
@@ -114,4 +127,15 @@ test('a student application notifies only the job recruiter with an applicant li
     `/recruiter/jobs/${jobId}/applicants`
   );
   assert.equal(recruiterNotification.eventKey, `recruiter_new_applicant:${applicationId}`);
+
+  const adminNotification = notifications.find(
+    (notification) => String(notification.user) === String(adminUserId)
+  );
+  assert.ok(adminNotification);
+  assert.equal(adminNotification.type, 'admin_application_activity');
+  assert.equal(adminNotification.title, 'New Application Activity');
+  assert.equal(
+    adminNotification.message,
+    'A student submitted an application for "Frontend Engineer".'
+  );
 });

@@ -2,10 +2,10 @@ import api from './api';
 
 export const notificationService = {
   /**
-   * Fetch all notifications for the current user (newest first, max 50).
+   * Fetch notifications for the current user. Pass limit and cursor for older pages.
    */
-  async getNotifications() {
-    const response = await api.get('/notifications/');
+  async getNotifications(params = {}) {
+    const response = await api.get('/notifications/', { params });
     return response.data;
   },
 
