@@ -2,6 +2,7 @@
 import React, { useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { getAssetUrl } from '../services/api';
 import {
   LayoutDashboard,
   FileText,
@@ -133,8 +134,16 @@ export const Sidebar = ({ mobileOpen = false, onClose }) => {
       {user && (
         <div className="pt-4 border-t border-sky-200/60 dark:border-cyan-500/20">
           <div className="flex items-center gap-2.5 p-2.5 rounded-xl glass-subtle">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#0b2250] to-cyan-500 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs border border-cyan-300/40">
-              {displayName.charAt(0).toUpperCase()}
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#0b2250] to-cyan-500 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs border border-cyan-300/40 overflow-hidden">
+              {user?.student_profile?.profile_picture_url ? (
+                <img
+                  src={getAssetUrl(user.student_profile.profile_picture_url)}
+                  alt=""
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                displayName.charAt(0).toUpperCase()
+              )}
             </div>
 
             <div className="flex flex-col min-w-0">
