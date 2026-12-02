@@ -29,8 +29,8 @@ import { ManageJobsPage } from './pages/ManageJobsPage';
 import { ApplicantsPage } from './pages/ApplicantsPage';
 
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
-import { AdminNotificationsPage } from './pages/AdminNotificationsPage';
 import { AdminUsersPage } from './pages/AdminUsersPage';
+import { NotificationsPage } from './pages/NotificationsPage';
 
 import { NotFoundPage } from './pages/NotFoundPage';
 
@@ -110,6 +110,14 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
+              <Route
+                path="student/notifications"
+                element={
+                  <ProtectedRoute allowedRoles={['student']}>
+                    <NotificationsPage />
+                  </ProtectedRoute>
+                }
+              />
 
               {/* Recruiter Routes */}
               <Route
@@ -144,6 +152,14 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
+              <Route
+                path="recruiter/notifications"
+                element={
+                  <ProtectedRoute allowedRoles={['recruiter']}>
+                    <NotificationsPage />
+                  </ProtectedRoute>
+                }
+              />
 
               {/* Admin Routes */}
               <Route
@@ -158,7 +174,7 @@ export default function App() {
                 path="admin/notifications"
                 element={
                   <ProtectedRoute allowedRoles={['admin']}>
-                    <AdminNotificationsPage />
+                    <NotificationsPage />
                   </ProtectedRoute>
                 }
               />

@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { Bell, Check, CheckCheck, Clock, Loader2 } from 'lucide-react';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { notificationService } from '../services/notification.service';
+import { NotificationIcon } from '../components/NotificationIcon';
+import { useAuth } from '../context/AuthContext';
 
 const formatDateTime = (value) => {
   const date = new Date(value);
@@ -17,36 +19,73 @@ const formatDateTime = (value) => {
   })}`;
 };
 
-export const AdminNotificationsPage = () => {
+export const NotificationsPage = () => {
+  const { isAdmin } = useAuth();
   const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [nextCursor, setNextCursor] = useState(null);
   const [hasMore, setHasMore] = useState(false);
+  const [hasLoadedOlder, setHasLoadedOlder] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
 
-  const fetchNotifications = useCallback(async (cursor = null, append = false) => {
+  const fetchNotifications = useCallback(async (cursor = null, append = false, refresh = false) => {
     try {
       const params = { limit: 50 };
       if (cursor) params.cursor = cursor;
-      const result = await notificationService.getNotifications(params);
+      const [result, unreadResult] = await Promise.all([
+        notificationService.getNotifications(params),
+        notificationService.getUnreadCount(),
+      ]);
       setError('');
-      setNotifications((current) =>
-        append ? [...current, ...result.notifications] : result.notifications
-      );
-      setNextCursor(result.next_cursor);
-      setHasMore(result.has_more);
+      setNotifications((current) => {
+        if (append) {
+          const existingIds = new Set(current.map((notification) => notification.id));
+          return [
+            ...current,
+            ...result.notifications.filter((notification) => !existingIds.has(notification.id)),
+          ];
+        }
+        if (refresh) {
+          const freshIds = new Set(result.notifications.map((notification) => notification.id));
+          return [
+            ...result.notifications,
+            ...current.filter((notification) => !freshIds.has(notification.id)),
+          ];
+        }
+        return result.notifications;
+      });
+      setUnreadCount(unreadResult.unread_count);
+      if (append) {
+        setHasLoadedOlder(true);
+      } else if (!refresh) {
+        setHasLoadedOlder(false);
+      }
+      if (!refresh || !hasLoadedOlder) {
+        setNextCursor(result.next_cursor);
+        setHasMore(result.has_more);
+      }
     } catch (err) {
-      console.error('[AdminNotifications] Failed to fetch notifications:', err);
+      console.error('[Notifications] Failed to fetch notifications:', err);
       setError('Unable to load notifications. Please try again.');
     } finally {
-      setLoading(false);
-      setLoadingMore(false);
+      if (append) {
+        setLoadingMore(false);
+      } else {
+        setLoading(false);
+      }
     }
-  }, []);
+  }, [hasLoadedOlder]);
 
   useEffect(() => {
     fetchNotifications();
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        fetchNotifications(null, false, true);
+      }
+    }, 5000);
+    return () => clearInterval(interval);
   }, [fetchNotifications]);
 
   const markAsRead = async (id) => {
@@ -55,10 +94,11 @@ export const AdminNotificationsPage = () => {
         notification.id === id ? { ...notification, is_read: true } : notification
       )
     );
+    setUnreadCount((current) => Math.max(0, current - 1));
     try {
       await notificationService.markAsRead(id);
     } catch (err) {
-      console.error('[AdminNotifications] Failed to mark notification as read:', err);
+      console.error('[Notifications] Failed to mark notification as read:', err);
       fetchNotifications();
     }
   };
@@ -67,18 +107,22 @@ export const AdminNotificationsPage = () => {
     setNotifications((current) =>
       current.map((notification) => ({ ...notification, is_read: true }))
     );
+    setUnreadCount(0);
     try {
       await notificationService.markAllAsRead();
     } catch (err) {
-      console.error('[AdminNotifications] Failed to mark all notifications as read:', err);
+      console.error('[Notifications] Failed to mark all notifications as read:', err);
       fetchNotifications();
     }
   };
 
-  const unreadCount = notifications.filter((notification) => !notification.is_read).length;
-
   if (loading) {
-    return <LoadingSpinner text="Loading platform notifications..." size="lg" />;
+    return (
+      <LoadingSpinner
+        text={isAdmin ? 'Loading platform notifications...' : 'Loading notifications...'}
+        size="lg"
+      />
+    );
   }
 
   return (
@@ -86,13 +130,15 @@ export const AdminNotificationsPage = () => {
       <section className="p-5 sm:p-6 rounded-2xl glass-panel border-l-4 border-l-cyan-500 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <span className="inline-block text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-cyan-500/12 text-cyan-800 dark:text-cyan-300 border border-cyan-400/50">
-            Administration
+            {isAdmin ? 'Administration' : 'Notifications'}
           </span>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white mt-1">
-            Platform Notifications
+            {isAdmin ? 'Platform Notifications' : 'Your Notifications'}
           </h1>
           <p className="text-sm text-slate-600 dark:text-sky-200/80 mt-1">
-            Important registration, job posting, and application activity.
+            {isAdmin
+              ? 'Important registrations, job postings, and application activity.'
+              : 'Updates about applications, job matches, and your account.'}
           </p>
         </div>
         {unreadCount > 0 && (
@@ -134,7 +180,9 @@ export const AdminNotificationsPage = () => {
               No platform notifications
             </h2>
             <p className="text-xs text-slate-500 dark:text-sky-200/70">
-              Important platform activity will appear here.
+              {isAdmin
+                ? 'Important platform activity will appear here.'
+                : 'Application and job updates will appear here.'}
             </p>
           </div>
         ) : (
@@ -147,7 +195,18 @@ export const AdminNotificationsPage = () => {
                     notification.is_read ? '' : 'bg-cyan-500/5 dark:bg-cyan-500/8'
                   }`}
                 >
-                  <div className="flex items-start gap-3">
+                  <div className="flex flex-col sm:flex-row items-start gap-3">
+                    <div className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center border ${
+                      notification.is_read
+                        ? 'glass-subtle text-slate-400 border-sky-100 dark:border-cyan-500/15'
+                        : 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-400/50'
+                    }`}>
+                      <NotificationIcon
+                        type={notification.type}
+                        icon={notification.icon}
+                        className="w-4 h-4"
+                      />
+                    </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start gap-2">
                         <h2 className={`text-sm ${notification.is_read ? 'font-medium' : 'font-bold'}`}>
@@ -165,7 +224,7 @@ export const AdminNotificationsPage = () => {
                         {formatDateTime(notification.created_at)}
                       </span>
                     </div>
-                    <div className="shrink-0 flex flex-col items-end gap-2">
+                    <div className="w-full sm:w-auto shrink-0 flex flex-row sm:flex-col items-center sm:items-end justify-end gap-3">
                       {notification.link_url && (
                         <Link
                           to={notification.link_url}

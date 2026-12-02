@@ -1,5 +1,11 @@
 import api from './api';
 
+const dispatchNotificationsChanged = () => {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('skillbridge:notifications-changed'));
+  }
+};
+
 export const notificationService = {
   /**
    * Fetch notifications for the current user. Pass limit and cursor for older pages.
@@ -22,6 +28,7 @@ export const notificationService = {
    */
   async markAsRead(notificationId) {
     const response = await api.patch(`/notifications/${notificationId}/read/`);
+    dispatchNotificationsChanged();
     return response.data;
   },
 
@@ -30,6 +37,7 @@ export const notificationService = {
    */
   async markAllAsRead() {
     const response = await api.patch('/notifications/mark-all-read/');
+    dispatchNotificationsChanged();
     return response.data;
   },
 };

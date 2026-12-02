@@ -115,6 +115,16 @@ test('a student application notifies only the job recruiter with an applicant li
   assert.equal(response.statusCode, 201);
   assert.equal(notifications.length, 3);
 
+  const studentNotification = notifications.find(
+    (notification) => String(notification.user) === String(studentUserId)
+  );
+  assert.ok(studentNotification);
+  assert.equal(studentNotification.title, 'Application Submitted');
+  assert.equal(
+    studentNotification.message,
+    'Your application for "Frontend Engineer" at SkillBridge has been submitted successfully.'
+  );
+
   const recruiterNotification = notifications.find(
     (notification) => String(notification.user) === String(recruiterUserId)
   );

@@ -1,21 +1,9 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, Check, CheckCheck, X, Clock, Briefcase, Sparkles, FileText, Send, Loader2 } from 'lucide-react';
+import { Bell, Check, CheckCheck, X, Clock, Loader2 } from 'lucide-react';
 import { notificationService } from '../services/notification.service';
 import { useAuth } from '../context/AuthContext';
-
-// ── Icon resolver ──
-const NotificationIcon = ({ type, className }) => {
-  const icons = {
-    briefcase: Briefcase,
-    sparkles: Sparkles,
-    filetext: FileText,
-    send: Send,
-    clock: Clock,
-  };
-  const Icon = icons[type] || Bell;
-  return <Icon className={className} />;
-};
+import { NotificationIcon } from './NotificationIcon';
 
 // ── Relative time helper ──
 const relativeTime = (isoString) => {
@@ -58,6 +46,7 @@ export const NotificationBell = () => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const dropdownRef = useRef(null);
   const buttonRef = useRef(null);
   const navigate = useNavigate();
@@ -71,8 +60,10 @@ export const NotificationBell = () => {
       ]);
       setNotifications(data);
       setUnreadCount(unreadData.unread_count);
+      setError('');
     } catch (err) {
       console.error('[NotificationBell] Failed to fetch notifications:', err);
+      setError('Unable to load notifications.');
     } finally {
       setLoading(false);
     }
@@ -83,8 +74,8 @@ export const NotificationBell = () => {
     try {
       const { unread_count } = await notificationService.getUnreadCount();
       setUnreadCount(unread_count);
-    } catch {
-      // silent — polling failure is not critical
+    } catch (err) {
+      console.error('[NotificationBell] Failed to refresh unread count:', err);
     }
   }, []);
 
@@ -121,6 +112,16 @@ export const NotificationBell = () => {
       fetchNotifications();
     }
   }, [isOpen, fetchNotifications]);
+
+  useEffect(() => {
+    const refreshAfterRead = () => {
+      fetchUnreadCount();
+      if (isOpen) fetchNotifications();
+    };
+    window.addEventListener('skillbridge:notifications-changed', refreshAfterRead);
+    return () =>
+      window.removeEventListener('skillbridge:notifications-changed', refreshAfterRead);
+  }, [fetchNotifications, fetchUnreadCount, isOpen]);
 
   // ── Close on outside click ──
   useEffect(() => {
@@ -195,6 +196,8 @@ export const NotificationBell = () => {
       <button
         ref={buttonRef}
         onClick={() => setIsOpen((prev) => !prev)}
+        aria-expanded={isOpen}
+        aria-controls="notification-dropdown"
         className="relative p-2 rounded-xl text-[#0b1938] dark:text-cyan-200 hover:text-cyan-700 dark:hover:text-cyan-300 bg-white/75 dark:bg-[#0d1f49]/80 hover:bg-white dark:hover:bg-[#132b63] border border-sky-200/80 dark:border-cyan-500/30 shadow-xs transition-all focus:outline-none focus:ring-2 focus:ring-cyan-400/50"
         aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
         title="Notifications"
@@ -213,6 +216,9 @@ export const NotificationBell = () => {
       {isOpen && (
         <div
           ref={dropdownRef}
+          id="notification-dropdown"
+          role="dialog"
+          aria-label="Notifications"
           className="absolute right-0 mt-2 w-[360px] max-w-[calc(100vw-2rem)] bg-white/92 dark:bg-[#07132f]/95 backdrop-blur-2xl rounded-2xl shadow-2xl border border-sky-200/80 dark:border-cyan-500/30 z-50 overflow-hidden"
           style={{
             animation: 'notifSlideDown 0.2s ease-out',
@@ -250,13 +256,25 @@ export const NotificationBell = () => {
           </div>
 
           {/* ── Notification List ── */}
+          {error && (
+            <div role="alert" className="px-5 py-3 bg-rose-50 dark:bg-rose-950/30 text-xs text-rose-700 dark:text-rose-200">
+              <span>{error} </span>
+              <button
+                type="button"
+                onClick={fetchNotifications}
+                className="font-semibold underline"
+              >
+                Retry
+              </button>
+            </div>
+          )}
           <div className="max-h-[380px] overflow-y-auto overscroll-contain">
             {loading && notifications.length === 0 ? (
               <div className="py-12 text-center space-y-2">
                 <Loader2 className="w-8 h-8 text-cyan-500 mx-auto animate-spin" />
                 <p className="text-xs text-slate-400">Loading notifications…</p>
               </div>
-            ) : notifications.length === 0 ? (
+            ) : notifications.length === 0 && !error ? (
               <div className="py-12 text-center space-y-2">
                 <Bell className="w-10 h-10 text-slate-300 dark:text-sky-700 mx-auto" />
                 <p className="text-sm font-medium text-slate-600 dark:text-sky-200">No notifications</p>
@@ -281,7 +299,7 @@ export const NotificationBell = () => {
                         : 'bg-cyan-500/15 border-cyan-400/55 dark:border-cyan-400/40 text-cyan-700 dark:text-cyan-300'
                     }`}
                   >
-                    <NotificationIcon type={notif.icon} className="w-4 h-4" />
+                    <NotificationIcon type={notif.type} icon={notif.icon} className="w-4 h-4" />
                   </div>
 
                   {/* Content */}
@@ -334,7 +352,7 @@ export const NotificationBell = () => {
           </div>
 
           {/* ── Footer ── */}
-          <div className="px-5 py-3 border-t border-sky-200/60 dark:border-cyan-500/20 bg-sky-50/40 dark:bg-[#0b1c45]/75">
+          <div className="px-5 py-3 border-t border-sky-200/60 dark:border-cyan-500/20 bg-sky-50/40 dark:bg-[#0b1c45]/75 space-y-1">
             <button
               onClick={() => {
                 setIsOpen(false);
@@ -342,18 +360,26 @@ export const NotificationBell = () => {
                   isAdmin
                     ? '/admin/notifications'
                     : isRecruiter
-                      ? '/recruiter/jobs'
-                      : '/student/applications'
+                      ? '/recruiter/notifications'
+                      : '/student/notifications'
                 );
               }}
               className="w-full text-center text-xs font-semibold text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/12 py-1.5 rounded-xl transition-colors"
             >
-              {isAdmin
-                ? 'View All Notifications'
-                : isRecruiter
-                  ? 'View All Job Listings'
-                  : 'View All Applications'}
+              View All Notifications
             </button>
+            {!isAdmin && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsOpen(false);
+                  navigate(isRecruiter ? '/recruiter/jobs' : '/student/applications');
+                }}
+                className="w-full text-center text-[11px] font-medium text-slate-500 dark:text-sky-200/70 hover:text-cyan-700 dark:hover:text-cyan-300 py-1 rounded-xl transition-colors"
+              >
+                {isRecruiter ? 'View All Job Listings' : 'View All Applications'}
+              </button>
+            )}
           </div>
         </div>
       )}

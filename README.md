@@ -243,7 +243,7 @@ Application statuses include `Applied`, `Under Review`, `Shortlisted`, `Rejected
 | PATCH | `/api/notifications/:id/read` | Mark one owned notification as read |
 | PATCH | `/api/notifications/mark-all-read` | Mark all owned notifications as read |
 
-Admin notifications are generated for student/recruiter registrations, new job postings, application submissions, and application status changes. The notification bell polls for updates, and admins can view the full paginated feed at `/admin/notifications`. Admin activity messages avoid exposing student/recruiter contact details.
+Admin notifications are generated for student/recruiter registrations, new job postings, application submissions, and application status changes. The shared bell polls for updates, and each role can view its own paginated feed at `/student/notifications`, `/recruiter/notifications`, or `/admin/notifications`. Admin activity messages avoid exposing student/recruiter contact details.
 
 ### Personalized Learning Roadmaps
 
