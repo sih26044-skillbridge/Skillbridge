@@ -8,6 +8,7 @@ const notificationSchema = new mongoose.Schema(
       enum: [
         'application_submitted',
         'application_status',
+        'application_withdrawn',
         'job_match',
         'resume_parsed',
         'admin_student_registered',

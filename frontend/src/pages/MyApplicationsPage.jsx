@@ -4,12 +4,35 @@ import { applicationService } from '../services/application.service';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { MatchScoreBadge } from '../components/MatchScoreBadge';
 import { useToast } from '../context/ToastContext';
-import { Send, Building, MapPin, ExternalLink, Briefcase, MessageSquare } from 'lucide-react';
+import { Send, Building, MapPin, ExternalLink, Briefcase, MessageSquare, RotateCcw, X } from 'lucide-react';
+
+const WITHDRAWAL_REASONS = [
+  'I received another job offer.',
+  'I am no longer interested in this position.',
+  'The job role does not match my career goals.',
+  'I accepted an offer from another company.',
+  'I am not available for the interview.',
+  'I applied by mistake.',
+  'Personal reasons.',
+  'Other (please specify).',
+];
+const OTHER_WITHDRAWAL_REASON = 'Other (please specify).';
+const ACTIVE_APPLICATION_STATUSES = [
+  'Applied',
+  'Under Review',
+  'Shortlisted',
+  'Interview Scheduled',
+];
 
 export const MyApplicationsPage = () => {
   const { notify } = useToast();
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [withdrawalModalApp, setWithdrawalModalApp] = useState(null);
+  const [withdrawalReason, setWithdrawalReason] = useState('');
+  const [withdrawalDetails, setWithdrawalDetails] = useState('');
+  const [withdrawalError, setWithdrawalError] = useState('');
+  const [withdrawing, setWithdrawing] = useState(false);
 
   useEffect(() => {
     const fetchApplications = async () => {
@@ -28,6 +51,58 @@ export const MyApplicationsPage = () => {
     fetchApplications();
   }, [notify]);
 
+  const openWithdrawalModal = (app) => {
+    setWithdrawalModalApp(app);
+    setWithdrawalReason('');
+    setWithdrawalDetails('');
+    setWithdrawalError('');
+  };
+
+  const closeWithdrawalModal = () => {
+    if (withdrawing) return;
+    setWithdrawalModalApp(null);
+    setWithdrawalReason('');
+    setWithdrawalDetails('');
+    setWithdrawalError('');
+  };
+
+  const handleConfirmWithdrawal = async (event) => {
+    event.preventDefault();
+    if (!withdrawalModalApp) return;
+
+    if (!withdrawalReason) {
+      setWithdrawalError('Please select a reason for withdrawal.');
+      return;
+    }
+    if (withdrawalReason === OTHER_WITHDRAWAL_REASON && !withdrawalDetails.trim()) {
+      setWithdrawalError('Please enter your reason for withdrawal.');
+      return;
+    }
+
+    setWithdrawing(true);
+    setWithdrawalError('');
+    try {
+      const updated = await applicationService.withdrawApplication(
+        withdrawalModalApp.id,
+        withdrawalReason,
+        withdrawalDetails.trim()
+      );
+      setApplications((current) =>
+        current.map((app) => (app.id === updated.id ? { ...app, ...updated } : app))
+      );
+      setWithdrawalModalApp(null);
+      setWithdrawalReason('');
+      setWithdrawalDetails('');
+      notify('Your application has been successfully withdrawn.', 'success');
+    } catch (err) {
+      setWithdrawalError(
+        err.response?.data?.detail || 'Failed to withdraw your application. Please try again.'
+      );
+    } finally {
+      setWithdrawing(false);
+    }
+  };
+
   const getStatusBadge = (status) => {
     const styles = {
       Applied: 'bg-cyan-500/14 text-cyan-800 dark:text-cyan-200 border-cyan-400/60 dark:border-cyan-500/40',
@@ -36,6 +111,7 @@ export const MyApplicationsPage = () => {
       'Interview Scheduled': 'bg-sky-500/18 text-sky-900 dark:text-cyan-200 border-sky-400/70 dark:border-cyan-400/50 font-semibold',
       Selected: 'bg-emerald-500/15 text-emerald-900 border-emerald-300/70 dark:border-emerald-500/40 font-semibold',
       Rejected: 'bg-rose-500/12 text-rose-800 border-rose-300/70 dark:border-rose-500/40',
+      Withdrawn: 'bg-slate-500/12 text-slate-700 border-slate-300/70 dark:text-slate-200 dark:border-slate-500/40',
     };
 
     return (
@@ -110,6 +186,17 @@ export const MyApplicationsPage = () => {
                   </div>
                 )}
 
+                {app.status === 'Withdrawn' && (
+                  <div className="p-2.5 rounded-xl glass-subtle text-xs text-slate-700 space-y-1">
+                    <p className="font-semibold">Withdrawn on {new Date(app.withdrawn_at).toLocaleString()}</p>
+                    <p>
+                      Reason: {app.withdrawal_reason === OTHER_WITHDRAWAL_REASON
+                        ? `${app.withdrawal_reason} ${app.withdrawal_details || ''}`
+                        : app.withdrawal_reason}
+                    </p>
+                  </div>
+                )}
+
                 <div className="flex items-center justify-between pt-2 border-t border-white/70 text-xs">
                   <div className="flex items-center gap-3">
                     <span className="text-slate-500 tabular-nums">
@@ -126,6 +213,15 @@ export const MyApplicationsPage = () => {
                     View <ExternalLink className="w-3 h-3" />
                   </Link>
                 </div>
+                {ACTIVE_APPLICATION_STATUSES.includes(app.status) && (
+                  <button
+                    type="button"
+                    onClick={() => openWithdrawalModal(app)}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-rose-300/70 text-xs font-semibold text-rose-700 hover:bg-rose-500/10 dark:text-rose-300 dark:border-rose-500/40"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" /> Withdraw Application
+                  </button>
+                )}
               </div>
             ))}
           </div>
@@ -185,14 +281,35 @@ export const MyApplicationsPage = () => {
                             <span>{app.status_note}</span>
                           </p>
                         )}
+                        {app.status === 'Withdrawn' && (
+                          <div className="text-xs text-slate-600 space-y-1">
+                            <p>Withdrawn: {new Date(app.withdrawn_at).toLocaleString()}</p>
+                            <p>
+                              Reason: {app.withdrawal_reason === OTHER_WITHDRAWAL_REASON
+                                ? `${app.withdrawal_reason} ${app.withdrawal_details || ''}`
+                                : app.withdrawal_reason}
+                            </p>
+                          </div>
+                        )}
                       </td>
                       <td className="px-6 py-4 text-right whitespace-nowrap">
-                        <Link
-                          to={`/jobs/${app.job_details?.id}`}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:underline"
-                        >
-                          View role <ExternalLink className="w-3 h-3" />
-                        </Link>
+                        <div className="inline-flex flex-col items-end gap-2">
+                          <Link
+                            to={`/jobs/${app.job_details?.id}`}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:underline"
+                          >
+                            View role <ExternalLink className="w-3 h-3" />
+                          </Link>
+                          {ACTIVE_APPLICATION_STATUSES.includes(app.status) && (
+                            <button
+                              type="button"
+                              onClick={() => openWithdrawalModal(app)}
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-rose-700 hover:underline dark:text-rose-300"
+                            >
+                              <RotateCcw className="w-3 h-3" /> Withdraw
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -201,6 +318,112 @@ export const MyApplicationsPage = () => {
             </div>
           </div>
         </>
+      )}
+
+      {withdrawalModalApp && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#030817]/60 backdrop-blur-sm p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) closeWithdrawalModal();
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="withdraw-application-title"
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white/95 dark:bg-[#07132f]/95 p-5 sm:p-6 shadow-2xl border border-sky-200/80 dark:border-cyan-500/30 space-y-5"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 id="withdraw-application-title" className="text-lg font-bold text-slate-900">
+                  Withdraw Application
+                </h2>
+                <p className="mt-1 text-sm text-slate-600">
+                  Are you sure you want to withdraw your application?
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  {withdrawalModalApp.job_details?.title} &bull; {withdrawalModalApp.job_details?.company_name}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeWithdrawalModal}
+                disabled={withdrawing}
+                aria-label="Close withdrawal confirmation"
+                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmWithdrawal} className="space-y-4">
+              <div>
+                <label htmlFor="withdrawal-reason" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Reason for withdrawal <span className="text-rose-600">*</span>
+                </label>
+                <select
+                  id="withdrawal-reason"
+                  value={withdrawalReason}
+                  onChange={(event) => {
+                    setWithdrawalReason(event.target.value);
+                    setWithdrawalError('');
+                  }}
+                  aria-invalid={Boolean(withdrawalError)}
+                  aria-required="true"
+                  className="w-full px-3.5 py-2.5 glass-input rounded-xl text-sm"
+                >
+                  <option value="">Select a reason</option>
+                  {WITHDRAWAL_REASONS.map((reason) => (
+                    <option key={reason} value={reason}>{reason}</option>
+                  ))}
+                </select>
+              </div>
+
+              {withdrawalReason === OTHER_WITHDRAWAL_REASON && (
+                <div>
+                  <label htmlFor="withdrawal-details" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Please specify your reason <span className="text-rose-600">*</span>
+                  </label>
+                  <textarea
+                    id="withdrawal-details"
+                    rows={3}
+                    value={withdrawalDetails}
+                    onChange={(event) => {
+                      setWithdrawalDetails(event.target.value);
+                      setWithdrawalError('');
+                    }}
+                    aria-required="true"
+                    className="w-full px-3.5 py-2.5 glass-input rounded-xl text-sm"
+                  />
+                </div>
+              )}
+
+              {withdrawalError && (
+                <p role="alert" className="text-xs font-medium text-rose-700 dark:text-rose-300">
+                  {withdrawalError}
+                </p>
+              )}
+
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={closeWithdrawalModal}
+                  disabled={withdrawing}
+                  className="px-4 py-2.5 rounded-xl glass-subtle text-slate-700 font-semibold text-sm disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={withdrawing}
+                  className="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm disabled:opacity-50"
+                >
+                  {withdrawing ? 'Withdrawing...' : 'Confirm Withdrawal'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </div>
   );

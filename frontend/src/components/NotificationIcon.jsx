@@ -13,6 +13,7 @@ import {
 const notificationIcons = {
   application_submitted: Send,
   application_status: CheckCircle2,
+  application_withdrawn: Briefcase,
   job_match: Sparkles,
   resume_parsed: FileText,
   admin_student_registered: UserPlus,

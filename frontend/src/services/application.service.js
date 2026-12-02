@@ -21,4 +21,12 @@ export const applicationService = {
     });
     return response.data;
   },
+
+  async withdrawApplication(applicationId, reason, details = '') {
+    const response = await api.patch(`/applications/${applicationId}/withdraw/`, {
+      withdrawal_reason: reason,
+      withdrawal_details: details,
+    });
+    return response.data;
+  },
 };

@@ -230,8 +230,9 @@ All endpoints use the `/api` base path. Protected endpoints require authenticati
 | GET | `/api/applications/my` | View submitted applications and statuses |
 | GET | `/api/jobs/:id/applications` | View applicants for a job (Recruiter only) |
 | PATCH | `/api/applications/:id/status` | Update an application's recruitment status |
+| PATCH | `/api/applications/:id/withdraw` | Withdraw an owned active application with a required reason (Student only) |
 
-Application statuses include `Applied`, `Under Review`, `Shortlisted`, `Rejected`, and `Selected`.
+Application statuses include `Applied`, `Under Review`, `Shortlisted`, `Interview Scheduled`, `Rejected`, `Selected`, and `Withdrawn`. Withdrawal reason and details, along with the withdrawal timestamp, are stored on the application record. The Mongoose schema adds these fields with backward-compatible defaults, so existing MongoDB records remain readable without a separate migration.
 
 ### Notifications
 

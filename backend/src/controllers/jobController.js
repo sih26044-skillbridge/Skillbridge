@@ -269,6 +269,9 @@ function formatApplication(app, studentSkills = [], latestResume = null, matchAn
     status: app.status?.replace('_', ' ') || app.status,
     status_note: app.statusNote || '',
     status_updated_at: app.statusUpdatedAt || null,
+    withdrawal_reason: app.withdrawalReason || null,
+    withdrawal_details: app.withdrawalDetails || '',
+    withdrawn_at: app.withdrawnAt || null,
     cover_letter: app.coverLetter,
     applied_at: app.appliedAt,
     updated_at: app.updatedAt,
@@ -343,7 +346,7 @@ const listJobs = async (req, res, next) => {
 
     const jobIds = jobs.map((j) => j._id);
     const appCounts = await Application.aggregate([
-      { $match: { job: { $in: jobIds } } },
+      { $match: { job: { $in: jobIds }, status: { $ne: 'Withdrawn' } } },
       { $group: { _id: '$job', count: { $sum: 1 } } },
     ]);
     const countsMap = {};
@@ -439,7 +442,10 @@ const getJob = async (req, res, next) => {
       return res.status(404).json({ detail: 'Job not found.' });
     }
 
-    const applicationsCount = await Application.countDocuments({ job: job._id });
+    const applicationsCount = await Application.countDocuments({
+      job: job._id,
+      status: { $ne: 'Withdrawn' },
+    });
     const data = formatJob(job, applicationsCount);
 
     // If authenticated student, compute match analysis
@@ -541,7 +547,10 @@ const updateJob = async (req, res, next) => {
       await notifyPublishedJob(job);
     }
 
-    const appCount = await Application.countDocuments({ job: job._id });
+    const appCount = await Application.countDocuments({
+      job: job._id,
+      status: { $ne: 'Withdrawn' },
+    });
     return res.status(200).json(formatJob(job, appCount));
   } catch (err) {
     next(err);
@@ -616,8 +625,12 @@ const getJobApplicants = async (req, res, next) => {
       })
     );
 
+    const activeApplicantsCount = formatted.filter(
+      (application) => application.status !== 'Withdrawn'
+    ).length;
+
     return res.status(200).json({
-      job: formatJob(job, formatted.length),
+      job: formatJob(job, activeApplicantsCount),
       applicants: formatted,
     });
   } catch (err) {

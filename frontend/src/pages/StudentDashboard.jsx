@@ -64,6 +64,9 @@ export const StudentDashboard = () => {
   const softSkills = profile?.soft_skills || [];
   const topRecommendations = recommendations.slice(0, 3);
   const recentApplications = applications.slice(0, 3);
+  const activeApplicationsCount = applications.filter((application) =>
+    ['Applied', 'Under Review', 'Shortlisted', 'Interview Scheduled'].includes(application.status)
+  ).length;
   const appliedJobIds = new Set(
     applications.map((a) => a.job_id || a.job_details?.id).filter(Boolean)
   );
@@ -89,6 +92,7 @@ export const StudentDashboard = () => {
       'Interview Scheduled': 'bg-violet-500/15 text-violet-900 border-violet-300/70',
       Selected: 'bg-emerald-500/15 text-emerald-900 border-emerald-300/70 font-semibold',
       Rejected: 'bg-rose-500/12 text-rose-800 border-rose-300/70',
+      Withdrawn: 'bg-slate-500/12 text-slate-700 border-slate-300/70 dark:text-slate-200 dark:border-slate-500/40',
     };
     return (
       <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium border ${styles[status] || 'bg-white/80 text-slate-700 border-white/90'}`}>
@@ -159,8 +163,8 @@ export const StudentDashboard = () => {
             <Send className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-xs font-medium text-slate-500">Applications</p>
-            <p className="text-2xl font-bold text-emerald-700 mt-0.5 tabular-nums">{applications.length}</p>
+            <p className="text-xs font-medium text-slate-500">Active Applications</p>
+            <p className="text-2xl font-bold text-emerald-700 mt-0.5 tabular-nums">{activeApplicationsCount}</p>
           </div>
         </div>
 
@@ -448,7 +452,9 @@ export const StudentDashboard = () => {
                     <div className="flex items-center justify-between text-slate-500 text-[11px]">
                       <span className="truncate">{app.job_details?.company_name}</span>
                       <span className="shrink-0 tabular-nums">
-                        {new Date(app.applied_at).toLocaleDateString()}
+                        {app.status === 'Withdrawn' && app.withdrawn_at
+                          ? `Withdrawn ${new Date(app.withdrawn_at).toLocaleDateString()}`
+                          : new Date(app.applied_at).toLocaleDateString()}
                       </span>
                     </div>
                   </div>

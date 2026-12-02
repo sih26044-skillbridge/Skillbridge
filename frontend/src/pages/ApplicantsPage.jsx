@@ -41,6 +41,7 @@ const STATUS_BADGE_STYLES = {
   'Interview Scheduled': 'bg-sky-500/18 text-sky-900 dark:text-cyan-200 border-sky-400/70 dark:border-cyan-400/50',
   Selected: 'bg-emerald-500/15 text-emerald-900 dark:text-emerald-200 border-emerald-300/70 dark:border-emerald-500/40',
   Rejected: 'bg-rose-500/12 text-rose-800 dark:text-rose-200 border-rose-300/70 dark:border-rose-500/40',
+  Withdrawn: 'bg-slate-500/12 text-slate-700 dark:text-slate-200 border-slate-300/70 dark:border-slate-500/40',
 };
 
 const SHORTCUT_MESSAGES = {
@@ -240,7 +241,7 @@ export const ApplicantsPage = () => {
 
       {applicants.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
-          {['All', ...STATUS_OPTIONS].map((status) => {
+          {['All', ...STATUS_OPTIONS, 'Withdrawn'].map((status) => {
             const count =
               status === 'All'
                 ? applicants.length
@@ -365,31 +366,50 @@ export const ApplicantsPage = () => {
                       <MatchScoreBadge score={app.match_score} />
                     )}
 
-                    <select
-                      aria-label={`Application status for ${student?.full_name || 'candidate'}`}
-                      value={app.status}
-                      disabled={updatingId === app.id}
-                      onChange={(e) => openStatusModal(app, e.target.value)}
-                      className="px-3 py-1.5 glass-input rounded-xl text-xs font-semibold text-slate-800"
-                    >
-                      {STATUS_OPTIONS.map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </select>
+                    {app.status === 'Withdrawn' ? (
+                      <span className="text-xs font-medium text-slate-500">Application withdrawn</span>
+                    ) : (
+                      <>
+                        <select
+                          aria-label={`Application status for ${student?.full_name || 'candidate'}`}
+                          value={app.status}
+                          disabled={updatingId === app.id}
+                          onChange={(e) => openStatusModal(app, e.target.value)}
+                          className="px-3 py-1.5 glass-input rounded-xl text-xs font-semibold text-slate-800"
+                        >
+                          {STATUS_OPTIONS.map((option) => (
+                            <option key={option} value={option}>
+                              {option}
+                            </option>
+                          ))}
+                        </select>
 
-                    <button
-                      type="button"
-                      onClick={() => openStatusModal(app, app.status)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl glass-subtle hover:bg-white/85 text-xs font-semibold text-cyan-800 dark:text-cyan-200 transition-colors"
-                      title="Update status & message candidate"
-                    >
-                      <MessageSquare className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
-                      Note
-                    </button>
+                        <button
+                          type="button"
+                          onClick={() => openStatusModal(app, app.status)}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl glass-subtle hover:bg-white/85 text-xs font-semibold text-cyan-800 dark:text-cyan-200 transition-colors"
+                          title="Update status & message candidate"
+                        >
+                          <MessageSquare className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
+                          Note
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
+
+                {app.status === 'Withdrawn' && (
+                  <div className="p-3.5 rounded-xl bg-slate-500/8 border border-slate-300/60 dark:border-slate-500/35 space-y-1">
+                    <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 uppercase tracking-wider">
+                      Withdrawn {app.withdrawn_at ? `on ${new Date(app.withdrawn_at).toLocaleString()}` : ''}
+                    </p>
+                    <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                      Reason: {app.withdrawal_reason === 'Other (please specify).'
+                        ? `${app.withdrawal_reason} ${app.withdrawal_details || ''}`
+                        : app.withdrawal_reason}
+                    </p>
+                  </div>
+                )}
 
                 {app.status_note && (
                   <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-300/60 dark:border-amber-500/40 space-y-1">

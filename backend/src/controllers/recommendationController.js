@@ -50,7 +50,7 @@ const getRecommendations = async (req, res, next) => {
     // Collect job IDs to count applications
     const jobIds = rawRecs.map((r) => r.job._id);
     const appCounts = await Application.aggregate([
-      { $match: { job: { $in: jobIds } } },
+      { $match: { job: { $in: jobIds }, status: { $ne: 'Withdrawn' } } },
       { $group: { _id: '$job', count: { $sum: 1 } } },
     ]);
     const countsMap = {};

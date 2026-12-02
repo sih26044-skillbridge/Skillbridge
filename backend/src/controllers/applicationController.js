@@ -7,6 +7,18 @@ const { Application, StudentProfile, RecruiterProfile, Job, StudentSkill, Resume
 const { createNotification, notifyAdmins } = require('./notificationController');
 
 const VALID_STATUSES = ['Applied', 'Under Review', 'Shortlisted', 'Interview Scheduled', 'Rejected', 'Selected'];
+const WITHDRAWAL_ALLOWED_STATUSES = ['Applied', 'Under Review', 'Shortlisted', 'Interview Scheduled'];
+const WITHDRAWAL_REASONS = [
+  'I received another job offer.',
+  'I am no longer interested in this position.',
+  'The job role does not match my career goals.',
+  'I accepted an offer from another company.',
+  'I am not available for the interview.',
+  'I applied by mistake.',
+  'Personal reasons.',
+  'Other (please specify).',
+];
+const OTHER_WITHDRAWAL_REASON = 'Other (please specify).';
 const STATUS_NOTIFICATION_MESSAGES = {
   Applied: ({ jobTitle, companyName }) =>
     `Your application for ${jobTitle} at ${companyName} is marked as Applied.`,
@@ -77,6 +89,9 @@ function formatApplication(app, jobAppCount = 0, matchScore = null, studentSkill
     status: app.status,
     status_note: app.statusNote || '',
     status_updated_at: app.statusUpdatedAt || null,
+    withdrawal_reason: app.withdrawalReason || null,
+    withdrawal_details: app.withdrawalDetails || '',
+    withdrawn_at: app.withdrawnAt || null,
     cover_letter: app.coverLetter,
     applied_at: app.appliedAt,
     updated_at: app.updatedAt,
@@ -128,7 +143,7 @@ const createApplication = async (req, res, next) => {
       StudentSkill.find({ studentProfile: profile._id }).populate('skill'),
       Resume.findOne({ studentProfile: profile._id }).sort({ uploadedAt: -1 }),
       MatchResult.findOne({ studentProfile: profile._id, job: job._id }),
-      Application.countDocuments({ job: job._id }),
+      Application.countDocuments({ job: job._id, status: { $ne: 'Withdrawn' } }),
     ]);
 
     app.job = job;
@@ -199,7 +214,7 @@ const getMyApplications = async (req, res, next) => {
     const jobIds = apps.map((a) => a.job?._id).filter(Boolean);
     const [counts, studentSkills, latestResume, matchResults] = await Promise.all([
       Application.aggregate([
-        { $match: { job: { $in: jobIds } } },
+        { $match: { job: { $in: jobIds }, status: { $ne: 'Withdrawn' } } },
         { $group: { _id: '$job', count: { $sum: 1 } } },
       ]),
       StudentSkill.find({ studentProfile: profile._id }).populate('skill'),
@@ -230,6 +245,114 @@ const getMyApplications = async (req, res, next) => {
   }
 };
 
+// PATCH /api/applications/:id/withdraw — student withdraws their own active application
+const withdrawApplication = async (req, res, next) => {
+  try {
+    const profile = await StudentProfile.findOne({ user: req.user._id });
+    if (!profile) {
+      return res.status(404).json({ detail: 'Application not found.' });
+    }
+
+    const application = await Application.findOne({
+      _id: req.params.id,
+      studentProfile: profile._id,
+    })
+      .populate({
+        path: 'job',
+        populate: ['requiredSkills', 'recruiter'],
+      })
+      .populate({
+        path: 'studentProfile',
+        populate: { path: 'user' },
+      });
+
+    if (!application) {
+      return res.status(404).json({ detail: 'Application not found.' });
+    }
+
+    if (!WITHDRAWAL_ALLOWED_STATUSES.includes(application.status)) {
+      return res.status(409).json({
+        detail: application.status === 'Withdrawn'
+          ? 'This application has already been withdrawn.'
+          : 'This application can no longer be withdrawn.',
+      });
+    }
+
+    const { withdrawal_reason: reason, withdrawal_details: rawDetails } = req.body;
+    const details = typeof rawDetails === 'string' ? rawDetails.trim() : '';
+    if (!WITHDRAWAL_REASONS.includes(reason)) {
+      return res.status(400).json({ detail: 'Select a valid reason for withdrawal.' });
+    }
+    if (reason === OTHER_WITHDRAWAL_REASON && !details) {
+      return res.status(400).json({ detail: 'Please enter your reason for withdrawal.' });
+    }
+
+    const now = new Date();
+    const updatedApplication = await Application.findOneAndUpdate(
+      {
+        _id: application._id,
+        studentProfile: profile._id,
+        status: { $in: WITHDRAWAL_ALLOWED_STATUSES },
+      },
+      {
+        $set: {
+          status: 'Withdrawn',
+          withdrawalReason: reason,
+          withdrawalDetails: reason === OTHER_WITHDRAWAL_REASON ? details : '',
+          withdrawnAt: now,
+          statusUpdatedAt: now,
+        },
+      },
+      { new: true, runValidators: true }
+    );
+
+    if (!updatedApplication) {
+      return res.status(409).json({ detail: 'This application can no longer be withdrawn.' });
+    }
+
+    application.status = updatedApplication.status;
+    application.withdrawalReason = updatedApplication.withdrawalReason;
+    application.withdrawalDetails = updatedApplication.withdrawalDetails;
+    application.withdrawnAt = updatedApplication.withdrawnAt;
+    application.statusUpdatedAt = updatedApplication.statusUpdatedAt;
+    application.updatedAt = updatedApplication.updatedAt;
+
+    const reasonText = reason === OTHER_WITHDRAWAL_REASON ? details : reason;
+    const studentName = application.studentProfile.fullName || application.studentProfile.user?.username || 'A student';
+    const recruiterUserId = application.job?.recruiter?.user;
+    if (recruiterUserId) {
+      try {
+        await createNotification({
+          userId: recruiterUserId,
+          type: 'application_withdrawn',
+          title: 'Application Withdrawn',
+          message: `${studentName} has withdrawn their application for ${application.job.title}. Reason: ${reasonText}`,
+          icon: 'briefcase',
+          linkUrl: `/recruiter/jobs/${application.job._id.toString()}/applicants`,
+          eventKey: `application_withdrawn:${application._id.toString()}`,
+        });
+      } catch (err) {
+        console.error('[Application] Failed to create withdrawal notification:', err.message);
+      }
+    } else {
+      console.error(`[Application] Cannot notify recruiter: application ${application._id} has no recruiter user.`);
+    }
+
+    const [skills, latestResume, matchResult, jobAppCount] = await Promise.all([
+      StudentSkill.find({ studentProfile: profile._id }).populate('skill'),
+      Resume.findOne({ studentProfile: profile._id }).sort({ uploadedAt: -1 }),
+      MatchResult.findOne({ studentProfile: profile._id, job: application.job._id }),
+      Application.countDocuments({ job: application.job._id, status: { $ne: 'Withdrawn' } }),
+    ]);
+
+    return res.status(200).json(
+      formatApplication(application, jobAppCount, matchResult?.matchScore ?? null, skills, latestResume)
+    );
+  } catch (err) {
+    next(err);
+  }
+};
+
 // PATCH /api/applications/:id/status — recruiter updates applicant status
 const updateStatus = async (req, res, next) => {
   try {
@@ -246,6 +369,9 @@ const updateStatus = async (req, res, next) => {
 
     if (!application || !application.job || application.job.recruiter.toString() !== profile._id.toString()) {
       return res.status(404).json({ detail: 'Application not found or not associated with your jobs.' });
+    }
+    if (application.status === 'Withdrawn') {
+      return res.status(409).json({ detail: 'Withdrawn applications cannot be changed.' });
     }
 
     const normalizedStatus = (req.body.status || '').replace('_', ' ');
@@ -344,7 +470,7 @@ const updateStatus = async (req, res, next) => {
       StudentSkill.find({ studentProfile: application.studentProfile._id }).populate('skill'),
       Resume.findOne({ studentProfile: application.studentProfile._id }).sort({ uploadedAt: -1 }),
       MatchResult.findOne({ studentProfile: application.studentProfile._id, job: application.job._id }),
-      Application.countDocuments({ job: application.job._id }),
+      Application.countDocuments({ job: application.job._id, status: { $ne: 'Withdrawn' } }),
     ]);
 
     return res.status(200).json(
@@ -355,4 +481,4 @@ const updateStatus = async (req, res, next) => {
   }
 };
 
-module.exports = { createApplication, getMyApplications, updateStatus };
+module.exports = { createApplication, getMyApplications, withdrawApplication, updateStatus };
