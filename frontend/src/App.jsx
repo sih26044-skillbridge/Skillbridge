@@ -28,6 +28,7 @@ import { RecruiterDashboard } from './pages/RecruiterDashboard';
 import { PostJobPage } from './pages/PostJobPage';
 import { ManageJobsPage } from './pages/ManageJobsPage';
 import { ApplicantsPage } from './pages/ApplicantsPage';
+import { RecruiterProfilePage } from './pages/RecruiterProfilePage';
 
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { AdminUsersPage } from './pages/AdminUsersPage';
@@ -185,6 +186,14 @@ export default function App() {
                 element={
                   <ProtectedRoute allowedRoles={['recruiter']}>
                     <FeedbackPage submitFeedback={recruiterService.submitFeedback} />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="recruiter/profile"
+                element={
+                  <ProtectedRoute allowedRoles={['recruiter']}>
+                    <RecruiterProfilePage />
                   </ProtectedRoute>
                 }
               />

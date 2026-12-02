@@ -10,6 +10,9 @@ function formatProfile(p, activeJobsCount = 0) {
     username: p.user?.username,
     email: p.user?.email,
     company_name: p.companyName,
+    company_logo_url: p.companyLogo
+      ? `/media/company-logos/${encodeURIComponent(p.companyLogo)}`
+      : null,
     company_website: p.companyWebsite,
     company_description: p.companyDescription,
     location: p.location,
@@ -76,7 +79,12 @@ const updateProfile = async (req, res, next) => {
 
     const { company_name, company_website, company_description, location, contact_email, contact_phone } = req.body;
 
-    if (company_name !== undefined) profile.companyName = company_name;
+    if (company_name !== undefined) {
+      if (typeof company_name !== 'string' || !company_name.trim()) {
+        return res.status(400).json({ detail: 'Company name cannot be empty.' });
+      }
+      profile.companyName = company_name.trim();
+    }
     if (company_website !== undefined) profile.companyWebsite = company_website;
     if (company_description !== undefined) profile.companyDescription = company_description;
     if (location !== undefined) profile.location = location;
@@ -87,6 +95,32 @@ const updateProfile = async (req, res, next) => {
 
     const activeJobsCount = await Job.countDocuments({ recruiter: profile._id, isActive: true });
     return res.status(200).json(formatProfile(profile, activeJobsCount));
+  } catch (err) {
+    next(err);
+  }
+};
+
+const uploadCompanyLogo = async (req, res, next) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ detail: 'Choose a company logo to upload.' });
+    }
+
+    let profile = await RecruiterProfile.findOne({ user: req.user._id });
+    if (!profile) {
+      profile = await RecruiterProfile.create({
+        user: req.user._id,
+        companyName: `${req.user.username} Organization`,
+      });
+    }
+
+    profile.companyLogo = req.file.filename;
+    await profile.save();
+
+    return res.status(200).json({
+      message: 'Company logo updated.',
+      company_logo_url: `/media/company-logos/${encodeURIComponent(profile.companyLogo)}`,
+    });
   } catch (err) {
     next(err);
   }
@@ -123,4 +157,4 @@ const getRecruiterJobs = async (req, res, next) => {
   }
 };
 
-module.exports = { getProfile, updateProfile, getRecruiterJobs, formatJob };
+module.exports = { getProfile, updateProfile, uploadCompanyLogo, getRecruiterJobs, formatJob };

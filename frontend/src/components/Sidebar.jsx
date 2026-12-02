@@ -1,6 +1,6 @@
 
 import React, { useEffect } from 'react';
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getAssetUrl } from '../services/api';
 import {
@@ -17,6 +17,7 @@ import {
   GraduationCap,
   MessageSquare,
   BarChart3,
+  Settings,
 } from 'lucide-react';
 
 export const Sidebar = ({ mobileOpen = false, onClose }) => {
@@ -136,9 +137,12 @@ export const Sidebar = ({ mobileOpen = false, onClose }) => {
         <div className="pt-4 border-t border-sky-200/60 dark:border-cyan-500/20">
           <div className="flex items-center gap-2.5 p-2.5 rounded-xl glass-subtle">
             <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#0b2250] to-cyan-500 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs border border-cyan-300/40 overflow-hidden">
-              {user?.student_profile?.profile_picture_url ? (
+              {user?.student_profile?.profile_picture_url || user?.recruiter_profile?.company_logo_url ? (
                 <img
-                  src={getAssetUrl(user.student_profile.profile_picture_url)}
+                  src={getAssetUrl(
+                    user?.student_profile?.profile_picture_url ||
+                    user?.recruiter_profile?.company_logo_url
+                  )}
                   alt=""
                   className="w-full h-full object-cover"
                 />
@@ -147,7 +151,7 @@ export const Sidebar = ({ mobileOpen = false, onClose }) => {
               )}
             </div>
 
-            <div className="flex flex-col min-w-0">
+            <div className="flex flex-col min-w-0 flex-1">
               <span className="text-xs font-semibold text-[#0b1938] dark:text-sky-50 truncate">
                 {displayName}
               </span>
@@ -156,6 +160,16 @@ export const Sidebar = ({ mobileOpen = false, onClose }) => {
                 {user.role}
               </span>
             </div>
+            {isRecruiter && (
+              <Link
+                to="/recruiter/profile"
+                aria-label="Company profile settings"
+                title="Company profile settings"
+                className="shrink-0 rounded-lg p-2 text-slate-500 hover:bg-cyan-500/10 hover:text-cyan-700 dark:text-sky-200 dark:hover:text-cyan-300 transition-colors"
+              >
+                <Settings className="w-4 h-4" />
+              </Link>
+            )}
           </div>
         </div>
       )}

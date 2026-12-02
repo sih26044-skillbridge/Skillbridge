@@ -87,6 +87,9 @@ function formatRecruiterProfile(p, activeJobsCount = 0, user = null) {
     username: user?.username || p.user?.username,
     email: user?.email || p.user?.email,
     company_name: p.companyName,
+    company_logo_url: p.companyLogo
+      ? `/media/company-logos/${encodeURIComponent(p.companyLogo)}`
+      : null,
     company_website: p.companyWebsite,
     company_description: p.companyDescription,
     location: p.location,
