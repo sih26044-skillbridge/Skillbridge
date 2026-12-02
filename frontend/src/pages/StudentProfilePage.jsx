@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { studentService } from '../services/student.service';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { SkillBadge } from '../components/SkillBadge';
-import { User, Save, Plus } from 'lucide-react';
+import { User, Save, Plus, Award } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 
 const SUGGESTED_SKILLS = [
@@ -323,6 +324,38 @@ export const StudentProfilePage = () => {
                 </button>
               ))}
             </div>
+          </div>
+        )}
+      </div>
+
+      <div className="glass-panel p-6 sm:p-8 rounded-2xl space-y-4 border-t-2 border-t-cyan-400/80">
+        <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/70 dark:border-cyan-500/20">
+          <div>
+            <h2 className="text-base font-bold text-slate-900">Soft Skills</h2>
+            <p className="text-xs text-slate-500">
+              {profile?.soft_skills?.length || 0} extracted from your resume
+            </p>
+          </div>
+          <Award className="w-5 h-5 text-cyan-600 dark:text-cyan-400" />
+        </div>
+
+        {(profile?.soft_skills || []).length === 0 ? (
+          <div className="space-y-2">
+            <p className="text-sm text-slate-500">
+              No soft skills detected yet. Upload a resume mentioning skills like communication or teamwork.
+            </p>
+            <Link
+              to="/student/resume-upload"
+              className="inline-block text-xs font-semibold text-cyan-700 dark:text-cyan-300 underline"
+            >
+              Upload a resume
+            </Link>
+          </div>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            {profile.soft_skills.map((skillName) => (
+              <SkillBadge key={skillName} name={skillName} variant="neutral" size="md" />
+            ))}
           </div>
         )}
       </div>
