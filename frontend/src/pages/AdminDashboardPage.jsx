@@ -7,6 +7,7 @@ import {
   ArrowRight,
   ToggleLeft,
   ToggleRight,
+  MessageSquare,
 } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 
@@ -312,6 +313,25 @@ export const AdminDashboardPage = () => {
         >
           Open directory ({(stats.total_students || 0) + (stats.total_recruiters || 0) + 1})
           <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
+      </div>
+
+      <div className="glass-panel rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-400/55 text-cyan-700 dark:text-cyan-300 flex items-center justify-center shrink-0">
+            <MessageSquare className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-base font-bold text-slate-900">Manage Student Feedback</h2>
+            <p className="text-xs text-slate-500">Review ratings and suggestions submitted by students.</p>
+          </div>
+        </div>
+        <Link
+          to="/admin/feedback"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl btn-gradient text-xs font-semibold shrink-0"
+        >
+          <MessageSquare className="w-4 h-4" />
+          Manage Feedback
         </Link>
       </div>
     </div>

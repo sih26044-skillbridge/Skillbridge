@@ -14,6 +14,7 @@ import {
   Search,
   X,
   GraduationCap,
+  MessageSquare,
 } from 'lucide-react';
 
 export const Sidebar = ({ mobileOpen = false, onClose }) => {
@@ -38,6 +39,7 @@ export const Sidebar = ({ mobileOpen = false, onClose }) => {
     { name: 'Profile & Skills', to: '/student/profile', icon: User },
     { name: 'Explore Jobs', to: '/jobs', icon: Search },
     { name: 'My Applications', to: '/student/applications', icon: Send },
+    { name: 'Feedback', to: '/student/feedback', icon: MessageSquare },
   ];
 
   const recruiterLinks = [
@@ -51,6 +53,7 @@ export const Sidebar = ({ mobileOpen = false, onClose }) => {
     { name: 'Overview', to: '/admin/dashboard', icon: LayoutDashboard },
     { name: 'Users Directory', to: '/admin/users', icon: Users },
     { name: 'All Job Postings', to: '/jobs', icon: Briefcase },
+    { name: 'Manage Feedback', to: '/admin/feedback', icon: MessageSquare },
   ];
 
   let links = [];

@@ -9,6 +9,7 @@ const Application = require('./Application');
 const MatchResult = require('./MatchResult');
 const Notification = require('./Notification');
 const Roadmap = require('./Roadmap');
+const Feedback = require('./Feedback');
 
 module.exports = {
   User,
@@ -22,5 +23,6 @@ module.exports = {
   MatchResult,
   Notification,
   Roadmap,
+  Feedback,
 };
 

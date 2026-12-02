@@ -4,6 +4,7 @@ const { verifyToken } = require('../middleware/auth');
 const { requireStudent } = require('../middleware/roles');
 const upload = require('../middleware/upload');
 const profilePictureUpload = require('../middleware/profilePictureUpload');
+const { submitFeedback } = require('../controllers/feedbackController');
 const {
   getProfile, updateProfile, uploadProfilePicture, uploadResume,
   extractResumeProjects, getSkills, addSkill, deleteSkill,
@@ -17,5 +18,6 @@ router.post('/extract-projects', verifyToken, requireStudent, extractResumeProje
 router.get('/skills', verifyToken, requireStudent, getSkills);
 router.post('/skills', verifyToken, requireStudent, addSkill);
 router.delete('/skills/:skillId', verifyToken, requireStudent, deleteSkill);
+router.post('/feedback', verifyToken, requireStudent, submitFeedback);
 
 module.exports = router;

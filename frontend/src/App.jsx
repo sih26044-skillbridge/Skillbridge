@@ -31,6 +31,8 @@ import { ApplicantsPage } from './pages/ApplicantsPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { AdminUsersPage } from './pages/AdminUsersPage';
 import { NotificationsPage } from './pages/NotificationsPage';
+import { FeedbackPage } from './pages/FeedbackPage';
+import { AdminFeedbackPage } from './pages/AdminFeedbackPage';
 
 import { NotFoundPage } from './pages/NotFoundPage';
 
@@ -118,6 +120,14 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
+              <Route
+                path="student/feedback"
+                element={
+                  <ProtectedRoute allowedRoles={['student']}>
+                    <FeedbackPage />
+                  </ProtectedRoute>
+                }
+              />
 
               {/* Recruiter Routes */}
               <Route
@@ -183,6 +193,14 @@ export default function App() {
                 element={
                   <ProtectedRoute allowedRoles={['admin']}>
                     <AdminUsersPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="admin/feedback"
+                element={
+                  <ProtectedRoute allowedRoles={['admin']}>
+                    <AdminFeedbackPage />
                   </ProtectedRoute>
                 }
               />

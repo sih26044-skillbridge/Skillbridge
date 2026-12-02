@@ -52,4 +52,9 @@ export const studentService = {
     const response = await api.delete(`/students/skills/${skillId}/`);
     return response.data;
   },
+
+  async submitFeedback(feedback) {
+    const response = await api.post('/students/feedback/', feedback);
+    return response.data;
+  },
 };
