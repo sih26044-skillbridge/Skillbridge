@@ -19,6 +19,7 @@ import { ResumeUploadPage } from './pages/ResumeUploadPage';
 import { RecommendedJobsPage } from './pages/RecommendedJobsPage';
 import { LearningRoadmapPage } from './pages/LearningRoadmapPage';
 import { MyApplicationsPage } from './pages/MyApplicationsPage';
+import { CareerInsightsPage } from './pages/CareerInsightsPage';
 
 import { JobListingPage } from './pages/JobListingPage';
 import { JobDetailPage } from './pages/JobDetailPage';
@@ -109,6 +110,14 @@ export default function App() {
                 element={
                   <ProtectedRoute allowedRoles={['student']}>
                     <MyApplicationsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="student/career-insights"
+                element={
+                  <ProtectedRoute allowedRoles={['student']}>
+                    <CareerInsightsPage />
                   </ProtectedRoute>
                 }
               />

@@ -12,7 +12,7 @@ SkillBridge connects students, colleges, and corporate recruiters through a unif
 
 Three distinct roles with dedicated functionality:
 
-- **Student:** Upload PDF resumes, automatically extract skills, manually manage proficiencies, extract project descriptions, explore job recommendations, analyze matched and missing skills, track applications, and create personalized learning roadmaps.
+- **Student:** Upload PDF resumes, automatically extract skills, manually manage proficiencies, extract project descriptions, explore job recommendations, analyze matched and missing skills, track applications, review personal Career Insights, and create personalized learning roadmaps.
 - **Recruiter:** Post internships and jobs with required skill criteria, review candidates ranked by skill match score, inspect student skill portfolios, and update recruitment statuses.
 - **Admin:** View platform analytics, including total students, recruiters, jobs, applications, and resumes, along with application status breakdowns and user management.
 
@@ -233,6 +233,16 @@ All endpoints use the `/api` base path. Protected endpoints require authenticati
 | PATCH | `/api/applications/:id/withdraw` | Withdraw an owned active application with a required reason (Student only) |
 
 Application statuses include `Applied`, `Under Review`, `Shortlisted`, `Interview Scheduled`, `Rejected`, `Selected`, and `Withdrawn`. Withdrawal reason and details, along with the withdrawal timestamp, are stored on the application record. The Mongoose schema adds these fields with backward-compatible defaults, so existing MongoDB records remain readable without a separate migration.
+
+### Career Insights
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/analytics/student/overview?range=30d` | Return student-scoped status, activity, role, skill-gap, and suggestion analytics |
+| GET | `/api/analytics/student/application-history` | Search, filter, sort, and paginate the student's application history |
+| GET | `/api/analytics/student/report` | Download a PDF report for the authenticated student |
+
+Supported activity ranges are `7d`, `30d`, `3m`, `6m`, and `all`. Status trends use the current application status and its latest `statusUpdatedAt`; earlier status transitions are not available in the existing application model and are not inferred.
 
 ### Notifications
 

@@ -15,6 +15,7 @@ import {
   X,
   GraduationCap,
   MessageSquare,
+  BarChart3,
 } from 'lucide-react';
 
 export const Sidebar = ({ mobileOpen = false, onClose }) => {
@@ -33,6 +34,7 @@ export const Sidebar = ({ mobileOpen = false, onClose }) => {
 
   const studentLinks = [
     { name: 'Overview', to: '/student/dashboard', icon: LayoutDashboard },
+    { name: 'Career Insights', to: '/student/career-insights', icon: BarChart3 },
     { name: 'Matched Roles', to: '/student/recommendations', icon: Target },
     { name: 'Learning Roadmap', to: '/student/roadmap', icon: GraduationCap },
     { name: 'Resume & Parser', to: '/student/resume-upload', icon: FileText },
