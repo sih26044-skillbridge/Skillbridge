@@ -7,6 +7,8 @@ import { LoadingSpinner } from '../components/LoadingSpinner';
 import { SkillBadge } from '../components/SkillBadge';
 import { MatchScoreBadge } from '../components/MatchScoreBadge';
 import { CompanyDetailsModal } from '../components/CompanyDetailsModal';
+import { BookmarkButton } from '../components/BookmarkButton';
+import { useSavedJobs } from '../context/SavedJobsContext';
 import { useToast } from '../context/ToastContext';
 import {
   Building,
@@ -32,12 +34,17 @@ export const JobDetailPage = () => {
   const [showCompanyModal, setShowCompanyModal] = useState(false);
   const [showApplyModal, setShowApplyModal] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const { refreshSavedJobs } = useSavedJobs();
 
   const fetchJob = async () => {
     try {
       setLoading(true);
       const data = await jobService.getJob(id);
-      setJob(data);
+      const deadline = data.application_deadline ? new Date(data.application_deadline) : null;
+      setJob({
+        ...data,
+        can_apply: data.is_active !== false && (!deadline || deadline.getTime() > Date.now()),
+      });
     } catch (err) {
       console.error(err);
       notify('Failed to load job details.', 'error');
@@ -83,6 +90,7 @@ export const JobDetailPage = () => {
       notify('Application submitted. Track status updates in My Applications.', 'success');
       setShowApplyModal(false);
       await fetchJob();
+      refreshSavedJobs().catch((error) => console.error('Failed to refresh saved jobs:', error));
     } catch (err) {
       const msg = err.response?.data?.detail || 'Failed to submit application.';
       notify(msg, 'error');
@@ -110,6 +118,7 @@ export const JobDetailPage = () => {
   const hasApplied = job.has_applied;
   const applicationStatus = job.application_status;
   const applicationNote = job.application_note;
+  const canApply = job.can_apply;
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
@@ -120,15 +129,18 @@ export const JobDetailPage = () => {
         >
           <ArrowLeft className="w-3.5 h-3.5" /> Back to open roles
         </Link>
-        <button
-          type="button"
-          onClick={handleDownloadPdf}
-          disabled={downloadingPdf}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl btn-gradient text-sm font-semibold disabled:opacity-50"
-        >
-          <Download className="w-4 h-4" />
-          {downloadingPdf ? 'Preparing PDF...' : 'Download job profile'}
-        </button>
+        <div className="flex items-center gap-2">
+          <BookmarkButton jobId={job.id} />
+          <button
+            type="button"
+            onClick={handleDownloadPdf}
+            disabled={downloadingPdf}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl btn-gradient text-sm font-semibold disabled:opacity-50"
+          >
+            <Download className="w-4 h-4" />
+            {downloadingPdf ? 'Preparing PDF...' : 'Download job profile'}
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -197,6 +209,12 @@ export const JobDetailPage = () => {
                 <p className="text-xs text-center text-slate-500">
                   Status: <span className="font-semibold text-blue-700">{applicationStatus}</span>
                 </p>
+                <Link
+                  to="/student/applications"
+                  className="block text-center text-xs font-semibold text-cyan-800 hover:underline dark:text-cyan-300"
+                >
+                  View application status
+                </Link>
                 {applicationNote && (
                   <div className="p-3 rounded-xl glass-subtle text-xs text-slate-700 space-y-1">
                     <p className="font-semibold text-amber-800 text-[11px] uppercase tracking-wider">
@@ -206,6 +224,12 @@ export const JobDetailPage = () => {
                   </div>
                 )}
               </div>
+            ) : !canApply ? (
+              <p className="rounded-xl border border-amber-300/60 bg-amber-500/10 px-3 py-2.5 text-center text-xs font-medium text-amber-900 dark:text-amber-200">
+                {job.is_active === false
+                  ? 'This job is no longer accepting applications.'
+                  : 'The application deadline has passed.'}
+              </p>
             ) : isStudent ? (
               <button
                 type="button"
@@ -227,7 +251,7 @@ export const JobDetailPage = () => {
               </p>
             )}
 
-            {job.external_url && (
+            {job.external_url && canApply && (
               <a
                 href={job.external_url}
                 target="_blank"

@@ -149,3 +149,43 @@ test('a student application notifies only the job recruiter with an applicant li
     'A student submitted an application for "Frontend Engineer".'
   );
 });
+
+test('students cannot apply after a job deadline has passed', async (t) => {
+  const originals = { studentProfileFindOne: StudentProfile.findOne, jobFindOne: Job.findOne };
+  t.after(() => {
+    StudentProfile.findOne = originals.studentProfileFindOne;
+    Job.findOne = originals.jobFindOne;
+  });
+
+  StudentProfile.findOne = async () => ({ _id: new mongoose.Types.ObjectId() });
+  Job.findOne = () => ({
+    populate() { return this; },
+    then(resolve, reject) {
+      return Promise.resolve({
+        _id: new mongoose.Types.ObjectId(),
+        isActive: true,
+        applicationDeadline: new Date(Date.now() - 1000),
+      }).then(resolve, reject);
+    },
+  });
+
+  const res = {
+    statusCode: null,
+    body: null,
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(body) {
+      this.body = body;
+      return this;
+    },
+  };
+  await createApplication(
+    { user: { _id: new mongoose.Types.ObjectId() }, body: { job_id: new mongoose.Types.ObjectId().toString() } },
+    res,
+    assert.fail
+  );
+  assert.equal(res.statusCode, 409);
+  assert.match(res.body.detail, /expired/);
+});

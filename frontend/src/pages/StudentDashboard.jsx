@@ -8,6 +8,7 @@ import { LoadingSpinner } from '../components/LoadingSpinner';
 import { SkillBadge } from '../components/SkillBadge';
 import { MatchScoreBadge } from '../components/MatchScoreBadge';
 import { CompanyDetailsModal } from '../components/CompanyDetailsModal';
+import { BookmarkButton } from '../components/BookmarkButton';
 import { useToast } from '../context/ToastContext';
 import {
   FileText,
@@ -248,7 +249,8 @@ export const StudentDashboard = () => {
                         </div>
                       </div>
 
-                      <div className="shrink-0">
+                      <div className="flex shrink-0 items-start justify-between gap-3 sm:flex-col sm:items-end">
+                        <BookmarkButton jobId={job.id} />
                         <MatchScoreBadge score={item.match_score} showBar={false} />
                       </div>
                     </div>

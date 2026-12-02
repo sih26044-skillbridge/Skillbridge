@@ -6,6 +6,7 @@ const Resume = require('./Resume');
 const StudentSkill = require('./StudentSkill');
 const Job = require('./Job');
 const Application = require('./Application');
+const SavedJob = require('./SavedJob');
 const MatchResult = require('./MatchResult');
 const Notification = require('./Notification');
 const Roadmap = require('./Roadmap');
@@ -20,6 +21,7 @@ module.exports = {
   StudentSkill,
   Job,
   Application,
+  SavedJob,
   MatchResult,
   Notification,
   Roadmap,

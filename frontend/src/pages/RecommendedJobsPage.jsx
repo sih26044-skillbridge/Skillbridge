@@ -5,6 +5,7 @@ import { LoadingSpinner } from '../components/LoadingSpinner';
 import { SkillBadge } from '../components/SkillBadge';
 import { MatchScoreBadge } from '../components/MatchScoreBadge';
 import { CompanyDetailsModal } from '../components/CompanyDetailsModal';
+import { BookmarkButton } from '../components/BookmarkButton';
 import {
   Building,
   MapPin,
@@ -154,11 +155,14 @@ export const RecommendedJobsPage = () => {
                     </div>
                   </div>
 
-                  <div className="sm:text-right shrink-0 min-w-[140px]">
-                    <MatchScoreBadge score={item.match_score} showBar={true} />
-                    <span className="text-[11px] text-slate-500 font-medium tabular-nums mt-1 block">
-                      {item.matched_skills.length} of {item.total_required} required skills
-                    </span>
+                  <div className="flex shrink-0 items-start justify-between gap-3 sm:min-w-[140px] sm:flex-col sm:items-end sm:text-right">
+                    <BookmarkButton jobId={job.id} />
+                    <div className="sm:text-right">
+                      <MatchScoreBadge score={item.match_score} showBar={true} />
+                      <span className="text-[11px] text-slate-500 font-medium tabular-nums mt-1 block">
+                        {item.matched_skills.length} of {item.total_required} required skills
+                      </span>
+                    </div>
                   </div>
                 </div>
 

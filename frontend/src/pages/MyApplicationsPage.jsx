@@ -4,6 +4,7 @@ import { applicationService } from '../services/application.service';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { MatchScoreBadge } from '../components/MatchScoreBadge';
 import { useToast } from '../context/ToastContext';
+import { useSavedJobs } from '../context/SavedJobsContext';
 import { Send, Building, MapPin, ExternalLink, Briefcase, MessageSquare, RotateCcw, X } from 'lucide-react';
 
 const WITHDRAWAL_REASONS = [
@@ -26,6 +27,7 @@ const ACTIVE_APPLICATION_STATUSES = [
 
 export const MyApplicationsPage = () => {
   const { notify } = useToast();
+  const { refreshSavedJobs } = useSavedJobs();
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [withdrawalModalApp, setWithdrawalModalApp] = useState(null);
@@ -94,6 +96,7 @@ export const MyApplicationsPage = () => {
       setWithdrawalReason('');
       setWithdrawalDetails('');
       notify('Your application has been successfully withdrawn.', 'success');
+      refreshSavedJobs().catch((error) => console.error('Failed to refresh saved jobs:', error));
     } catch (err) {
       setWithdrawalError(
         err.response?.data?.detail || 'Failed to withdraw your application. Please try again.'

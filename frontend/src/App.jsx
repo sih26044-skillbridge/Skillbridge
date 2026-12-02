@@ -5,6 +5,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider } from './context/ToastContext';
+import { SavedJobsProvider } from './context/SavedJobsContext';
 
 import { MainLayout } from './layouts/MainLayout';
 import { ProtectedRoute } from './components/ProtectedRoute';
@@ -19,6 +20,7 @@ import { ResumeUploadPage } from './pages/ResumeUploadPage';
 import { RecommendedJobsPage } from './pages/RecommendedJobsPage';
 import { LearningRoadmapPage } from './pages/LearningRoadmapPage';
 import { MyApplicationsPage } from './pages/MyApplicationsPage';
+import { SavedJobsPage } from './pages/SavedJobsPage';
 import { CareerInsightsPage } from './pages/CareerInsightsPage';
 
 import { JobListingPage } from './pages/JobListingPage';
@@ -49,23 +51,15 @@ export default function App() {
       <ThemeProvider>
         <AuthProvider>
           <BrowserRouter>
-            <Routes>
-              <Route path="/" element={<MainLayout />}>
-                {/* Public Routes */}
-                <Route index element={<LandingPage />} />
-                <Route path="login" element={<LoginPage />} />
-                <Route
-                  path="register"
-                  element={<RegisterPage initialRole="student" />}
-                />
-                <Route
-                  path="register/student"
-                  element={<RegisterPage initialRole="student" />}
-                />
-                <Route
-                  path="register/recruiter"
-                  element={<RegisterPage initialRole="recruiter" />}
-                />
+            <SavedJobsProvider>
+              <Routes>
+                <Route path="/" element={<MainLayout />}>
+                  {/* Public Routes */}
+                  <Route index element={<LandingPage />} />
+                  <Route path="login" element={<LoginPage />} />
+                  <Route path="register" element={<RegisterPage initialRole="student" />} />
+                  <Route path="register/student" element={<RegisterPage initialRole="student" />} />
+                  <Route path="register/recruiter" element={<RegisterPage initialRole="recruiter" />} />
 
                 <Route path="jobs" element={<JobListingPage />} />
                 <Route path="jobs/:id" element={<JobDetailPage />} />
@@ -120,6 +114,14 @@ export default function App() {
                   }
                 />
                 <Route
+                  path="student/saved-jobs"
+                  element={
+                    <ProtectedRoute allowedRoles={['student']}>
+                      <SavedJobsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
                   path="student/career-insights"
                   element={
                     <ProtectedRoute allowedRoles={['student']}>
@@ -143,7 +145,6 @@ export default function App() {
                     </ProtectedRoute>
                   }
                 />
-
                 {/* Recruiter Routes */}
                 <Route
                   path="recruiter/dashboard"
@@ -277,8 +278,9 @@ export default function App() {
                 />
 
                 <Route path="*" element={<NotFoundPage />} />
-              </Route>
-            </Routes>
+                </Route>
+              </Routes>
+            </SavedJobsProvider>
           </BrowserRouter>
         </AuthProvider>
       </ThemeProvider>

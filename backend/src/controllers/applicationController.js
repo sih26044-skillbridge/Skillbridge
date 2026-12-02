@@ -135,6 +135,9 @@ const createApplication = async (req, res, next) => {
     if (!job) {
       return res.status(404).json({ detail: 'Active job not found.' });
     }
+    if (job.applicationDeadline && new Date(job.applicationDeadline) <= new Date()) {
+      return res.status(409).json({ detail: 'This job has expired and is no longer accepting applications.' });
+    }
 
     // Prevent duplicate applications
     const existing = await Application.findOne({

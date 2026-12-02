@@ -4,6 +4,7 @@ import { jobService } from '../services/job.service';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { SkillBadge } from '../components/SkillBadge';
 import { CompanyDetailsModal } from '../components/CompanyDetailsModal';
+import { BookmarkButton } from '../components/BookmarkButton';
 import { useToast } from '../context/ToastContext';
 import {
   Search,
@@ -185,9 +186,12 @@ export const JobListingPage = () => {
                   <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${typeBadgeStyle(job.job_type)}`}>
                     {job.job_type}
                   </span>
-                  <span className="text-xs text-slate-400 tabular-nums">
-                    {new Date(job.created_at).toLocaleDateString()}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-slate-400 tabular-nums">
+                      {new Date(job.created_at).toLocaleDateString()}
+                    </span>
+                    <BookmarkButton jobId={job.id} />
+                  </div>
                 </div>
 
                 <div>
