@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { SkillBadge } from '../components/SkillBadge';
 import { MatchScoreBadge } from '../components/MatchScoreBadge';
+import { CompanyDetailsModal } from '../components/CompanyDetailsModal';
 import { useToast } from '../context/ToastContext';
 import {
   Building,
@@ -28,6 +29,7 @@ export const JobDetailPage = () => {
   const [loading, setLoading] = useState(true);
   const [applying, setApplying] = useState(false);
   const [coverLetter, setCoverLetter] = useState('');
+  const [showCompanyModal, setShowCompanyModal] = useState(false);
   const [showApplyModal, setShowApplyModal] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
 
@@ -144,10 +146,15 @@ export const JobDetailPage = () => {
             <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">{job.title}</h1>
 
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-600">
-              <span className="flex items-center gap-1.5 font-semibold text-slate-900">
+              <button
+                type="button"
+                onClick={() => setShowCompanyModal(true)}
+                title="View company details"
+                className="inline-flex items-center gap-1.5 font-semibold text-slate-900 dark:text-slate-100 hover:text-cyan-600 dark:hover:text-cyan-300 underline decoration-cyan-500/40 underline-offset-4 transition-colors cursor-pointer"
+              >
                 <Building className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
                 {job.company_name}
-              </span>
+              </button>
               <span className="flex items-center gap-1.5">
                 <MapPin className="w-4 h-4 text-sky-600 dark:text-sky-400" />
                 {job.location}
@@ -346,6 +353,13 @@ export const JobDetailPage = () => {
             </form>
           </div>
         </div>
+      )}
+
+      {showCompanyModal && (
+        <CompanyDetailsModal
+          job={job}
+          onClose={() => setShowCompanyModal(false)}
+        />
       )}
     </div>
   );

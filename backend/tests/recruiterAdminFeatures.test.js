@@ -14,6 +14,7 @@ const {
   User,
 } = require('../src/models');
 const { updateStatus } = require('../src/controllers/applicationController');
+const { formatJob } = require('../src/controllers/jobController');
 const { getRecruiterAnalytics } = require('../src/controllers/recruiterController');
 const {
   toggleUserActive,
@@ -355,5 +356,66 @@ test('recruiter status update persists structured interview details and includes
   assert.equal(res.body.interview_details.mode, 'Online');
   assert.equal(res.body.interview_details.meeting_link, 'https://meet.example.com/abc');
   assert.ok(createdNotification.message.includes('https://meet.example.com/abc'));
+});
+
+test('formatJob exposes recruiter company_details without leaking private fields', () => {
+  const jobDoc = {
+    _id: new mongoose.Types.ObjectId(),
+    title: 'Full Stack Developer',
+    companyName: 'SkillBridge Labs',
+    description: 'Build web apps',
+    location: 'Remote',
+    jobType: 'Full-Time',
+    experienceLevel: 'Entry Level',
+    salaryRange: '$80k - $100k',
+    isActive: true,
+    requiredSkills: [{ name: 'React' }, { name: 'Node.js' }],
+    recruiter: {
+      _id: new mongoose.Types.ObjectId(),
+      user: new mongoose.Types.ObjectId(),
+      companyName: 'SkillBridge Labs Pvt Ltd',
+      companyLogo: 'logo 1.png',
+      companyWebsite: 'https://skillbridge.example.com',
+      companyDescription: 'AI-driven career platform.',
+      location: 'Bengaluru, India',
+      contactEmail: 'hr@skillbridge.example.com',
+      contactPhone: '+91-9999999999',
+    },
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    updatedAt: new Date('2026-01-02T00:00:00.000Z'),
+  };
+
+  const formatted = formatJob(jobDoc, 4);
+  assert.deepEqual(formatted.company_details, {
+    company_name: 'SkillBridge Labs Pvt Ltd',
+    company_logo_url: '/media/company-logos/logo%201.png',
+    company_website: 'https://skillbridge.example.com',
+    company_description: 'AI-driven career platform.',
+    location: 'Bengaluru, India',
+    contact_email: 'hr@skillbridge.example.com',
+    contact_phone: '+91-9999999999',
+  });
+  assert.equal(formatted.company_details.user, undefined);
+  assert.equal(formatted.company_details._id, undefined);
+  assert.equal(formatted.applications_count, 4);
+
+  const fallbackJob = formatJob({
+    _id: new mongoose.Types.ObjectId(),
+    title: 'Backend Intern',
+    companyName: 'Startup X',
+    description: 'Intern role',
+    location: 'Pune',
+    requiredSkills: [],
+    recruiter: new mongoose.Types.ObjectId(),
+  });
+  assert.deepEqual(fallbackJob.company_details, {
+    company_name: 'Startup X',
+    company_logo_url: null,
+    company_website: '',
+    company_description: '',
+    location: '',
+    contact_email: '',
+    contact_phone: '',
+  });
 });
 

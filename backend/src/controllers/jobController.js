@@ -18,6 +18,46 @@ const {
 const { calculateMatch } = require('../services/matcher');
 const { createNotification, notifyAdmins } = require('./notificationController');
 
+/** Format RecruiterProfile details safely for job profile popups */
+function formatCompanyDetails(recruiter, fallbackCompanyName = null) {
+  const hasProfile =
+    recruiter &&
+    typeof recruiter === 'object' &&
+    (recruiter.companyName ||
+      recruiter.companyLogo ||
+      recruiter.companyWebsite ||
+      recruiter.companyDescription ||
+      recruiter.location ||
+      recruiter.contactEmail ||
+      recruiter.contactPhone);
+
+  if (!hasProfile) {
+    return fallbackCompanyName
+      ? {
+          company_name: fallbackCompanyName,
+          company_logo_url: null,
+          company_website: '',
+          company_description: '',
+          location: '',
+          contact_email: '',
+          contact_phone: '',
+        }
+      : null;
+  }
+
+  return {
+    company_name: recruiter.companyName || fallbackCompanyName || '',
+    company_logo_url: recruiter.companyLogo
+      ? `/media/company-logos/${encodeURIComponent(recruiter.companyLogo)}`
+      : null,
+    company_website: recruiter.companyWebsite || '',
+    company_description: recruiter.companyDescription || '',
+    location: recruiter.location || '',
+    contact_email: recruiter.contactEmail || '',
+    contact_phone: recruiter.contactPhone || '',
+  };
+}
+
 /** Format Job for API responses */
 function formatJob(job, applicationsCount = 0) {
   return {
@@ -25,6 +65,7 @@ function formatJob(job, applicationsCount = 0) {
     title: job.title,
     company_name: job.companyName,
     recruiter_company: job.recruiter?.companyName || null,
+    company_details: formatCompanyDetails(job.recruiter, job.companyName),
     description: job.description,
     location: job.location,
     job_type: job.jobType?.replace('_', '-') || job.jobType,
@@ -219,11 +260,11 @@ function formatApplication(app, studentSkills = [], latestResume = null, matchAn
     status_updated_at: app.statusUpdatedAt || null,
     interview_details: hasInterview
       ? {
-          scheduled_at: iv.scheduledAt || null,
-          mode: iv.mode || '',
-          meeting_link: iv.meetingLink || '',
-          location: iv.location || '',
-        }
+        scheduled_at: iv.scheduledAt || null,
+        mode: iv.mode || '',
+        meeting_link: iv.meetingLink || '',
+        location: iv.location || '',
+      }
       : null,
     withdrawal_reason: app.withdrawalReason || null,
     withdrawal_details: app.withdrawalDetails || '',
@@ -603,4 +644,5 @@ module.exports = {
   deleteJob,
   getJobApplicants,
   formatJob,
+  formatCompanyDetails,
 };

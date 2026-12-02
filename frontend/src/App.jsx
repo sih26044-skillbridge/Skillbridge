@@ -144,137 +144,137 @@ export default function App() {
                   }
                 />
 
-              {/* Recruiter Routes */}
-              <Route
-                path="recruiter/dashboard"
-                element={
-                  <ProtectedRoute allowedRoles={['recruiter']}>
-                    <RecruiterDashboard />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="recruiter/post-job"
-                element={
-                  <ProtectedRoute allowedRoles={['recruiter']}>
-                    <PostJobPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="recruiter/jobs/:id/edit"
-                element={
-                  <ProtectedRoute allowedRoles={['recruiter']}>
-                    <PostJobPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="recruiter/jobs"
-                element={
-                  <ProtectedRoute allowedRoles={['recruiter']}>
-                    <ManageJobsPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="recruiter/jobs/:id/applicants"
-                element={
-                  <ProtectedRoute allowedRoles={['recruiter']}>
-                    <ApplicantsPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="recruiter/applicants"
-                element={
-                  <ProtectedRoute allowedRoles={['recruiter']}>
-                    <RecruiterApplicantsPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="recruiter/profile"
-                element={
-                  <ProtectedRoute allowedRoles={['recruiter']}>
-                    <RecruiterProfilePage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="recruiter/notifications"
-                element={
-                  <ProtectedRoute allowedRoles={['recruiter']}>
-                    <NotificationsPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="recruiter/feedback"
-                element={
-                  <ProtectedRoute allowedRoles={['recruiter']}>
-                    <FeedbackPage submitFeedback={recruiterService.submitFeedback} />
-                  </ProtectedRoute>
-                }
-              />
+                {/* Recruiter Routes */}
+                <Route
+                  path="recruiter/dashboard"
+                  element={
+                    <ProtectedRoute allowedRoles={['recruiter']}>
+                      <RecruiterDashboard />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="recruiter/post-job"
+                  element={
+                    <ProtectedRoute allowedRoles={['recruiter']}>
+                      <PostJobPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="recruiter/jobs/:id/edit"
+                  element={
+                    <ProtectedRoute allowedRoles={['recruiter']}>
+                      <PostJobPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="recruiter/jobs"
+                  element={
+                    <ProtectedRoute allowedRoles={['recruiter']}>
+                      <ManageJobsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="recruiter/jobs/:id/applicants"
+                  element={
+                    <ProtectedRoute allowedRoles={['recruiter']}>
+                      <ApplicantsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="recruiter/applicants"
+                  element={
+                    <ProtectedRoute allowedRoles={['recruiter']}>
+                      <RecruiterApplicantsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="recruiter/profile"
+                  element={
+                    <ProtectedRoute allowedRoles={['recruiter']}>
+                      <RecruiterProfilePage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="recruiter/notifications"
+                  element={
+                    <ProtectedRoute allowedRoles={['recruiter']}>
+                      <NotificationsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="recruiter/feedback"
+                  element={
+                    <ProtectedRoute allowedRoles={['recruiter']}>
+                      <FeedbackPage submitFeedback={recruiterService.submitFeedback} />
+                    </ProtectedRoute>
+                  }
+                />
 
-              {/* Admin Routes */}
-              <Route
-                path="admin/dashboard"
-                element={
-                  <ProtectedRoute allowedRoles={['admin']}>
-                    <AdminDashboardPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="admin/notifications"
-                element={
-                  <ProtectedRoute allowedRoles={['admin']}>
-                    <NotificationsPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="admin/users"
-                element={
-                  <ProtectedRoute allowedRoles={['admin']}>
-                    <AdminUsersPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="admin/jobs"
-                element={
-                  <ProtectedRoute allowedRoles={['admin']}>
-                    <AdminJobsPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="admin/applications"
-                element={
-                  <ProtectedRoute allowedRoles={['admin']}>
-                    <AdminApplicationsPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="admin/skills"
-                element={
-                  <ProtectedRoute allowedRoles={['admin']}>
-                    <AdminSkillsPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="admin/feedback"
-                element={
-                  <ProtectedRoute allowedRoles={['admin']}>
-                    <AdminFeedbackPage />
-                  </ProtectedRoute>
-                }
-              />
+                {/* Admin Routes */}
+                <Route
+                  path="admin/dashboard"
+                  element={
+                    <ProtectedRoute allowedRoles={['admin']}>
+                      <AdminDashboardPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="admin/notifications"
+                  element={
+                    <ProtectedRoute allowedRoles={['admin']}>
+                      <NotificationsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="admin/users"
+                  element={
+                    <ProtectedRoute allowedRoles={['admin']}>
+                      <AdminUsersPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="admin/jobs"
+                  element={
+                    <ProtectedRoute allowedRoles={['admin']}>
+                      <AdminJobsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="admin/applications"
+                  element={
+                    <ProtectedRoute allowedRoles={['admin']}>
+                      <AdminApplicationsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="admin/skills"
+                  element={
+                    <ProtectedRoute allowedRoles={['admin']}>
+                      <AdminSkillsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="admin/feedback"
+                  element={
+                    <ProtectedRoute allowedRoles={['admin']}>
+                      <AdminFeedbackPage />
+                    </ProtectedRoute>
+                  }
+                />
 
                 <Route path="*" element={<NotFoundPage />} />
               </Route>

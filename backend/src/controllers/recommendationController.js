@@ -4,27 +4,7 @@
 
 const { StudentProfile, Application, StudentSkill } = require('../models');
 const { computeAndSaveRecommendations } = require('../services/matcher');
-
-function formatJob(job, applicationsCount = 0) {
-  return {
-    id: job._id.toString(),
-    title: job.title,
-    company_name: job.companyName,
-    recruiter_company: job.recruiter?.companyName || null,
-    description: job.description,
-    location: job.location,
-    job_type: job.jobType?.replace('_', '-') || job.jobType,
-    experience_level: job.experienceLevel?.replace('_', '-') || job.experienceLevel,
-    salary_range: job.salaryRange,
-    application_deadline: job.applicationDeadline,
-    external_url: job.externalUrl,
-    is_active: job.isActive,
-    required_skills: (job.requiredSkills || []).map((s) => s.name || s),
-    applications_count: applicationsCount,
-    created_at: job.createdAt,
-    updated_at: job.updatedAt,
-  };
-}
+const { formatJob } = require('./jobController');
 
 // GET /api/recommendations
 const getRecommendations = async (req, res, next) => {

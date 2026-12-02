@@ -4,6 +4,7 @@ import { recommendationService } from '../services/recommendation.service';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { SkillBadge } from '../components/SkillBadge';
 import { MatchScoreBadge } from '../components/MatchScoreBadge';
+import { CompanyDetailsModal } from '../components/CompanyDetailsModal';
 import {
   Building,
   MapPin,
@@ -20,6 +21,7 @@ export const RecommendedJobsPage = () => {
   const { notify } = useToast();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [selectedCompanyJob, setSelectedCompanyJob] = useState(null);
 
   const fetchRecommendations = async () => {
     try {
@@ -131,10 +133,15 @@ export const RecommendedJobsPage = () => {
                     </h2>
 
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
-                      <span className="flex items-center gap-1 font-semibold text-slate-800">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCompanyJob(job)}
+                        title="View company details"
+                        className="inline-flex items-center gap-1 font-semibold text-slate-800 dark:text-slate-200 hover:text-cyan-600 dark:hover:text-cyan-300 underline decoration-cyan-500/35 underline-offset-2 transition-colors cursor-pointer"
+                      >
                         <Building className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
                         {job.company_name}
-                      </span>
+                      </button>
                       <span className="flex items-center gap-1 text-slate-500">
                         <MapPin className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
                         {job.location}
@@ -202,6 +209,11 @@ export const RecommendedJobsPage = () => {
           })}
         </div>
       )}
+
+      <CompanyDetailsModal
+        job={selectedCompanyJob}
+        onClose={() => setSelectedCompanyJob(null)}
+      />
     </div>
   );
 };

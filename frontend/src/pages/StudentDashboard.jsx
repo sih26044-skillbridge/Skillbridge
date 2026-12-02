@@ -7,6 +7,7 @@ import { applicationService } from '../services/application.service';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { SkillBadge } from '../components/SkillBadge';
 import { MatchScoreBadge } from '../components/MatchScoreBadge';
+import { CompanyDetailsModal } from '../components/CompanyDetailsModal';
 import { useToast } from '../context/ToastContext';
 import {
   FileText,
@@ -28,6 +29,7 @@ export const StudentDashboard = () => {
   const { user } = useAuth();
   const { notify } = useToast();
   const [profile, setProfile] = useState(null);
+  const [selectedCompanyJob, setSelectedCompanyJob] = useState(null);
   const [recommendations, setRecommendations] = useState([]);
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -231,9 +233,15 @@ export const StudentDashboard = () => {
                           </Link>
                         </h3>
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-                          <span className="flex items-center gap-1 text-slate-700 font-medium">
-                            <Building className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" /> {job.company_name}
-                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedCompanyJob(job)}
+                            title="View company details"
+                            className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-200 font-medium hover:text-cyan-600 dark:hover:text-cyan-300 underline decoration-cyan-500/35 underline-offset-2 transition-colors cursor-pointer"
+                          >
+                            <Building className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
+                            {job.company_name}
+                          </button>
                           <span className="flex items-center gap-1">
                             <MapPin className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" /> {job.location}
                           </span>
@@ -464,6 +472,11 @@ export const StudentDashboard = () => {
           </div>
         </div>
       </div>
+
+      <CompanyDetailsModal
+        job={selectedCompanyJob}
+        onClose={() => setSelectedCompanyJob(null)}
+      />
     </div>
   );
 };
