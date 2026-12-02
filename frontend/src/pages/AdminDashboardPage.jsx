@@ -15,6 +15,13 @@ import {
   Briefcase,
   Tags,
   ClipboardList,
+  ShieldCheck,
+  Settings,
+  History,
+  TrendingUp,
+  AlertTriangle,
+  Building2,
+  GraduationCap,
 } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 
@@ -28,14 +35,21 @@ const FUNNEL_STAGES = [
   'Withdrawn',
 ];
 
+const RANGE_OPTIONS = [
+  { id: '7d', label: '7 Days' },
+  { id: '30d', label: '30 Days' },
+  { id: '90d', label: '90 Days' },
+  { id: 'all', label: '6 Months' },
+];
+
 export const AdminDashboardPage = () => {
   const { notify } = useToast();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [range, setRange] = useState('30d');
   const [togglingJobId, setTogglingJobId] = useState(null);
   const [downloadingReport, setDownloadingReport] = useState(false);
 
-  // Announcement modal state
   const [announcementOpen, setAnnouncementOpen] = useState(false);
   const [announcementForm, setAnnouncementForm] = useState({
     target_role: 'all',
@@ -46,21 +60,23 @@ export const AdminDashboardPage = () => {
   const [sendingAnnouncement, setSendingAnnouncement] = useState(false);
 
   useEffect(() => {
-    const fetchAdminData = async () => {
-      try {
-        setLoading(true);
-        const dashData = await adminService.getDashboard();
-        setData(dashData);
-      } catch (err) {
+    let active = true;
+    adminService
+      .getDashboard(range)
+      .then((dashData) => {
+        if (active) setData(dashData);
+      })
+      .catch((err) => {
         console.error('Failed to load admin telemetry:', err);
-        notify('Failed to load admin dashboard data.', 'error');
-      } finally {
-        setLoading(false);
-      }
+        if (active) notify('Failed to load admin dashboard data.', 'error');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
     };
-
-    fetchAdminData();
-  }, [notify]);
+  }, [range, notify]);
 
   const handleToggleJob = async (jobId) => {
     try {
@@ -123,7 +139,7 @@ export const AdminDashboardPage = () => {
     }
   };
 
-  if (loading) {
+  if (loading && !data) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
         <LoadingSpinner size="lg" />
@@ -132,20 +148,49 @@ export const AdminDashboardPage = () => {
   }
 
   const stats = data?.statistics || {};
+  const rangeSummary = data?.range_summary || {};
+  const conversion = data?.conversion_metrics || {};
+  const trends = data?.trends || [];
+  const topCompanies = data?.top_companies || [];
+  const topColleges = data?.top_colleges || [];
   const statusBreakdown = data?.application_status_breakdown || [];
   const recentJobs = data?.recent_jobs || [];
   const recentApplications = data?.recent_applications || [];
 
+  const maxTrendVal = Math.max(
+    1,
+    ...trends.flatMap((t) => [t.users || 0, t.jobs || 0, t.applications || 0])
+  );
+
+  const attentionItems = [
+    rangeSummary.pending_verifications > 0 && {
+      label: `${rangeSummary.pending_verifications} recruiter company verification${rangeSummary.pending_verifications > 1 ? 's' : ''} pending`,
+      to: '/admin/users?verification=pending',
+      tone: 'bg-amber-500/12 border-amber-300/70 text-amber-900 dark:text-amber-200',
+    },
+    rangeSummary.flagged_jobs > 0 && {
+      label: `${rangeSummary.flagged_jobs} flagged job listing${rangeSummary.flagged_jobs > 1 ? 's' : ''} awaiting review`,
+      to: '/admin/jobs?status=flagged',
+      tone: 'bg-rose-500/12 border-rose-300/70 text-rose-900 dark:text-rose-200',
+    },
+    rangeSummary.expired_active_jobs > 0 && {
+      label: `${rangeSummary.expired_active_jobs} expired listing${rangeSummary.expired_active_jobs > 1 ? 's' : ''} still active`,
+      to: '/admin/jobs?status=expired',
+      tone: 'bg-cyan-500/12 border-cyan-400/60 text-cyan-900 dark:text-cyan-200',
+    },
+  ].filter(Boolean);
+
   return (
     <div className="max-w-6xl mx-auto space-y-6">
-      <div className="p-6 rounded-2xl glass-panel border-l-4 border-l-cyan-500 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Header */}
+      <div className="p-6 rounded-2xl glass-panel border-l-4 border-l-cyan-500 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
           <span className="inline-block text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-cyan-500/12 text-cyan-800 dark:text-cyan-300 border border-cyan-400/50">
             Platform Administration
           </span>
           <h1 className="text-2xl font-bold text-slate-900 pt-0.5">Control Center</h1>
           <p className="text-sm text-slate-600">
-            Activity across students, recruiters, postings, and skill mapping.
+            Growth telemetry, recruiter verification queue, moderation, and conversion analytics.
           </p>
         </div>
 
@@ -168,6 +213,13 @@ export const AdminDashboardPage = () => {
             {downloadingReport ? 'Preparing...' : 'PDF Report'}
           </button>
           <Link
+            to="/admin/settings"
+            className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl glass-subtle hover:bg-white/85 text-slate-700 dark:text-sky-100 text-xs sm:text-sm font-semibold transition-colors"
+          >
+            <Settings className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
+            Settings
+          </Link>
+          <Link
             to="/admin/users"
             className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl btn-gradient text-xs sm:text-sm font-semibold"
           >
@@ -177,12 +229,28 @@ export const AdminDashboardPage = () => {
         </div>
       </div>
 
+      {/* Actionable Moderation Queue Alerts */}
+      {attentionItems.length > 0 && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {attentionItems.map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              className={`p-3.5 rounded-xl border flex items-center justify-between gap-2 text-xs font-semibold hover:opacity-90 transition-opacity ${item.tone}`}
+            >
+              <span className="inline-flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                {item.label}
+              </span>
+              <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+            </Link>
+          ))}
+        </div>
+      )}
+
       {/* Color-Coded Statistics Grid */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-        <Link
-          to="/admin/users"
-          className="p-4 rounded-2xl glass-card glass-card-interactive group"
-        >
+        <Link to="/admin/users" className="p-4 rounded-2xl glass-card glass-card-interactive group">
           <div className="flex items-center justify-between">
             <p className="text-[11px] font-semibold text-slate-500 uppercase">Students</p>
             <ArrowRight className="w-3 h-3 text-cyan-500 group-hover:translate-x-0.5 transition-transform" />
@@ -192,10 +260,7 @@ export const AdminDashboardPage = () => {
           </p>
         </Link>
 
-        <Link
-          to="/admin/users"
-          className="p-4 rounded-2xl glass-card glass-card-interactive group"
-        >
+        <Link to="/admin/users?role=recruiter" className="p-4 rounded-2xl glass-card glass-card-interactive group">
           <div className="flex items-center justify-between">
             <p className="text-[11px] font-semibold text-slate-500 uppercase">Recruiters</p>
             <ArrowRight className="w-3 h-3 text-sky-500 group-hover:translate-x-0.5 transition-transform" />
@@ -205,10 +270,7 @@ export const AdminDashboardPage = () => {
           </p>
         </Link>
 
-        <Link
-          to="/admin/jobs"
-          className="p-4 rounded-2xl glass-card glass-card-interactive group"
-        >
+        <Link to="/admin/jobs" className="p-4 rounded-2xl glass-card glass-card-interactive group">
           <div className="flex items-center justify-between">
             <p className="text-[11px] font-semibold text-slate-500 uppercase">Total Jobs</p>
             <ArrowRight className="w-3 h-3 text-blue-600 dark:text-cyan-400 group-hover:translate-x-0.5 transition-transform" />
@@ -218,10 +280,7 @@ export const AdminDashboardPage = () => {
           </p>
         </Link>
 
-        <Link
-          to="/admin/applications"
-          className="p-4 rounded-2xl glass-card glass-card-interactive group"
-        >
+        <Link to="/admin/applications" className="p-4 rounded-2xl glass-card glass-card-interactive group">
           <div className="flex items-center justify-between">
             <p className="text-[11px] font-semibold text-slate-500 uppercase">Applications</p>
             <ArrowRight className="w-3 h-3 text-emerald-500 group-hover:translate-x-0.5 transition-transform" />
@@ -238,10 +297,7 @@ export const AdminDashboardPage = () => {
           </p>
         </div>
 
-        <Link
-          to="/admin/skills"
-          className="p-4 rounded-2xl glass-card glass-card-interactive group"
-        >
+        <Link to="/admin/skills" className="p-4 rounded-2xl glass-card glass-card-interactive group">
           <div className="flex items-center justify-between">
             <p className="text-[11px] font-semibold text-slate-500 uppercase">Skill Catalog</p>
             <ArrowRight className="w-3 h-3 text-blue-500 group-hover:translate-x-0.5 transition-transform" />
@@ -250,6 +306,177 @@ export const AdminDashboardPage = () => {
             {stats.total_skills || 0}
           </p>
         </Link>
+      </div>
+
+      {/* Time-Series Growth & Conversion Analytics */}
+      <div className="p-5 sm:p-6 rounded-2xl glass-panel space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-400/50 text-cyan-700 dark:text-cyan-300 flex items-center justify-center">
+              <TrendingUp className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-slate-900">Growth &amp; Conversion Analytics</h2>
+              <p className="text-xs text-slate-500">Activity trends and hiring pipeline conversion efficiency</p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {RANGE_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setRange(opt.id)}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
+                  range === opt.id
+                    ? 'btn-gradient border-transparent'
+                    : 'glass-subtle text-slate-700 hover:bg-white/85'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="p-3.5 rounded-xl glass-subtle">
+            <p className="text-[11px] font-semibold text-slate-500 uppercase">Selection Rate</p>
+            <p className="text-xl font-bold text-emerald-700 dark:text-emerald-300 mt-1 tabular-nums">
+              {conversion.selection_rate ?? 0}%
+            </p>
+            <p className="text-[11px] text-slate-500 mt-0.5 tabular-nums">
+              {rangeSummary.new_selections || 0} selected in range
+            </p>
+          </div>
+          <div className="p-3.5 rounded-xl glass-subtle">
+            <p className="text-[11px] font-semibold text-slate-500 uppercase">Interview Rate</p>
+            <p className="text-xl font-bold text-sky-700 dark:text-sky-300 mt-1 tabular-nums">
+              {conversion.interview_rate ?? 0}%
+            </p>
+            <p className="text-[11px] text-slate-500 mt-0.5">Reached interview stage</p>
+          </div>
+          <div className="p-3.5 rounded-xl glass-subtle">
+            <p className="text-[11px] font-semibold text-slate-500 uppercase">Shortlist Rate</p>
+            <p className="text-xl font-bold text-cyan-700 dark:text-cyan-300 mt-1 tabular-nums">
+              {conversion.shortlist_rate ?? 0}%
+            </p>
+            <p className="text-[11px] text-slate-500 mt-0.5">Shortlisted or further</p>
+          </div>
+          <div className="p-3.5 rounded-xl glass-subtle">
+            <p className="text-[11px] font-semibold text-slate-500 uppercase">Apps / Job Avg</p>
+            <p className="text-xl font-bold text-blue-700 dark:text-cyan-200 mt-1 tabular-nums">
+              {conversion.avg_applications_per_job ?? 0}
+            </p>
+            <p className="text-[11px] text-slate-500 mt-0.5 tabular-nums">
+              +{rangeSummary.new_users || 0} users &bull; +{rangeSummary.new_jobs || 0} jobs
+            </p>
+          </div>
+        </div>
+
+        {/* Trend Bar Visualization */}
+        {trends.length > 0 && (
+          <div className="p-4 rounded-xl bg-white/45 dark:bg-[#07132f]/55 border border-sky-200/65 dark:border-cyan-500/20 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-slate-700 dark:text-slate-200">
+                Period Activity Breakdown
+              </span>
+              <div className="flex flex-wrap items-center gap-3 text-[11px]">
+                <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+                  <span className="w-2.5 h-2.5 rounded-sm bg-cyan-500" /> Users ({rangeSummary.new_users || 0})
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+                  <span className="w-2.5 h-2.5 rounded-sm bg-blue-600" /> Jobs ({rangeSummary.new_jobs || 0})
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+                  <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500" /> Applications ({rangeSummary.new_applications || 0})
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-6 sm:grid-cols-7 gap-2 items-end h-32 pt-2">
+              {trends.map((bucket) => {
+                const uH = Math.max(4, Math.round(((bucket.users || 0) / maxTrendVal) * 100));
+                const jH = Math.max(4, Math.round(((bucket.jobs || 0) / maxTrendVal) * 100));
+                const aH = Math.max(4, Math.round(((bucket.applications || 0) / maxTrendVal) * 100));
+                return (
+                  <div key={bucket.label} className="flex flex-col items-center h-full justify-end gap-1.5">
+                    <div className="flex items-end gap-1 h-24 w-full justify-center">
+                      <div
+                        title={`${bucket.users} new users`}
+                        style={{ height: `${uH}%` }}
+                        className="w-2 sm:w-2.5 rounded-t bg-cyan-500/85 transition-all"
+                      />
+                      <div
+                        title={`${bucket.jobs} new jobs`}
+                        style={{ height: `${jH}%` }}
+                        className="w-2 sm:w-2.5 rounded-t bg-blue-600/85 transition-all"
+                      />
+                      <div
+                        title={`${bucket.applications} applications`}
+                        style={{ height: `${aH}%` }}
+                        className="w-2 sm:w-2.5 rounded-t bg-emerald-500/85 transition-all"
+                      />
+                    </div>
+                    <span className="text-[10px] text-slate-500 dark:text-slate-400 truncate max-w-full">
+                      {bucket.label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {(topCompanies.length > 0 || topColleges.length > 0) && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="p-4 rounded-xl glass-subtle space-y-2.5">
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
+                <Building2 className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
+                Top Hiring Companies
+              </div>
+              {topCompanies.length === 0 ? (
+                <p className="text-xs text-slate-400">No company application data yet.</p>
+              ) : (
+                <div className="space-y-2">
+                  {topCompanies.map((c) => (
+                    <div key={c.company_name} className="flex items-center justify-between text-xs">
+                      <span className="font-medium text-slate-700 dark:text-slate-200 truncate">
+                        {c.company_name}
+                      </span>
+                      <span className="text-slate-500 tabular-nums shrink-0">
+                        {c.applications} apps &bull; {c.selections} selected
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="p-4 rounded-xl glass-subtle space-y-2.5">
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
+                <GraduationCap className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+                Top Colleges by Students
+              </div>
+              {topColleges.length === 0 ? (
+                <p className="text-xs text-slate-400">No college profile data yet.</p>
+              ) : (
+                <div className="space-y-2">
+                  {topColleges.map((c) => (
+                    <div key={c.college} className="flex items-center justify-between text-xs">
+                      <span className="font-medium text-slate-700 dark:text-slate-200 truncate">
+                        {c.college}
+                      </span>
+                      <span className="text-cyan-700 dark:text-cyan-300 font-semibold tabular-nums shrink-0">
+                        {c.students} students
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Application Funnel */}
@@ -266,16 +493,16 @@ export const AdminDashboardPage = () => {
               statusKey === 'Selected'
                 ? 'bg-emerald-500/14 border-emerald-300/75 text-emerald-900'
                 : statusKey === 'Interview Scheduled'
-                ? 'bg-sky-500/16 border-sky-400/70 text-sky-900 dark:text-cyan-200'
-                : statusKey === 'Shortlisted'
-                ? 'bg-blue-500/15 border-blue-400/65 text-blue-900 dark:text-sky-200'
-                : statusKey === 'Under Review'
-                ? 'bg-amber-500/14 border-amber-300/75 text-amber-900'
-                : statusKey === 'Rejected'
-                ? 'bg-rose-500/12 border-rose-300/75 text-rose-900'
-                : statusKey === 'Withdrawn'
-                ? 'bg-slate-500/12 border-slate-300/70 text-slate-700 dark:text-slate-200'
-                : 'bg-cyan-500/14 border-cyan-400/65 text-cyan-900 dark:text-cyan-200';
+                  ? 'bg-sky-500/16 border-sky-400/70 text-sky-900 dark:text-cyan-200'
+                  : statusKey === 'Shortlisted'
+                    ? 'bg-blue-500/15 border-blue-400/65 text-blue-900 dark:text-sky-200'
+                    : statusKey === 'Under Review'
+                      ? 'bg-amber-500/14 border-amber-300/75 text-amber-900'
+                      : statusKey === 'Rejected'
+                        ? 'bg-rose-500/12 border-rose-300/75 text-rose-900'
+                        : statusKey === 'Withdrawn'
+                          ? 'bg-slate-500/12 border-slate-300/70 text-slate-700 dark:text-slate-200'
+                          : 'bg-cyan-500/14 border-cyan-400/65 text-cyan-900 dark:text-cyan-200';
 
             return (
               <div key={statusKey} className={`p-3.5 rounded-xl border text-center ${badgeColor}`}>
@@ -320,10 +547,11 @@ export const AdminDashboardPage = () => {
                     type="button"
                     onClick={() => handleToggleJob(j.id)}
                     disabled={togglingJobId === j.id}
-                    className={`px-2.5 py-1 rounded-full text-xs font-semibold flex items-center gap-1 transition-colors shrink-0 border ${j.is_active
-                      ? 'bg-emerald-500/15 text-emerald-900 hover:bg-emerald-500/25 border-emerald-300/70'
-                      : 'glass-subtle text-slate-600 hover:bg-white'
-                      }`}
+                    className={`px-2.5 py-1 rounded-full text-xs font-semibold flex items-center gap-1 transition-colors shrink-0 border ${
+                      j.is_active
+                        ? 'bg-emerald-500/15 text-emerald-900 hover:bg-emerald-500/25 border-emerald-300/70'
+                        : 'glass-subtle text-slate-600 hover:bg-white'
+                    }`}
                   >
                     {j.is_active ? (
                       <>
@@ -370,15 +598,16 @@ export const AdminDashboardPage = () => {
                   </div>
 
                   <span
-                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 border ${a.status === 'Selected'
-                      ? 'bg-emerald-500/15 text-emerald-900 border-emerald-300/70'
-                      : a.status === 'Shortlisted'
-                        ? 'bg-blue-500/15 text-blue-800 dark:text-sky-200 border-blue-400/65'
-                        : a.status === 'Under Review'
-                        ? 'bg-amber-500/15 text-amber-900 border-amber-300/70'
-                        : a.status === 'Rejected'
-                        ? 'bg-rose-500/12 text-rose-800 border-rose-300/70'
-                        : 'bg-cyan-500/14 text-cyan-800 dark:text-cyan-200 border-cyan-400/60'
+                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 border ${
+                      a.status === 'Selected'
+                        ? 'bg-emerald-500/15 text-emerald-900 border-emerald-300/70'
+                        : a.status === 'Shortlisted'
+                          ? 'bg-blue-500/15 text-blue-800 dark:text-sky-200 border-blue-400/65'
+                          : a.status === 'Under Review'
+                            ? 'bg-amber-500/15 text-amber-900 border-amber-300/70'
+                            : a.status === 'Rejected'
+                              ? 'bg-rose-500/12 text-rose-800 border-rose-300/70'
+                              : 'bg-cyan-500/14 text-cyan-800 dark:text-cyan-200 border-cyan-400/60'
                     }`}
                   >
                     {a.status}
@@ -390,31 +619,21 @@ export const AdminDashboardPage = () => {
         </div>
       </div>
 
-      {/* Directory Link */}
-      <div className="glass-panel rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-400/55 text-cyan-700 dark:text-cyan-300 flex items-center justify-center shrink-0">
-            <Users className="w-5 h-5" />
-          </div>
-          <div>
-            <h2 className="text-base font-bold text-slate-900">Platform Users Directory</h2>
-            <p className="text-xs text-slate-500">
-              Inspect student profiles, recruiter organizations, and account roles.
-            </p>
-          </div>
-        </div>
-
-        <Link
-          to="/admin/users"
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl btn-gradient text-xs font-semibold shrink-0 tabular-nums"
-        >
-          Open directory ({stats.total_users ?? (stats.total_students || 0) + (stats.total_recruiters || 0) + (stats.total_admins || 0)})
-          <ArrowRight className="w-3.5 h-3.5" />
-        </Link>
-      </div>
-
       {/* Quick Admin Workspaces */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Link to="/admin/users?verification=pending" className="glass-panel rounded-2xl p-5 flex items-center justify-between gap-3 hover:border-cyan-400/60 transition-colors">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-400/55 text-cyan-700 dark:text-cyan-300 flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Recruiter Verification</h3>
+              <p className="text-xs text-slate-500">{rangeSummary.pending_verifications || 0} pending review</p>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-cyan-600 dark:text-cyan-400 shrink-0" />
+        </Link>
+
         <Link to="/admin/jobs" className="glass-panel rounded-2xl p-5 flex items-center justify-between gap-3 hover:border-cyan-400/60 transition-colors">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-400/55 text-cyan-700 dark:text-cyan-300 flex items-center justify-center shrink-0">
@@ -422,7 +641,20 @@ export const AdminDashboardPage = () => {
             </div>
             <div>
               <h3 className="text-sm font-bold text-slate-900">Job Moderation</h3>
-              <p className="text-xs text-slate-500">{stats.active_jobs || 0} active &bull; {stats.inactive_jobs || 0} inactive</p>
+              <p className="text-xs text-slate-500">{stats.active_jobs || 0} active &bull; {rangeSummary.flagged_jobs || 0} flagged</p>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-cyan-600 dark:text-cyan-400 shrink-0" />
+        </Link>
+
+        <Link to="/admin/skills" className="glass-panel rounded-2xl p-5 flex items-center justify-between gap-3 hover:border-cyan-400/60 transition-colors">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-400/55 text-cyan-700 dark:text-cyan-300 flex items-center justify-center shrink-0">
+              <Tags className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Skill Catalog</h3>
+              <p className="text-xs text-slate-500">{stats.total_skills || 0} canonical skills</p>
             </div>
           </div>
           <ArrowRight className="w-4 h-4 text-cyan-600 dark:text-cyan-400 shrink-0" />
@@ -441,36 +673,30 @@ export const AdminDashboardPage = () => {
           <ArrowRight className="w-4 h-4 text-cyan-600 dark:text-cyan-400 shrink-0" />
         </Link>
 
-        <Link to="/admin/skills" className="glass-panel rounded-2xl p-5 flex items-center justify-between gap-3 hover:border-cyan-400/60 transition-colors">
+        <Link to="/admin/audit-logs" className="glass-panel rounded-2xl p-5 flex items-center justify-between gap-3 hover:border-cyan-400/60 transition-colors">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-400/55 text-cyan-700 dark:text-cyan-300 flex items-center justify-center shrink-0">
-              <Tags className="w-5 h-5" />
+              <History className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-slate-900">Skill Catalog</h3>
-              <p className="text-xs text-slate-500">{stats.total_skills || 0} canonical skills</p>
+              <h3 className="text-sm font-bold text-slate-900">Audit Log</h3>
+              <p className="text-xs text-slate-500">Review moderation activity trail</p>
             </div>
           </div>
           <ArrowRight className="w-4 h-4 text-cyan-600 dark:text-cyan-400 shrink-0" />
         </Link>
-      </div>
 
-      <div className="glass-panel rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-400/55 text-cyan-700 dark:text-cyan-300 flex items-center justify-center shrink-0">
-            <MessageSquare className="w-5 h-5" />
+        <Link to="/admin/feedback" className="glass-panel rounded-2xl p-5 flex items-center justify-between gap-3 hover:border-cyan-400/60 transition-colors">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-400/55 text-cyan-700 dark:text-cyan-300 flex items-center justify-center shrink-0">
+              <MessageSquare className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Manage Feedback</h3>
+              <p className="text-xs text-slate-500">{stats.total_feedback ?? 0} platform submissions</p>
+            </div>
           </div>
-          <div>
-            <h2 className="text-base font-bold text-slate-900">Manage Feedback</h2>
-            <p className="text-xs text-slate-500">Review ratings and suggestions submitted by students and recruiters.</p>
-          </div>
-        </div>
-        <Link
-          to="/admin/feedback"
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl btn-gradient text-xs font-semibold shrink-0"
-        >
-          <MessageSquare className="w-4 h-4" />
-          Manage Feedback ({stats.total_feedback ?? 0})
+          <ArrowRight className="w-4 h-4 text-cyan-600 dark:text-cyan-400 shrink-0" />
         </Link>
       </div>
 

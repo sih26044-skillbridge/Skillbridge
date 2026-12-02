@@ -11,6 +11,8 @@ const MatchResult = require('./MatchResult');
 const Notification = require('./Notification');
 const Roadmap = require('./Roadmap');
 const Feedback = require('./Feedback');
+const AuditLog = require('./AuditLog');
+const PlatformSettings = require('./PlatformSettings');
 
 module.exports = {
   User,
@@ -26,5 +28,7 @@ module.exports = {
   Notification,
   Roadmap,
   Feedback,
+  AuditLog,
+  PlatformSettings,
 };
 

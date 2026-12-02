@@ -38,6 +38,8 @@ import { AdminUsersPage } from './pages/AdminUsersPage';
 import { AdminJobsPage } from './pages/AdminJobsPage';
 import { AdminSkillsPage } from './pages/AdminSkillsPage';
 import { AdminApplicationsPage } from './pages/AdminApplicationsPage';
+import { AdminAuditLogsPage } from './pages/AdminAuditLogsPage';
+import { AdminSettingsPage } from './pages/AdminSettingsPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { FeedbackPage } from './pages/FeedbackPage';
 import { AdminFeedbackPage } from './pages/AdminFeedbackPage';
@@ -273,6 +275,22 @@ export default function App() {
                   element={
                     <ProtectedRoute allowedRoles={['admin']}>
                       <AdminFeedbackPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="admin/audit-logs"
+                  element={
+                    <ProtectedRoute allowedRoles={['admin']}>
+                      <AdminAuditLogsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="admin/settings"
+                  element={
+                    <ProtectedRoute allowedRoles={['admin']}>
+                      <AdminSettingsPage />
                     </ProtectedRoute>
                   }
                 />

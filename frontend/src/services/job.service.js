@@ -42,4 +42,9 @@ export const jobService = {
     const response = await api.get(`/jobs/${jobId}/applications/`);
     return response.data;
   },
+
+  async reportJob(id, payload) {
+    const response = await api.post(`/jobs/${id}/report/`, payload);
+    return response.data;
+  },
 };

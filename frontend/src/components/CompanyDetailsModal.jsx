@@ -9,6 +9,7 @@ import {
   ExternalLink,
   X,
   FileText,
+  BadgeCheck,
 } from 'lucide-react';
 
 function normalizeWebsiteUrl(rawUrl) {
@@ -80,9 +81,17 @@ export const CompanyDetailsModal = ({ job, onClose }) => {
               </div>
             )}
             <div className="min-w-0">
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-50 text-cyan-700 border border-cyan-200 dark:bg-cyan-500/15 dark:text-cyan-300 dark:border-cyan-500/30 mb-1.5">
-                Recruiter Company Profile
-              </span>
+              <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-50 text-cyan-700 border border-cyan-200 dark:bg-cyan-500/15 dark:text-cyan-300 dark:border-cyan-500/30">
+                  Recruiter Company Profile
+                </span>
+                {details.verification_status === 'verified' && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/12 text-emerald-700 border border-emerald-400/50 dark:text-emerald-300">
+                    <BadgeCheck className="w-3.5 h-3.5" />
+                    Verified
+                  </span>
+                )}
+              </div>
               <h3
                 id="company-details-modal-title"
                 className="text-xl font-bold text-slate-900 dark:text-white truncate"

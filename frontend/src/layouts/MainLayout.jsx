@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import { Megaphone } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
 import { Sidebar } from '../components/Sidebar';
 import { useAuth } from '../context/AuthContext';
+import { authService } from '../services/auth.service';
 
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -10,6 +12,24 @@ export const MainLayout = () => {
   const { isAuthenticated } = useAuth();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [maintenanceBanner, setMaintenanceBanner] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    authService
+      .getPlatformConfig()
+      .then((cfg) => {
+        if (active) {
+          setMaintenanceBanner(cfg?.maintenance_banner || '');
+        }
+      })
+      .catch(() => {
+        // Non-blocking banner lookup
+      });
+    return () => {
+      active = false;
+    };
+  }, [location.pathname]);
 
   const isLandingPage = location.pathname === '/';
   const showSidebar = isAuthenticated && !isLandingPage;
@@ -30,6 +50,13 @@ export const MainLayout = () => {
         onToggleSidebar={() => setMobileMenuOpen((prev) => !prev)}
       />
 
+      {maintenanceBanner && (
+        <div className="relative z-20 bg-gradient-to-r from-[#0b2250] via-[#0e4a80] to-cyan-600 text-white px-4 py-2 text-xs sm:text-sm font-medium text-center flex items-center justify-center gap-2 shadow-sm">
+          <Megaphone className="w-4 h-4 text-cyan-200 shrink-0" />
+          <span>{maintenanceBanner}</span>
+        </div>
+      )}
+
       <div className="flex-1 flex relative">
         {showSidebar && (
           <Sidebar
@@ -39,8 +66,9 @@ export const MainLayout = () => {
         )}
 
         <main
-          className={`flex-1 min-w-0 px-4 py-6 sm:px-6 lg:px-8 lg:py-8 ${!showSidebar ? 'max-w-7xl mx-auto w-full' : ''
-            }`}
+          className={`flex-1 min-w-0 px-4 py-6 sm:px-6 lg:px-8 lg:py-8 ${
+            !showSidebar ? 'max-w-7xl mx-auto w-full' : ''
+          }`}
         >
           <Outlet />
         </main>

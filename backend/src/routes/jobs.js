@@ -3,7 +3,7 @@ const router = express.Router();
 const { verifyToken, optionalToken } = require('../middleware/auth');
 const { requireRecruiter } = require('../middleware/roles');
 const {
-  listJobs, createJob, getJob, downloadJobPdf, updateJob, deleteJob, getJobApplicants,
+  listJobs, createJob, getJob, downloadJobPdf, updateJob, deleteJob, getJobApplicants, reportJob,
 } = require('../controllers/jobController');
 
 // Public list — optional token for match analysis
@@ -25,5 +25,8 @@ router.delete('/:id', verifyToken, requireRecruiter, deleteJob);
 
 // Applicants — recruiter only
 router.get('/:id/applications', verifyToken, requireRecruiter, getJobApplicants);
+
+// Report listing — authenticated users
+router.post('/:id/report', verifyToken, reportJob);
 
 module.exports = router;

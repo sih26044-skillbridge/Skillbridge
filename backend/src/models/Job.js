@@ -21,6 +21,17 @@ const jobSchema = new mongoose.Schema(
     applicationDeadline: { type: Date, default: null },
     externalUrl: { type: String, default: '' },
     isActive: { type: Boolean, default: true },
+    isFlagged: { type: Boolean, default: false },
+    flagCount: { type: Number, default: 0 },
+    flaggedAt: { type: Date, default: null },
+    reports: [
+      {
+        reporter: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+        reason: { type: String, required: true },
+        details: { type: String, default: '' },
+        createdAt: { type: Date, default: Date.now },
+      },
+    ],
     requiredSkills: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Skill' }],
   },
   {

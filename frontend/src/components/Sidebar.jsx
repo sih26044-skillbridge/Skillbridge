@@ -22,6 +22,7 @@ import {
   ClipboardList,
   Settings,
   Bookmark,
+  History,
 } from 'lucide-react';
 
 export const Sidebar = ({ mobileOpen = false, onClose }) => {
@@ -68,6 +69,8 @@ export const Sidebar = ({ mobileOpen = false, onClose }) => {
     { name: 'All Applications', to: '/admin/applications', icon: ClipboardList },
     { name: 'Skill Catalog', to: '/admin/skills', icon: Tags },
     { name: 'Manage Feedback', to: '/admin/feedback', icon: MessageSquare },
+    { name: 'Audit Log', to: '/admin/audit-logs', icon: History },
+    { name: 'Platform Settings', to: '/admin/settings', icon: Settings },
   ];
 
   let links = [];

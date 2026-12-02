@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { adminService } from '../services/admin.service';
 import { LoadingSpinner } from '../components/LoadingSpinner';
+import { PaginationControls } from '../components/PaginationControls';
 import { useToast } from '../context/ToastContext';
 import { ClipboardList, Search, MessageSquare } from 'lucide-react';
 
@@ -28,39 +29,44 @@ const STATUS_BADGE = {
 export const AdminApplicationsPage = () => {
   const { notify } = useToast();
   const [applications, setApplications] = useState([]);
+  const [pagination, setPagination] = useState(null);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
-
-  const loadApplications = useCallback(async () => {
-    try {
-      setLoading(true);
-      const data = await adminService.getApplications(
-        statusFilter !== 'All' ? { status: statusFilter } : {}
-      );
-      setApplications(data || []);
-    } catch (err) {
-      console.error('Failed to load platform applications:', err);
-      notify('Failed to load applications.', 'error');
-    } finally {
-      setLoading(false);
-    }
-  }, [statusFilter, notify]);
+  const [sortBy, setSortBy] = useState('newest');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
-    loadApplications();
-  }, [loadApplications]);
-
-  const filtered = applications.filter((item) => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      (item.student_name || '').toLowerCase().includes(q) ||
-      (item.student_email || '').toLowerCase().includes(q) ||
-      (item.job_title || '').toLowerCase().includes(q) ||
-      (item.company_name || '').toLowerCase().includes(q)
-    );
-  });
+    let active = true;
+    adminService
+      .getApplications({
+        status: statusFilter !== 'All' ? statusFilter : undefined,
+        search: searchQuery.trim() || undefined,
+        sort: sortBy,
+        from: dateFrom || undefined,
+        to: dateTo || undefined,
+        page,
+        limit: 15,
+      })
+      .then((res) => {
+        if (!active) return;
+        const items = Array.isArray(res) ? res : res.items || [];
+        setApplications(items);
+        setPagination(res.pagination || null);
+      })
+      .catch((err) => {
+        console.error('Failed to load platform applications:', err);
+        if (active) notify('Failed to load applications.', 'error');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [statusFilter, searchQuery, sortBy, dateFrom, dateTo, page, notify]);
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
@@ -76,21 +82,60 @@ export const AdminApplicationsPage = () => {
         </div>
 
         <div className="self-start sm:self-auto px-3.5 py-2 rounded-full bg-cyan-500/12 border border-cyan-400/55 text-xs font-semibold text-cyan-900 dark:text-cyan-200 tabular-nums shrink-0">
-          {filtered.length} applications
+          {pagination ? pagination.total : applications.length} applications
         </div>
       </div>
 
       {/* Search & Status Tabs */}
       <div className="glass-panel p-4 rounded-2xl space-y-3">
-        <div className="relative w-full sm:w-96">
-          <Search className="w-4 h-4 text-cyan-600/80 dark:text-cyan-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search student, email, job title, or company..."
-            className="w-full pl-9 pr-3.5 py-2 glass-input rounded-xl text-xs font-medium"
-          />
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="relative w-full lg:w-96">
+            <Search className="w-4 h-4 text-cyan-600/80 dark:text-cyan-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search student, email, job title, or company..."
+              className="w-full pl-9 pr-3.5 py-2 glass-input rounded-xl text-xs font-medium"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <select
+              value={sortBy}
+              onChange={(e) => {
+                setSortBy(e.target.value);
+                setPage(1);
+              }}
+              className="px-3 py-2 glass-input rounded-xl text-xs font-semibold"
+            >
+              <option value="newest">Sort: Newest Applied</option>
+              <option value="oldest">Sort: Oldest Applied</option>
+            </select>
+            <input
+              type="date"
+              value={dateFrom}
+              onChange={(e) => {
+                setDateFrom(e.target.value);
+                setPage(1);
+              }}
+              aria-label="Applied from date"
+              className="px-2.5 py-1.5 glass-input rounded-xl text-xs"
+            />
+            <input
+              type="date"
+              value={dateTo}
+              onChange={(e) => {
+                setDateTo(e.target.value);
+                setPage(1);
+              }}
+              aria-label="Applied to date"
+              className="px-2.5 py-1.5 glass-input rounded-xl text-xs"
+            />
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -98,12 +143,14 @@ export const AdminApplicationsPage = () => {
             <button
               key={st}
               type="button"
-              onClick={() => setStatusFilter(st)}
-              className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
-                statusFilter === st
-                  ? 'btn-gradient border-transparent'
-                  : 'glass-subtle text-slate-700 hover:bg-white/85'
-              }`}
+              onClick={() => {
+                setStatusFilter(st);
+                setPage(1);
+              }}
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${statusFilter === st
+                ? 'btn-gradient border-transparent'
+                : 'glass-subtle text-slate-700 hover:bg-white/85'
+                }`}
             >
               {st}
             </button>
@@ -115,65 +162,68 @@ export const AdminApplicationsPage = () => {
         <div className="glass-panel rounded-2xl p-12 flex justify-center">
           <LoadingSpinner size="lg" />
         </div>
-      ) : filtered.length === 0 ? (
+      ) : applications.length === 0 ? (
         <div className="glass-panel rounded-2xl p-12 text-center space-y-2">
           <ClipboardList className="w-10 h-10 text-cyan-400 mx-auto" />
           <p className="text-base font-bold text-slate-900">No applications found</p>
         </div>
       ) : (
-        <div className="glass-panel rounded-2xl overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-white/55 dark:bg-[#07132f]/80 border-b border-white/75 dark:border-cyan-500/20 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                <tr>
-                  <th className="px-6 py-3.5">Student</th>
-                  <th className="px-6 py-3.5">Role &amp; Company</th>
-                  <th className="px-6 py-3.5">Status</th>
-                  <th className="px-6 py-3.5">Applied</th>
-                  <th className="px-6 py-3.5">Recruiter Note</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/60 dark:divide-cyan-500/15">
-                {filtered.map((app) => (
-                  <tr key={app.id} className="hover:bg-white/55 dark:hover:bg-cyan-500/10 transition-colors align-top">
-                    <td className="px-6 py-4">
-                      <div className="font-semibold text-slate-900">{app.student_name}</div>
-                      <div className="text-xs text-slate-500">{app.student_email}</div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="font-semibold text-slate-900">{app.job_title}</div>
-                      <div className="text-xs text-slate-500">{app.company_name}</div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
-                          STATUS_BADGE[app.status] || STATUS_BADGE.Applied
-                        }`}
-                      >
-                        {app.status}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-xs text-slate-500 tabular-nums whitespace-nowrap">
-                      {new Date(app.applied_at).toLocaleDateString()}
-                    </td>
-                    <td className="px-6 py-4 text-xs text-slate-600 max-w-xs">
-                      {app.status_note ? (
-                        <span className="inline-flex items-start gap-1">
-                          <MessageSquare className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
-                          <span>{app.status_note}</span>
-                        </span>
-                      ) : (
-                        <span className="text-slate-400">&mdash;</span>
-                      )}
-                    </td>
+        <>
+          <div className="glass-panel rounded-2xl overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-white/55 dark:bg-[#07132f]/80 border-b border-white/75 dark:border-cyan-500/20 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  <tr>
+                    <th className="px-6 py-3.5">Student</th>
+                    <th className="px-6 py-3.5">Role &amp; Company</th>
+                    <th className="px-6 py-3.5">Status</th>
+                    <th className="px-6 py-3.5">Applied</th>
+                    <th className="px-6 py-3.5">Recruiter Note</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-white/60 dark:divide-cyan-500/15">
+                  {applications.map((app) => (
+                    <tr key={app.id} className="hover:bg-white/55 dark:hover:bg-cyan-500/10 transition-colors align-top">
+                      <td className="px-6 py-4">
+                        <div className="font-semibold text-slate-900">{app.student_name}</div>
+                        <div className="text-xs text-slate-500">{app.student_email}</div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="font-semibold text-slate-900">{app.job_title}</div>
+                        <div className="text-xs text-slate-500">{app.company_name}</div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+                            STATUS_BADGE[app.status] || STATUS_BADGE.Applied
+                          }`}
+                        >
+                          {app.status}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-xs text-slate-500 tabular-nums whitespace-nowrap">
+                        {new Date(app.applied_at).toLocaleDateString()}
+                      </td>
+                      <td className="px-6 py-4 text-xs text-slate-600 max-w-xs">
+                        {app.status_note ? (
+                          <span className="inline-flex items-start gap-1">
+                            <MessageSquare className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
+                            <span>{app.status_note}</span>
+                          </span>
+                        ) : (
+                          <span className="text-slate-400">&mdash;</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
+
+          <PaginationControls pagination={pagination} onPageChange={setPage} />
+        </>
       )}
     </div>
   );
 };
-

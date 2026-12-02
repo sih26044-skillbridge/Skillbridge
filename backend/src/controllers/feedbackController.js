@@ -1,4 +1,5 @@
 const { Feedback } = require('../models');
+const { parseListQuery, buildPaginatedResponse, recordAdminAction } = require('../utils/adminHelpers');
 
 const feedbackCategories = ['Suggestion', 'Bug Report', 'General Feedback'];
 
@@ -31,10 +32,64 @@ const submitFeedback = async (req, res, next) => {
 
 const listFeedback = async (req, res, next) => {
   try {
-    const feedback = await Feedback.find()
-      .sort({ createdAt: -1 })
+    const query = req.query || {};
+    const { hasPagination, page, limit, dateRange } = parseListQuery(query);
+    const hasCustomFilter = Boolean(
+      hasPagination ||
+        query.category ||
+        query.rating ||
+        query.search ||
+        query.sort ||
+        dateRange
+    );
+
+    if (!hasCustomFilter) {
+      const feedback = await Feedback.find()
+        .sort({ createdAt: -1 })
+        .populate('user', 'username email role');
+      return res.status(200).json(feedback);
+    }
+
+    const filter = {};
+    if (query.category && query.category !== 'All') {
+      filter.category = query.category;
+    }
+    if (query.rating && query.rating !== 'All') {
+      const ratingNum = parseInt(query.rating, 10);
+      if (Number.isInteger(ratingNum)) filter.rating = ratingNum;
+    }
+    if (dateRange) {
+      filter.createdAt = dateRange;
+    }
+
+    const sortKey = query.sort || 'newest';
+    const sortSpec =
+      sortKey === 'oldest'
+        ? { createdAt: 1 }
+        : sortKey === 'highest_rating'
+          ? { rating: -1, createdAt: -1 }
+          : sortKey === 'lowest_rating'
+            ? { rating: 1, createdAt: -1 }
+            : { createdAt: -1 };
+
+    let feedback = await Feedback.find(filter)
+      .sort(sortSpec)
       .populate('user', 'username email role');
-    return res.status(200).json(feedback);
+
+    const q = (query.search || '').trim().toLowerCase();
+    if (q) {
+      feedback = feedback.filter(
+        (entry) =>
+          (entry.message || '').toLowerCase().includes(q) ||
+          (entry.user?.username || '').toLowerCase().includes(q) ||
+          (entry.user?.email || '').toLowerCase().includes(q)
+      );
+    }
+
+    if (!hasPagination) {
+      return res.status(200).json(feedback);
+    }
+    return res.status(200).json(buildPaginatedResponse(feedback, { hasPagination, page, limit }));
   } catch (err) {
     return next(err);
   }
@@ -44,6 +99,14 @@ const deleteFeedback = async (req, res, next) => {
   try {
     const feedback = await Feedback.findByIdAndDelete(req.params.id);
     if (!feedback) return res.status(404).json({ detail: 'Feedback not found.' });
+    await recordAdminAction({
+      req,
+      action: 'feedback_delete',
+      targetType: 'feedback',
+      targetId: req.params.id,
+      targetLabel: feedback.category || 'Feedback',
+      details: feedback.message ? feedback.message.slice(0, 120) : '',
+    });
     return res.status(200).json({ message: 'Feedback deleted.' });
   } catch (err) {
     return next(err);

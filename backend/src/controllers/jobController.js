@@ -17,6 +17,7 @@ const {
 } = require('../models');
 const { calculateMatch } = require('../services/matcher');
 const { createNotification, notifyAdmins } = require('./notificationController');
+const { getPlatformSettings, canQueryModel } = require('../utils/adminHelpers');
 
 /** Format RecruiterProfile details safely for job profile popups */
 function formatCompanyDetails(recruiter, fallbackCompanyName = null) {
@@ -34,14 +35,14 @@ function formatCompanyDetails(recruiter, fallbackCompanyName = null) {
   if (!hasProfile) {
     return fallbackCompanyName
       ? {
-          company_name: fallbackCompanyName,
-          company_logo_url: null,
-          company_website: '',
-          company_description: '',
-          location: '',
-          contact_email: '',
-          contact_phone: '',
-        }
+        company_name: fallbackCompanyName,
+        company_logo_url: null,
+        company_website: '',
+        company_description: '',
+        location: '',
+        contact_email: '',
+        contact_phone: '',
+      }
       : null;
   }
 
@@ -55,6 +56,7 @@ function formatCompanyDetails(recruiter, fallbackCompanyName = null) {
     location: recruiter.location || '',
     contact_email: recruiter.contactEmail || '',
     contact_phone: recruiter.contactPhone || '',
+    verification_status: recruiter.verificationStatus || 'pending',
   };
 }
 
@@ -65,6 +67,7 @@ function formatJob(job, applicationsCount = 0) {
     title: job.title,
     company_name: job.companyName,
     recruiter_company: job.recruiter?.companyName || null,
+    recruiter_verified: job.recruiter?.verificationStatus === 'verified',
     company_details: formatCompanyDetails(job.recruiter, job.companyName),
     description: job.description,
     location: job.location,
@@ -380,6 +383,25 @@ const createJob = async (req, res, next) => {
       return res.status(400).json({ detail: 'title, description, and location are required.' });
     }
 
+    const platformSettings = await getPlatformSettings();
+    if (platformSettings.requireRecruiterApproval && profile.verificationStatus !== 'verified') {
+      return res.status(403).json({
+        detail: 'Your company profile must be verified by an administrator before posting jobs.',
+      });
+    }
+    if (
+      platformSettings.maxActiveJobsPerRecruiter > 0 &&
+      (is_active === undefined || Boolean(is_active)) &&
+      canQueryModel(Job, 'countDocuments')
+    ) {
+      const activeCount = await Job.countDocuments({ recruiter: profile._id, isActive: true });
+      if (activeCount >= platformSettings.maxActiveJobsPerRecruiter) {
+        return res.status(400).json({
+          detail: `Active job limit reached (${platformSettings.maxActiveJobsPerRecruiter}). Close an existing role to post a new one.`,
+        });
+      }
+    }
+
     // Resolve skill IDs
     const skillIds = [];
     if (Array.isArray(skills)) {
@@ -635,6 +657,59 @@ const getJobApplicants = async (req, res, next) => {
   }
 };
 
+// POST /api/jobs/:id/report
+const reportJob = async (req, res, next) => {
+  try {
+    const reason = (req.body?.reason || '').trim();
+    const details = (req.body?.details || '').trim();
+    if (!reason) {
+      return res.status(400).json({ detail: 'Please select a reason for reporting this listing.' });
+    }
+
+    const job = await Job.findById(req.params.id);
+    if (!job) {
+      return res.status(404).json({ detail: 'Job not found.' });
+    }
+
+    const alreadyReported = (job.reports || []).some(
+      (r) => r.reporter && r.reporter.toString() === req.user._id.toString()
+    );
+    if (alreadyReported) {
+      return res.status(400).json({ detail: 'You have already reported this job posting.' });
+    }
+
+    job.reports = [
+      ...(job.reports || []),
+      {
+        reporter: req.user._id,
+        reason: reason.slice(0, 120),
+        details: details.slice(0, 500),
+        createdAt: new Date(),
+      },
+    ];
+    job.isFlagged = true;
+    job.flagCount = job.reports.length;
+    job.flaggedAt = job.flaggedAt || new Date();
+    await job.save();
+
+    notifyAdmins({
+      type: 'admin_job_reported',
+      title: 'Job Listing Flagged',
+      message: `Job "${job.title}" (${job.companyName}) was reported: ${reason}.`,
+      icon: 'alert',
+      linkUrl: '/admin/jobs',
+      eventKey: `job_reported:${job._id.toString()}:${job.flagCount}`,
+    });
+
+    return res.status(201).json({
+      message: 'Thank you. This listing has been flagged for administrator review.',
+      flag_count: job.flagCount,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   listJobs,
   createJob,
@@ -643,6 +718,7 @@ module.exports = {
   updateJob,
   deleteJob,
   getJobApplicants,
+  reportJob,
   formatJob,
   formatCompanyDetails,
 };

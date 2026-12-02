@@ -16,6 +16,16 @@ export const authService = {
     return response.data;
   },
 
+  async getPlatformConfig() {
+    const response = await api.get('/auth/platform-config/');
+    return response.data;
+  },
+
+  async changePassword(payload) {
+    const response = await api.post('/auth/change-password/', payload);
+    return response.data;
+  },
+
   async logout() {
     try {
       await api.post('/auth/logout/');

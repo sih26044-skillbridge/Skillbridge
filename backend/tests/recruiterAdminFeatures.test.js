@@ -394,6 +394,7 @@ test('formatJob exposes recruiter company_details without leaking private fields
     location: 'Bengaluru, India',
     contact_email: 'hr@skillbridge.example.com',
     contact_phone: '+91-9999999999',
+    verification_status: 'pending',
   });
   assert.equal(formatted.company_details.user, undefined);
   assert.equal(formatted.company_details._id, undefined);
