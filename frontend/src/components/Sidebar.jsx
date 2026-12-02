@@ -163,7 +163,7 @@ export const Sidebar = ({ mobileOpen = false, onClose }) => {
 
   return (
     <>
-      <aside className="hidden lg:flex w-64 shrink-0 bg-white/52 dark:bg-[#07132f]/70 backdrop-blur-xl border-r border-sky-200/75 dark:border-cyan-500/20 min-h-[calc(100vh-4rem)] p-4 flex-col transition-colors">
+      <aside className="hidden lg:flex sticky top-16 self-start w-64 h-[calc(100vh-4rem)] shrink-0 bg-white/52 dark:bg-[#07132f]/70 backdrop-blur-xl border-r border-sky-200/75 dark:border-cyan-500/20 p-4 flex-col transition-colors">
         {navContent}
       </aside>
 
