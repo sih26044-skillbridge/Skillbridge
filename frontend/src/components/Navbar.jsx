@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { getAssetUrl } from '../services/api';
 import { LogOut, Menu, X, Sun, Moon } from 'lucide-react';
 import { NotificationBell } from './NotificationBell';
 
@@ -105,24 +104,6 @@ export const Navbar = ({ showSidebarToggle = false, mobileMenuOpen = false, onTo
 
             {isAuthenticated ? (
               <div className="flex items-center gap-2 sm:gap-3">
-                {isStudent && (
-                  <Link
-                    to="/student/profile"
-                    aria-label="View your profile"
-                    title="Profile"
-                    className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-cyan-300/70 bg-cyan-500/15 flex items-center justify-center text-xs font-bold text-cyan-900 dark:text-cyan-100"
-                  >
-                    {user?.student_profile?.profile_picture_url ? (
-                      <img
-                        src={getAssetUrl(user.student_profile.profile_picture_url)}
-                        alt=""
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      (displayName?.charAt(0) || 'S').toUpperCase()
-                    )}
-                  </Link>
-                )}
                 {(isStudent || isRecruiter || isAdmin) && <NotificationBell />}
 
                 <div className="hidden sm:block">{getRoleBadge(user?.role)}</div>
