@@ -2,36 +2,80 @@
 
 **Portal for Academia–Industry Collaboration for Skill Mapping, Internships and Placement**
 
-SkillBridge connects students, colleges, and corporate recruiters. It automates skill extraction from PDF resumes using **pdf-parse**, calculates transparent candidate-to-job match scores, and provides structured applicant tracking across 5 recruitment stages.
+SkillBridge connects students, colleges, and corporate recruiters through a unified placement platform. It automates skill extraction from PDF resumes, calculates transparent candidate-to-job match scores, provides applicant tracking, and generates personalized learning roadmaps to help students bridge skill gaps.
 
 ---
 
 ## 🚀 Key Features
 
-1. **Role-Based Portals (3 Distinct Roles):**
-   - **Student:** Upload PDF resumes to automatically extract skills, manually adjust proficiencies, explicitly extract project descriptions from the dashboard, browse deterministic job matches (with matched vs. missing skills analysis), and track application status.
-   - **Recruiter:** Post internships/jobs with required skill criteria, review candidates ranked by skill match score, inspect student skill portfolios, and update recruitment status (Applied → Under Review → Shortlisted → Selected / Rejected).
-   - **Admin:** Comprehensive platform analytics (total students, recruiters, jobs, applications, resumes), status funnel breakdown, and user management.
+### 1. Role-Based Portals
 
-2. **Resume Parsing & Skill Extraction:**
-   - Powered by **pdf-parse** (Node.js).
-   - Normalizes tech acronyms (e.g. `ML` → `Machine Learning`, `JS` → `JavaScript`, `NLP` → `Natural Language Processing`).
-   - Word boundary regex prevents partial-word false positives (e.g., `Java` does not match `JavaScript`; `Git` does not match `Digital`).
+Three distinct roles with dedicated functionality:
 
-3. **Deterministic Match Scoring Algorithm:**
+- **Student:** Upload PDF resumes, automatically extract skills, manually manage proficiencies, extract project descriptions, explore job recommendations, analyze matched and missing skills, track applications, and create personalized learning roadmaps.
+- **Recruiter:** Post internships and jobs with required skill criteria, review candidates ranked by skill match score, inspect student skill portfolios, and update recruitment statuses.
+- **Admin:** View platform analytics, including total students, recruiters, jobs, applications, and resumes, along with application status breakdowns and user management.
 
-   $$\text{Match Score} = \left(\frac{\text{Matched Required Skills}}{\text{Total Required Skills}}\right) \times 100$$
+### 2. Resume Parsing & Skill Extraction
 
-   - Clearly highlights **Matched Skills** (green) and **Missing Skills to Improve** (rose) so students know exactly how to increase their employability.
+- Powered by `pdf-parse` in Node.js.
+- Extracts technical skills from uploaded PDF resumes.
+- Normalizes common technical acronyms, such as `ML` → `Machine Learning`, `JS` → `JavaScript`, and `NLP` → `Natural Language Processing`.
+- Uses word-boundary matching to reduce false positives, such as matching `Java` inside `JavaScript` or `Git` inside `Digital`.
+- Supports project description extraction from the resume's Projects section.
+
+### 3. Deterministic Job Match Scoring
+
+SkillBridge calculates candidate-to-job compatibility using a transparent skill-based formula:
+
+\[
+\text{Match Score} =
+\left(
+\frac{\text{Matched Required Skills}}
+{\text{Total Required Skills}}
+\right) \times 100
+\]
+
+Students can see:
+- Matched skills they already possess.
+- Missing skills required by the job.
+- Their overall job match percentage.
+
+### 4. Personalized Learning Roadmap
+
+Students can create a learning roadmap based on a target job role.
+
+The roadmap feature:
+
+- Allows students to select a target job from the available job catalog.
+- Compares the student's existing skills against the target job's required skills.
+- Identifies matched skills and missing skills.
+- Generates learning milestones for missing skills.
+- Provides skill-specific learning resource search links.
+- Allows students to mark milestones as completed or pending.
+- Tracks overall learning progress as a percentage.
+- Saves roadmap data in MongoDB so progress remains available across sessions.
+- Reuses an existing roadmap for the same student and target job instead of creating duplicates.
+
+This helps students understand what they need to learn to become better candidates for their target roles.
 
 ---
 
 ## 🛠️ Technology Stack
 
-- **Frontend:** React 19, Vite, Tailwind CSS v4, React Router v7, Axios, Lucide React icons.
-- **Backend:** Node.js 20+, Express.js, Mongoose ODM, JWT authentication (`jsonwebtoken` + `bcrypt`), CORS.
-- **Parsing / NLP:** pdf-parse (Node.js), skill dictionary with 70+ skills and keyword matching.
-- **Database:** MongoDB (via Mongoose ODM).
+| Layer | Technologies |
+|---|---|
+| Frontend | React 19, Vite, Tailwind CSS v4 |
+| Routing | React Router v7 |
+| HTTP Client | Axios |
+| UI Icons | Lucide React |
+| Backend | Node.js 20+, Express.js |
+| Database | MongoDB |
+| ODM | Mongoose |
+| Authentication | JWT (`jsonwebtoken`), bcrypt |
+| File Parsing | pdf-parse |
+| Middleware | CORS |
+| Skill Matching | Skill dictionary and keyword matching |
 
 ---
 
@@ -39,123 +83,266 @@ SkillBridge connects students, colleges, and corporate recruiters. It automates 
 
 ### Prerequisites
 
-- Node.js 20+
-- MongoDB running locally (default port 27017) or a MongoDB Atlas connection string
+Make sure the following are installed:
 
-### 1. Backend Setup & Run
+- Node.js 20 or later
+- npm
+- MongoDB running locally on port `27017`, or a MongoDB Atlas connection string
+- Git
+
+### 1. Clone the Repository
 
 ```bash
-# Navigate to backend directory
+git clone https://github.com/sih26044-skillbridge/Skillbridge.git
+cd Skillbridge
+```
+
+### 2. Backend Setup
+
+Open a terminal in the project root:
+
+```powershell
 cd backend
 
-# Install dependencies
+# Install backend dependencies
 npm install
 
-# Copy env template and configure
-cp .env.example .env
-# Edit .env — set MONGODB_URI to your MongoDB connection string (e.g., mongodb://localhost:27017/skillbridge)
+# Create the environment file
+Copy-Item .env.example .env
+```
 
-# Seed the database with canonical skills, demo users, and realistic jobs
+Open `backend/.env` and configure the required environment variables. Set your MongoDB connection string, JWT secret, and other values required by `.env.example`.
+
+For a local MongoDB installation, the connection string is typically:
+
+```env
+MONGODB_URI=mongodb://localhost:27017/skillbridge
+```
+
+Initialize the database with canonical skills, demo users, and sample jobs:
+
+```powershell
 npm run seed
+```
 
-# Start the Express development server
+Start the backend development server:
+
+```powershell
 npm run dev
 ```
 
-The backend connects to the configured MongoDB database and initializes the required indexes when it starts. Run the seed command to populate the initial skill catalog, demo accounts, and sample jobs. If you are using an existing database, back up your data before making schema or model changes.
+The backend API will be available at:
 
-The backend API will run at: `http://localhost:8000/api/`
+- API Base URL: `http://localhost:8000/api/`
+- Health Check: `http://localhost:8000/api/health`
 
-Health check: `http://localhost:8000/api/health`
+Keep this terminal running.
 
----
+### 3. Frontend Setup
 
-### 2. Frontend Setup & Run
+Open a **second terminal** in the project root:
 
-Open a second terminal in the project root:
-
-```bash
-# Navigate to frontend directory
+```powershell
 cd frontend
 
-# Install dependencies (if not already)
+# Install frontend dependencies
 npm install
 
 # Start the Vite development server
 npm run dev
 ```
 
-Open your browser at: `http://localhost:5173`
+Open the application in your browser:
+
+`http://localhost:5173`
+
+### 4. Production Build
+
+To create a frontend production build:
+
+```powershell
+cd frontend
+npm run build
+```
+
+### Important Database Note
+
+The backend connects to the MongoDB database configured in `.env` and initializes the required indexes during startup.
+
+Run `npm run seed` to populate the initial skill catalog, demo accounts, and sample jobs. If you are using an existing database, back up your data before making schema or model changes.
 
 ---
 
-## 👥 Demo Accounts (Pre-configured for SIH Demonstration)
+## 👥 Demo Accounts
 
-Use the 1-click demo filler buttons on the Login page (`/login`) or enter manually:
+Use the demo account autofill buttons on the Login page (`/login`) or enter the credentials manually.
 
 | Role | Username | Password | Purpose |
-| :--- | :--- | :--- | :--- |
-| **Student (Data/ML)** | `arjun_student` | `student123` | Skills: Python, SQL, Pandas, NumPy, Git |
-| **Student (Full Stack)** | `priya_student` | `student123` | Skills: React, JavaScript, HTML, CSS, Django |
-| **Recruiter (TechCorp)** | `techcorp_recruiter` | `recruiter123` | Enterprise postings (Full Stack, DevOps) |
-| **Recruiter (AI Labs)** | `aidynamics_recruiter` | `recruiter123` | AI & Analytics postings |
-| **Platform Admin** | `admin` | `admin123` | Control center & telemetry dashboard |
+|---|---|---|---|
+| Student (Data/ML) | `arjun_student` | `student123` | Python, SQL, Pandas, NumPy, Git |
+| Student (Full Stack) | `priya_student` | `student123` | React, JavaScript, HTML, CSS, Django |
+| Recruiter (TechCorp) | `techcorp_recruiter` | `recruiter123` | Enterprise job postings |
+| Recruiter (AI Labs) | `aidynamics_recruiter` | `recruiter123` | AI and analytics postings |
+| Platform Admin | `admin` | `admin123` | Admin dashboard and platform management |
 
 ---
 
 ## 📡 REST API Reference
 
+All endpoints use the `/api` base path. Protected endpoints require authentication.
+
 ### Authentication
 
-- `POST /api/auth/register` — Register student or recruiter account
-- `POST /api/auth/login` — Login and receive JWT access & refresh tokens
-- `POST /api/auth/logout` — Invalidate user session
-- `GET /api/auth/me` — Retrieve current authenticated user profile
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/auth/register` | Register a student or recruiter |
+| POST | `/api/auth/login` | Login and receive authentication tokens |
+| POST | `/api/auth/logout` | Invalidate user session |
+| GET | `/api/auth/me` | Retrieve authenticated user profile |
 
 ### Students
 
-- `GET /api/students/profile` — Fetch student academic profile & skills
-- `PUT /api/students/profile` — Update student profile details
-- `POST /api/students/upload-resume` — Upload PDF resume & auto-extract skills with pdf-parse
-- `POST /api/students/extract-projects` — Extract and save project titles/descriptions from the latest uploaded resume's Projects section
-- `GET /api/students/skills` — List student skills
-- `POST /api/students/skills` — Add a manual skill
-- `DELETE /api/students/skills/<id>` — Remove skill
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/students/profile` | Fetch student academic profile and skills |
+| PUT | `/api/students/profile` | Update student profile |
+| POST | `/api/students/upload-resume` | Upload PDF resume and extract skills |
+| POST | `/api/students/extract-projects` | Extract and save project details from the latest resume |
+| GET | `/api/students/skills` | List student skills |
+| POST | `/api/students/skills` | Add a manual skill |
+| DELETE | `/api/students/skills/:id` | Remove a student skill |
 
 ### Recommendations & Jobs
 
-- `GET /api/recommendations` — Ranked job recommendations with matched & missing skills breakdown
-- `GET /api/jobs` — Search & filter active jobs (by search query, location, job type, skill)
-- `GET /api/jobs/<id>` — Job details with candidate skill match analysis
-- `POST /api/jobs` — Post a new job (Recruiters only)
-- `DELETE /api/jobs/<id>` — Delete a job (Recruiter owner only)
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/recommendations` | Get ranked job recommendations with skill analysis |
+| GET | `/api/jobs` | Search and filter active jobs |
+| GET | `/api/jobs/:id` | Retrieve job details and skill match analysis |
+| POST | `/api/jobs` | Create a job posting (Recruiter only) |
+| DELETE | `/api/jobs/:id` | Delete a job posting (Recruiter owner only) |
 
 ### Applications
 
-- `POST /api/applications` — Submit application (Student only, prevents duplicates)
-- `GET /api/applications/my` — View student's submitted applications & statuses
-- `GET /api/jobs/<id>/applications` — View all applicants for a job (Recruiter only)
-- `PATCH /api/applications/<id>/status` — Update application stage (`Applied`, `Under Review`, `Shortlisted`, `Rejected`, `Selected`)
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/applications` | Submit a job application (Student only) |
+| GET | `/api/applications/my` | View submitted applications and statuses |
+| GET | `/api/jobs/:id/applications` | View applicants for a job (Recruiter only) |
+| PATCH | `/api/applications/:id/status` | Update an application's recruitment status |
+
+Application statuses include `Applied`, `Under Review`, `Shortlisted`, `Rejected`, and `Selected`.
+
+### Personalized Learning Roadmaps
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/roadmaps/` | Create a roadmap for a selected target job or retrieve the existing one |
+| GET | `/api/roadmaps/` | Retrieve the authenticated student's roadmaps |
+| PATCH | `/api/roadmaps/:id/milestones/:milestoneId` | Update a milestone's completion status |
 
 ### Admin
 
-- `GET /api/admin/dashboard` — System telemetry and status breakdown
-- `GET /api/admin/users` — Platform user list with role filters
-- `PATCH /api/admin/jobs/<id>/toggle-active` — Toggle job active/inactive
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/admin/dashboard` | Retrieve platform analytics and status breakdown |
+| GET | `/api/admin/users` | Retrieve platform users with role filters |
+| PATCH | `/api/admin/jobs/:id/toggle-active` | Toggle job active/inactive status |
 
 ### Utility
 
-- `GET /api/skills` — List all canonical skills in the catalog
-- `GET /api/health` — API health check
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/skills` | List canonical skills in the catalog |
+| GET | `/api/health` | Check API health |
+
+---
+
+## 📁 Project Structure
+
+```text
+Skillbridge/
+│
+├── backend/
+│   ├── src/
+│   │   ├── controllers/
+│   │   ├── models/
+│   │   ├── routes/
+│   │   ├── services/
+│   │   └── index.js
+│   ├── tests/
+│   ├── .env.example
+│   └── package.json
+│
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── context/
+│   │   ├── pages/
+│   │   ├── services/
+│   │   └── App.jsx
+│   └── package.json
+│
+└── README.md
+```
+
+---
+
+## 🧪 Testing
+
+### Backend Tests
+
+From the backend directory:
+
+```powershell
+npm test
+```
+
+### Frontend Build Verification
+
+From the frontend directory:
+
+```powershell
+npm run build
+```
 
 ---
 
 ## 🪟 Windows PowerShell Setup
 
-If you are using Windows PowerShell, create the backend environment file from the `backend` directory:
+For Windows users, use the following commands instead of Unix-specific commands:
 
 ```powershell
+# From the project root
+cd backend
+
+# Create the environment file
 Copy-Item .env.example .env
+
+# Start the backend
+npm run dev
 ```
 
-Open the generated `.env` file and configure your MongoDB connection string and JWT secret before starting the backend.
+Open another PowerShell terminal:
+
+```powershell
+# From the project root
+cd frontend
+
+# Start the frontend
+npm run dev
+```
+
+Make sure MongoDB is running before starting the backend.
+
+---
+
+## 🎯 Project Objective
+
+SkillBridge aims to reduce the gap between academic learning and industry requirements by connecting student skill profiles with real job requirements.
+
+With resume-based skill extraction, transparent job matching, application tracking, and personalized learning roadmaps, the platform helps students identify skill gaps and take structured steps toward employability.
+
+**Project ID:** SIH26044
+
+**Repository:** https://github.com/sih26044-skillbridge/Skillbridge
