@@ -17,7 +17,7 @@ const createResponse = () => ({
   },
 });
 
-test('student feedback is validated, trimmed, and saved against the current user', async (t) => {
+test('feedback is validated, trimmed, and saved against the current user', async (t) => {
   const originalCreate = Feedback.create;
   const userId = new mongoose.Types.ObjectId();
   let savedFeedback;
@@ -63,7 +63,7 @@ test('feedback submission rejects an invalid rating without saving', async (t) =
   assert.equal(response.statusCode, 400);
 });
 
-test('admin feedback list is newest-first and populated with student identity', async (t) => {
+test('admin feedback list is newest-first and populated with submitter identity and role', async (t) => {
   const originalFind = Feedback.find;
   const feedback = [{ message: 'Great platform' }];
   t.after(() => {
@@ -76,7 +76,7 @@ test('admin feedback list is newest-first and populated with student identity', 
     },
     populate: async (path, fields) => {
       assert.equal(path, 'user');
-      assert.equal(fields, 'username email');
+      assert.equal(fields, 'username email role');
       return feedback;
     },
   });

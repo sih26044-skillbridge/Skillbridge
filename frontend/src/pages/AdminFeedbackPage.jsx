@@ -14,8 +14,8 @@ export const AdminFeedbackPage = () => {
     try {
       setFeedback(await adminService.getFeedback());
     } catch (error) {
-      console.error('Failed to load student feedback:', error);
-      notify('Failed to load student feedback.', 'error');
+      console.error('Failed to load feedback:', error);
+      notify('Failed to load feedback.', 'error');
     } finally {
       setLoading(false);
     }
@@ -52,13 +52,13 @@ export const AdminFeedbackPage = () => {
         <div>
           <span className="text-[11px] font-semibold uppercase tracking-wider text-cyan-800 dark:text-cyan-300">Platform Administration</span>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Manage Feedback</h1>
-          <p className="text-sm text-slate-600 dark:text-sky-100/70">Review feedback submitted by students.</p>
+          <p className="text-sm text-slate-600 dark:text-sky-100/70">Review feedback submitted by students and recruiters.</p>
         </div>
       </div>
 
       <section className="glass-panel rounded-2xl p-5 sm:p-6">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-base font-bold text-slate-900 dark:text-white">Student submissions</h2>
+          <h2 className="text-base font-bold text-slate-900 dark:text-white">Submissions</h2>
           <span className="rounded-full bg-cyan-500/12 border border-cyan-400/40 px-2.5 py-1 text-xs font-semibold text-cyan-800 dark:text-cyan-300">
             {feedback.length} total
           </span>
@@ -81,7 +81,9 @@ export const AdminFeedbackPage = () => {
                     </div>
                     <p className="text-sm text-slate-700 dark:text-sky-50 whitespace-pre-wrap break-words">{entry.message}</p>
                     <p className="text-xs text-slate-500 dark:text-sky-100/60">
-                      {entry.user?.username || 'Student'}{entry.user?.email ? ` · ${entry.user.email}` : ''}
+                      {entry.user?.username || 'User'}
+                      {entry.user?.role ? ` · ${entry.user.role}` : ''}
+                      {entry.user?.email ? ` · ${entry.user.email}` : ''}
                       {' · '}
                       {new Date(entry.createdAt).toLocaleString()}
                     </p>

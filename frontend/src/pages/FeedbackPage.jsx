@@ -5,7 +5,7 @@ import { studentService } from '../services/student.service';
 
 const categories = ['Suggestion', 'Bug Report', 'General Feedback'];
 
-export const FeedbackPage = () => {
+export const FeedbackPage = ({ submitFeedback = studentService.submitFeedback }) => {
   const { notify } = useToast();
   const [rating, setRating] = useState(0);
   const [category, setCategory] = useState(categories[2]);
@@ -18,7 +18,7 @@ export const FeedbackPage = () => {
     setSubmitting(true);
     setSuccessMessage('');
     try {
-      const result = await studentService.submitFeedback({ rating, category, message });
+      const result = await submitFeedback({ rating, category, message });
       setSuccessMessage(result.message);
       setRating(0);
       setCategory(categories[2]);

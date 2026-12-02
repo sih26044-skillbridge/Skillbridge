@@ -33,7 +33,7 @@ const listFeedback = async (req, res, next) => {
   try {
     const feedback = await Feedback.find()
       .sort({ createdAt: -1 })
-      .populate('user', 'username email');
+      .populate('user', 'username email role');
     return res.status(200).json(feedback);
   } catch (err) {
     return next(err);

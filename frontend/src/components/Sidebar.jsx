@@ -50,6 +50,7 @@ export const Sidebar = ({ mobileOpen = false, onClose }) => {
     { name: 'Post a Role', to: '/recruiter/post-job', icon: PlusCircle },
     { name: 'Manage Listings', to: '/recruiter/jobs', icon: Briefcase },
     { name: 'Browse All Jobs', to: '/jobs', icon: Search },
+    { name: 'Feedback', to: '/recruiter/feedback', icon: MessageSquare },
   ];
 
   const adminLinks = [

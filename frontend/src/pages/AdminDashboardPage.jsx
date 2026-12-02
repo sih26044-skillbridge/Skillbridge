@@ -322,8 +322,8 @@ export const AdminDashboardPage = () => {
             <MessageSquare className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-base font-bold text-slate-900">Manage Student Feedback</h2>
-            <p className="text-xs text-slate-500">Review ratings and suggestions submitted by students.</p>
+            <h2 className="text-base font-bold text-slate-900">Manage Feedback</h2>
+            <p className="text-xs text-slate-500">Review ratings and suggestions submitted by students and recruiters.</p>
           </div>
         </div>
         <Link

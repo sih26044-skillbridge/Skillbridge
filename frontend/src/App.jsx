@@ -34,6 +34,7 @@ import { AdminUsersPage } from './pages/AdminUsersPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { FeedbackPage } from './pages/FeedbackPage';
 import { AdminFeedbackPage } from './pages/AdminFeedbackPage';
+import { recruiterService } from './services/recruiter.service';
 
 import { NotFoundPage } from './pages/NotFoundPage';
 
@@ -176,6 +177,14 @@ export default function App() {
                 element={
                   <ProtectedRoute allowedRoles={['recruiter']}>
                     <NotificationsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="recruiter/feedback"
+                element={
+                  <ProtectedRoute allowedRoles={['recruiter']}>
+                    <FeedbackPage submitFeedback={recruiterService.submitFeedback} />
                   </ProtectedRoute>
                 }
               />
