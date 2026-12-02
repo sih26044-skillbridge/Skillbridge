@@ -26,6 +26,7 @@ const applicationRoutes = require('./routes/applications');
 const adminRoutes = require('./routes/admin');
 const skillRoutes = require('./routes/skills');
 const notificationRoutes = require('./routes/notifications');
+const roadmapRoutes = require('./routes/roadmaps');
 
 const app = express();
 const PORT = process.env.PORT || 8000;
@@ -71,6 +72,7 @@ app.use('/api/applications', applicationRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/skills', skillRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/roadmaps', roadmapRoutes);
 
 // ─── 404 HANDLER ────────────────────────────────────────────────────────────
 app.use((req, res) => {

@@ -8,6 +8,7 @@ const Job = require('./Job');
 const Application = require('./Application');
 const MatchResult = require('./MatchResult');
 const Notification = require('./Notification');
+const Roadmap = require('./Roadmap');
 
 module.exports = {
   User,
@@ -20,5 +21,6 @@ module.exports = {
   Application,
   MatchResult,
   Notification,
+  Roadmap,
 };
 

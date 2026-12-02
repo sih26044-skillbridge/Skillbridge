@@ -1,3 +1,4 @@
+
 import React, { useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -12,6 +13,7 @@ import {
   Users,
   Search,
   X,
+  GraduationCap,
 } from 'lucide-react';
 
 export const Sidebar = ({ mobileOpen = false, onClose }) => {
@@ -19,9 +21,11 @@ export const Sidebar = ({ mobileOpen = false, onClose }) => {
 
   useEffect(() => {
     if (!mobileOpen) return;
+
     const handleKeyDown = (e) => {
       if (e.key === 'Escape' && onClose) onClose();
     };
+
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [mobileOpen, onClose]);
@@ -29,6 +33,7 @@ export const Sidebar = ({ mobileOpen = false, onClose }) => {
   const studentLinks = [
     { name: 'Overview', to: '/student/dashboard', icon: LayoutDashboard },
     { name: 'Matched Roles', to: '/student/recommendations', icon: Target },
+    { name: 'Learning Roadmap', to: '/student/roadmap', icon: GraduationCap },
     { name: 'Resume & Parser', to: '/student/resume-upload', icon: FileText },
     { name: 'Profile & Skills', to: '/student/profile', icon: User },
     { name: 'Explore Jobs', to: '/jobs', icon: Search },
@@ -49,6 +54,7 @@ export const Sidebar = ({ mobileOpen = false, onClose }) => {
   ];
 
   let links = [];
+
   if (isStudent) links = studentLinks;
   else if (isRecruiter) links = recruiterLinks;
   else if (isAdmin) links = adminLinks;
@@ -64,7 +70,10 @@ export const Sidebar = ({ mobileOpen = false, onClose }) => {
     <div className="flex flex-col justify-between h-full">
       <div className="space-y-6">
         <div className="flex items-center justify-between lg:hidden pb-3 border-b border-sky-200/60 dark:border-cyan-500/20">
-          <span className="text-sm font-bold text-[#0b1938] dark:text-white">Workspace</span>
+          <span className="text-sm font-bold text-[#0b1938] dark:text-white">
+            Workspace
+          </span>
+
           <button
             type="button"
             onClick={onClose}
@@ -79,9 +88,11 @@ export const Sidebar = ({ mobileOpen = false, onClose }) => {
           <p className="px-3 text-[11px] font-semibold text-slate-400 dark:text-cyan-400/70 uppercase tracking-wider mb-2">
             Navigation
           </p>
+
           <nav className="space-y-1">
             {links.map((link) => {
               const Icon = link.icon;
+
               return (
                 <NavLink
                   key={link.to}
@@ -97,7 +108,13 @@ export const Sidebar = ({ mobileOpen = false, onClose }) => {
                 >
                   {({ isActive }) => (
                     <>
-                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-cyan-200' : 'text-cyan-600 dark:text-cyan-400/80'}`} />
+                      <Icon
+                        className={`w-4 h-4 shrink-0 ${
+                          isActive
+                            ? 'text-cyan-200'
+                            : 'text-cyan-600 dark:text-cyan-400/80'
+                        }`}
+                      />
                       <span className="truncate">{link.name}</span>
                     </>
                   )}
@@ -114,9 +131,15 @@ export const Sidebar = ({ mobileOpen = false, onClose }) => {
             <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#0b2250] to-cyan-500 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs border border-cyan-300/40">
               {displayName.charAt(0).toUpperCase()}
             </div>
+
             <div className="flex flex-col min-w-0">
-              <span className="text-xs font-semibold text-[#0b1938] dark:text-sky-50 truncate">{displayName}</span>
-              <span className="text-[11px] text-cyan-700 dark:text-cyan-300 font-medium capitalize">{user.role}</span>
+              <span className="text-xs font-semibold text-[#0b1938] dark:text-sky-50 truncate">
+                {displayName}
+              </span>
+
+              <span className="text-[11px] text-cyan-700 dark:text-cyan-300 font-medium capitalize">
+                {user.role}
+              </span>
             </div>
           </div>
         </div>
@@ -137,6 +160,7 @@ export const Sidebar = ({ mobileOpen = false, onClose }) => {
             onClick={onClose}
             aria-hidden="true"
           />
+
           <aside className="relative z-50 w-72 max-w-[82vw] bg-white/88 dark:bg-[#07132f]/95 backdrop-blur-2xl border-r border-sky-200/80 dark:border-cyan-500/25 h-full p-4 flex flex-col shadow-2xl">
             {navContent}
           </aside>

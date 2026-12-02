@@ -4,9 +4,10 @@
   "description": "SkillBridge Node.js/Express backend with Mongoose and MongoDB",
   "main": "src/index.js",
   "scripts": {
-    "dev": "nodemon src/index.js",
-    "start": "node src/index.js",
-    "seed": "node src/services/seedData.js"
+  "dev": "nodemon src/index.js",
+  "start": "node src/index.js",
+  "seed": "node src/services/seedData.js",
+  "test": "node --test"
   },
   "dependencies": {
     "bcrypt": "^5.1.1",
