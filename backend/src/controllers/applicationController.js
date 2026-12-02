@@ -154,8 +154,8 @@ const createApplication = async (req, res, next) => {
       createNotification({
         userId: job.recruiter.user,
         type: 'application_submitted',
-        title: 'New Candidate Applied',
-        message: `${candidateName} applied for "${job.title}" at ${job.companyName}.`,
+        title: 'New Application Received!',
+        message: `${candidateName} has applied for ${job.title}.`,
         icon: 'briefcase',
         linkUrl: `/recruiter/jobs/${job._id.toString()}/applicants`,
         eventKey: `recruiter_new_applicant:${app._id.toString()}`,
