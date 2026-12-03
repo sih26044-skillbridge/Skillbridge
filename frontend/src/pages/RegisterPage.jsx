@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -13,6 +14,8 @@ import {
   School,
   AlertCircle,
   ArrowRight,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 
 export const RegisterPage = ({ initialRole = 'student' }) => {
@@ -20,6 +23,7 @@ export const RegisterPage = ({ initialRole = 'student' }) => {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [fullName, setFullName] = useState('');
   const [companyName, setCompanyName] = useState('');
   const [college, setCollege] = useState('');
@@ -48,13 +52,19 @@ export const RegisterPage = ({ initialRole = 'student' }) => {
       email: email.trim(),
       password,
       location: location.trim(),
-      ...(role === 'student' ? { full_name: fullName.trim(), college: college.trim() } : {}),
-      ...(role === 'recruiter' ? { company_name: companyName.trim() } : {}),
+      ...(role === 'student'
+        ? { full_name: fullName.trim(), college: college.trim() }
+        : {}),
+      ...(role === 'recruiter'
+        ? { company_name: companyName.trim() }
+        : {}),
     };
 
     try {
       const user = await register(payload);
+
       notify('Account created successfully.', 'success');
+
       if (user.role === 'recruiter') {
         navigate('/recruiter/dashboard');
       } else {
@@ -62,6 +72,7 @@ export const RegisterPage = ({ initialRole = 'student' }) => {
       }
     } catch (err) {
       const resp = err.response?.data;
+
       if (resp) {
         if (typeof resp === 'string') {
           setError(resp);
@@ -69,8 +80,11 @@ export const RegisterPage = ({ initialRole = 'student' }) => {
           setError(resp.detail);
         } else {
           const errors = Object.entries(resp)
-            .map(([field, msgs]) => `${field}: ${Array.isArray(msgs) ? msgs.join(' ') : msgs}`)
+            .map(([field, msgs]) =>
+              `${field}: ${Array.isArray(msgs) ? msgs.join(' ') : msgs}`
+            )
             .join(' | ');
+
           setError(errors || 'Registration failed.');
         }
       } else {
@@ -81,7 +95,8 @@ export const RegisterPage = ({ initialRole = 'student' }) => {
     }
   };
 
-  const inputClass = 'w-full pl-10 pr-3.5 py-2.5 glass-input rounded-xl text-sm';
+  const inputClass =
+    'w-full pl-10 pr-3.5 py-2.5 glass-input rounded-xl text-sm';
 
   return (
     <div className="relative min-h-[82vh] flex items-center justify-center py-8 px-2 sm:px-4">
@@ -89,32 +104,36 @@ export const RegisterPage = ({ initialRole = 'student' }) => {
 
       <div className="relative z-10 max-w-lg w-full space-y-5">
         <div className="space-y-1.5 text-center sm:text-left">
-          <h1 className="text-2xl font-bold text-slate-900">Create your SkillBridge account</h1>
+          <h1 className="text-2xl font-bold text-slate-900">
+            Create your SkillBridge account
+          </h1>
           <p className="text-sm text-slate-600">
             Choose your account type to get started.
           </p>
         </div>
 
-        {/* Midnight Blue + Cyan Role Toggle */}
         <div className="grid grid-cols-2 p-1 glass-subtle rounded-xl gap-1">
           <button
             type="button"
             onClick={() => setRole('student')}
-            className={`flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold transition-all ${role === 'student'
-              ? 'btn-gradient'
-              : 'text-slate-600 hover:text-slate-900'
-              }`}
+            className={`flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold transition-all ${
+              role === 'student'
+                ? 'btn-gradient'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
           >
             <GraduationCap className="w-4 h-4" />
             Student
           </button>
+
           <button
             type="button"
             onClick={() => setRole('recruiter')}
-            className={`flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold transition-all ${role === 'recruiter'
-              ? 'btn-gradient'
-              : 'text-slate-600 hover:text-slate-900'
-              }`}
+            className={`flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-semibold transition-all ${
+              role === 'recruiter'
+                ? 'btn-gradient'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
           >
             <Building className="w-4 h-4" />
             Recruiter
@@ -135,10 +154,12 @@ export const RegisterPage = ({ initialRole = 'student' }) => {
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                   Full name
                 </label>
+
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-cyan-600 dark:text-cyan-400">
                     <User className="w-4 h-4" />
                   </div>
+
                   <input
                     type="text"
                     required
@@ -154,10 +175,12 @@ export const RegisterPage = ({ initialRole = 'student' }) => {
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                   Company or organization name
                 </label>
+
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-cyan-600 dark:text-cyan-400">
                     <Building className="w-4 h-4" />
                   </div>
+
                   <input
                     type="text"
                     required
@@ -175,10 +198,12 @@ export const RegisterPage = ({ initialRole = 'student' }) => {
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                   Username
                 </label>
+
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-cyan-600/80 dark:text-cyan-400/85">
                     <User className="w-4 h-4" />
                   </div>
+
                   <input
                     type="text"
                     required
@@ -194,10 +219,12 @@ export const RegisterPage = ({ initialRole = 'student' }) => {
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                   Email address
                 </label>
+
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-cyan-600/80 dark:text-cyan-400/85">
                     <Mail className="w-4 h-4" />
                   </div>
+
                   <input
                     type="email"
                     required
@@ -214,18 +241,35 @@ export const RegisterPage = ({ initialRole = 'student' }) => {
               <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                 Password (min 6 characters)
               </label>
+
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-cyan-600/80 dark:text-cyan-400/85">
                   <Lock className="w-4 h-4" />
                 </div>
+
                 <input
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className={inputClass}
+                  placeholder="Enter your password"
+                  className="w-full pl-10 pr-11 py-2.5 glass-input rounded-xl text-sm"
                 />
+
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showPassword}
+                  title={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute inset-y-0 right-0 px-3 flex items-center text-slate-500 hover:text-cyan-600 transition-colors"
+                >
+                  {showPassword ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
+                </button>
               </div>
             </div>
 
@@ -235,10 +279,12 @@ export const RegisterPage = ({ initialRole = 'student' }) => {
                   <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                     College or institute
                   </label>
+
                   <div className="relative">
                     <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-cyan-600/80 dark:text-cyan-400/85">
                       <School className="w-4 h-4" />
                     </div>
+
                     <input
                       type="text"
                       value={college}
@@ -254,10 +300,12 @@ export const RegisterPage = ({ initialRole = 'student' }) => {
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                   Location
                 </label>
+
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-cyan-600/80 dark:text-cyan-400/85">
                     <MapPin className="w-4 h-4" />
                   </div>
+
                   <input
                     type="text"
                     value={location}
@@ -283,7 +331,10 @@ export const RegisterPage = ({ initialRole = 'student' }) => {
 
           <div className="pt-4 border-t border-white/60 text-center text-xs text-slate-600">
             Already have an account?{' '}
-            <Link to="/login" className="font-semibold text-cyan-700 dark:text-cyan-300 hover:underline">
+            <Link
+              to="/login"
+              className="font-semibold text-cyan-700 dark:text-cyan-300 hover:underline"
+            >
               Sign in
             </Link>
           </div>
